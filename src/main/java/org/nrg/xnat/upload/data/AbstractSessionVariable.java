@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.data.AbstractSessionVariable
+ * org.nrg.xnat.upload.data.AbstractSessionVariable
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -38,7 +38,7 @@ public abstract class AbstractSessionVariable implements SessionVariable {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#addListener(org.nrg.upload.data.ValueListener)
+     * @see org.nrg.xnat.upload.data.SessionVariable#addListener(org.nrg.upload.data.ValueListener)
      */
     @Override
     public final void addListener(final ValueListener listener) {
@@ -49,7 +49,7 @@ public abstract class AbstractSessionVariable implements SessionVariable {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#removeListener(org.nrg.upload.data.ValueListener)
+     * @see org.nrg.xnat.upload.data.SessionVariable#removeListener(org.nrg.upload.data.ValueListener)
      */
     @Override
     public void removeListener(final ValueListener listener) {
@@ -58,7 +58,7 @@ public abstract class AbstractSessionVariable implements SessionVariable {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#addValidator(org.nrg.upload.data.ValueValidator)
+     * @see org.nrg.xnat.upload.data.SessionVariable#addValidator(org.nrg.upload.data.ValueValidator)
      */
     @Override
     public final void addValidator(final ValueValidator validator) {
@@ -69,7 +69,7 @@ public abstract class AbstractSessionVariable implements SessionVariable {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getDescription()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getDescription()
      */
     @Override
     public String getDescription() {
@@ -78,7 +78,7 @@ public abstract class AbstractSessionVariable implements SessionVariable {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getExportField()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getExportField()
      */
     @Override
     public String getExportField() {
@@ -87,21 +87,21 @@ public abstract class AbstractSessionVariable implements SessionVariable {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getName()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getName()
      */
     @Override
     public final String getName() { return name; }
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#isEditable()
+     * @see org.nrg.xnat.upload.data.SessionVariable#isEditable()
      */
     @Override
     public boolean isMutable() { return isMutable; }
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#setDescription(java.lang.String)
+     * @see org.nrg.xnat.upload.data.SessionVariable#setDescription(java.lang.String)
      */
     @Override
     public String setDescription(final String description) {
@@ -112,7 +112,7 @@ public abstract class AbstractSessionVariable implements SessionVariable {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#fixValue()
+     * @see org.nrg.xnat.upload.data.SessionVariable#fixValue()
      */
     @Override
     public SessionVariable fixValue() {
@@ -122,7 +122,7 @@ public abstract class AbstractSessionVariable implements SessionVariable {
     
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#setEditable(boolean)
+     * @see org.nrg.xnat.upload.data.SessionVariable#setEditable(boolean)
      */
     @Override
     public SessionVariable fixValue(final String value) throws InvalidValueException {
@@ -132,7 +132,7 @@ public abstract class AbstractSessionVariable implements SessionVariable {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#validate(java.lang.String)
+     * @see org.nrg.xnat.upload.data.SessionVariable#validate(java.lang.String)
      */
     @Override
     public final String validate(final String value) throws InvalidValueException {

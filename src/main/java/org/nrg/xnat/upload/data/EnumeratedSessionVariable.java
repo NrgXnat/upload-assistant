@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.data.EnumeratedSessionVariable
+ * org.nrg.xnat.upload.data.EnumeratedSessionVariable
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -58,13 +58,13 @@ extends AbstractSessionVariable implements SessionVariable,ItemListener {
     }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getEditor()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getEditor()
      */
     @Override
     public JComboBox getEditor() { return comboBox; }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getValue()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
      */
     @Override
     public String getValue() {
@@ -73,7 +73,7 @@ extends AbstractSessionVariable implements SessionVariable,ItemListener {
     }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getValueMessage()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getValueMessage()
      */
     @Override
     public String getValueMessage() {
@@ -92,7 +92,7 @@ extends AbstractSessionVariable implements SessionVariable,ItemListener {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#isHidden()
+     * @see org.nrg.xnat.upload.data.SessionVariable#isHidden()
      */
     @Override
     public boolean isHidden() { return false; }
@@ -134,13 +134,13 @@ extends AbstractSessionVariable implements SessionVariable,ItemListener {
     }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#refresh()
+     * @see org.nrg.xnat.upload.data.SessionVariable#refresh()
      */
     @Override
     public void refresh() {}
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#setValue(java.lang.String)
+     * @see org.nrg.xnat.upload.data.SessionVariable#setValue(java.lang.String)
      */
     @Override
     public String setValue(final String value) {

@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.data.MutableSessionVariable
+ * org.nrg.xnat.upload.data.MutableSessionVariable
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -39,19 +39,19 @@ extends AbstractSessionVariable implements DocumentListener {
 
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#getEditor()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#getEditor()
 	 */
 	public final JTextField getEditor() { return editor; }
 
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#getValue()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
 	 */
 	public final String getValue() { return value; }
 
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#getValueMessage()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#getValueMessage()
 	 */
 	public final String getValueMessage() { return message; }
 
@@ -65,13 +65,13 @@ extends AbstractSessionVariable implements DocumentListener {
 
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#isHidden()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#isHidden()
 	 */
 	public final boolean isHidden() { return false; }
 	
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#refresh()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#refresh()
 	 */
 	public final void refresh() {}
 
@@ -85,7 +85,7 @@ extends AbstractSessionVariable implements DocumentListener {
 
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#setValue(java.lang.String)
+	 * @see org.nrg.xnat.upload.data.SessionVariable#setValue(java.lang.String)
 	 */
 	public final String setValue(final String v) throws InvalidValueException {
 		message = validate(v);

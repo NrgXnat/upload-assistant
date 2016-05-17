@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.ui.VariableAssignmentManager
+ * org.nrg.xnat.upload.ui.VariableAssignmentManager
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -88,7 +88,7 @@ public final class VariableAssignmentManager {
 
         /*
          * (non-Javadoc)
-         * @see org.nrg.upload.data.ValueListener#hasChanged(org.nrg.upload.data.SessionVariable)
+         * @see org.nrg.xnat.upload.data.ValueListener#hasChanged(org.nrg.upload.data.SessionVariable)
          */
         public void hasChanged(final SessionVariable v) {
             logger.trace("{} has changed", v);
@@ -115,7 +115,7 @@ public final class VariableAssignmentManager {
 
         /*
          * (non-Javadoc)
-         * @see org.nrg.upload.data.ValueListener#isInvalid(org.nrg.upload.data.SessionVariable, java.lang.Object, java.lang.String)
+         * @see org.nrg.xnat.upload.data.ValueListener#isInvalid(org.nrg.upload.data.SessionVariable, java.lang.Object, java.lang.String)
          */
         public void isInvalid(final SessionVariable variable, final Object value, final String message) {
             consumer.update(v, false);

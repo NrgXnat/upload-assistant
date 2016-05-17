@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.ui.UploadAssistantApplet
+ * org.nrg.xnat.upload.ui.UploadAssistantApplet
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -88,7 +88,7 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
         setDefaultLookAndFeelDecorated(true);
 
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        setIconImage(new ImageIcon(getClass().getResource("/org/nrg/upload/xnat.png")).getImage());
+        setIconImage(new ImageIcon(getClass().getResource("/org/nrg/xnat/upload/xnat.png")).getImage());
         setSize(800, 500);
         setResizable(false);
 

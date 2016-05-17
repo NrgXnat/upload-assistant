@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.data.IndexedDependentSessionVariable
+ * org.nrg.xnat.upload.data.IndexedDependentSessionVariable
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -66,13 +66,13 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
 	public void changedUpdate(final DocumentEvent e) { edit(); }
 			
 	/* (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#getEditor()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#getEditor()
 	 */
     @Override
 	public Component getEditor() { return text; }
 
 	/* (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#getValue()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
 	 */
     @Override
 	public synchronized String getValue() {
@@ -80,7 +80,7 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
 	}
 
 	/* (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#getValueMessage()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#getValueMessage()
 	 */
     @Override
 	public String getValueMessage() { return message; }
@@ -94,13 +94,13 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
 	
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#isHidden()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#isHidden()
 	 */
     @Override
 	public boolean isHidden() { return false; }
 	
 	/* (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#refresh()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#refresh()
 	 */
     @Override
 	public void refresh() {
@@ -124,7 +124,7 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
 	public void removeUpdate(final DocumentEvent e) { edit(); }
 	
 	/* (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#setValue(java.lang.String)
+	 * @see org.nrg.xnat.upload.data.SessionVariable#setValue(java.lang.String)
 	 */
     @Override
 	public synchronized String setValue(final String value) throws InvalidValueException {

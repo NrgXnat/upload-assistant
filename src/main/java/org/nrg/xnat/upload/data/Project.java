@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.data.Project
+ * org.nrg.xnat.upload.data.Project
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved

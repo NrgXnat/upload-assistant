@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.data.ExcludingValueValidator
+ * org.nrg.xnat.upload.data.ExcludingValueValidator
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -31,7 +31,7 @@ public final class ExcludingValueValidator implements ValueValidator {
 	}
 	
 	/* (non-Javadoc)
-	 * @see org.nrg.upload.data.ValueValidator#getMessage(java.lang.Object)
+	 * @see org.nrg.xnat.upload.data.ValueValidator#getMessage(java.lang.Object)
 	 */
 	public String getMessage(final Object value) {
 	    logger.trace("checking for {} in {}", value, excluding);
@@ -39,7 +39,7 @@ public final class ExcludingValueValidator implements ValueValidator {
 	}
 
 	/* (non-Javadoc)
-	 * @see org.nrg.upload.data.ValueValidator#isValid(java.lang.Object)
+	 * @see org.nrg.xnat.upload.data.ValueValidator#isValid(java.lang.Object)
 	 */
 	public boolean isValid(final Object value) {
 		return !(isStrict && excluding.contains(value));

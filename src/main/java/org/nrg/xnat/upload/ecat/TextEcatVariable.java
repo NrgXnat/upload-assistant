@@ -37,12 +37,12 @@ public class TextEcatVariable extends EcatSessionVariable implements DocumentLis
 	}
 
 	/* (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#getEditor()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#getEditor()
 	 */
 	public Component getEditor() { return text; }
 
 	/* (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#refresh()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#refresh()
 	 */
 	public void refresh() {
 		setDisplayValue(getValue());

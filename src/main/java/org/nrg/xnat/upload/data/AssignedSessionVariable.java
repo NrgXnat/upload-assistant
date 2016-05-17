@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.data.AssignedSessionVariable
+ * org.nrg.xnat.upload.data.AssignedSessionVariable
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -30,37 +30,37 @@ public final class AssignedSessionVariable extends AbstractSessionVariable {
 	
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#getEditor()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#getEditor()
 	 */
 	public JLabel getEditor() { return label; }
 	
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#getValue()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
 	 */
 	public String getValue() { return value; }
 	
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#getValueMessage()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#getValueMessage()
 	 */
 	public String getValueMessage() { return null; }
 	
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#isHidden()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#isHidden()
 	 */
 	public boolean isHidden() { return hidden; }
 	
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#refresh()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#refresh()
 	 */
 	public void refresh() {}
 	
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#setValue(java.lang.String)
+	 * @see org.nrg.xnat.upload.data.SessionVariable#setValue(java.lang.String)
 	 */
 	public String setValue(final String v) {
 		throw new UnsupportedOperationException();

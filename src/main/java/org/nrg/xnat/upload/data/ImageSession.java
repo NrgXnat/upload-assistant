@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.data.ImageSession
+ * org.nrg.xnat.upload.data.ImageSession
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved

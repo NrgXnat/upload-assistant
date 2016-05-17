@@ -102,7 +102,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getAccession()
+     * @see org.nrg.xnat.upload.data.Session#getAccession()
      */
     public String getAccession() {
         return (String) get(Tag.AccessionNumber);
@@ -110,7 +110,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getDateTime()
+     * @see org.nrg.xnat.upload.data.Session#getDateTime()
      */
     public Date getDateTime() {
         return dateTime;
@@ -118,7 +118,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getTimeZone()
+     * @see org.nrg.xnat.upload.data.Session#getTimeZone()
      */
     public TimeZone getTimeZone() {
         // DICOM does not store timezone information so return null
@@ -127,7 +127,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getDescription()
+     * @see org.nrg.xnat.upload.data.Session#getDescription()
      */
     public String getDescription() {
         return (String) get(Tag.StudyDescription);
@@ -135,7 +135,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getFileCount()
+     * @see org.nrg.xnat.upload.data.Session#getFileCount()
      */
     public int getFileCount() {
         int count = 0;
@@ -147,7 +147,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getFormat()
+     * @see org.nrg.xnat.upload.data.Session#getFormat()
      */
     public String getFormat() {
         return "DICOM";
@@ -155,7 +155,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getID()
+     * @see org.nrg.xnat.upload.data.Session#getID()
      */
     public String getID() {
         return (String) get(Tag.StudyID);
@@ -163,7 +163,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getModalities()
+     * @see org.nrg.xnat.upload.data.Session#getModalities()
      */
     public Set<String> getModalities() {
         final Set<String> modalities = Sets.newLinkedHashSet();
@@ -175,7 +175,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getScanCount()
+     * @see org.nrg.xnat.upload.data.Session#getScanCount()
      */
     public int getScanCount() {
         return series.size();
@@ -197,7 +197,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getSize()
+     * @see org.nrg.xnat.upload.data.Session#getSize()
      */
     public long getSize() {
         long size = 0;
@@ -289,7 +289,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.Session#uploadTo(java.util.Map, org.nrg.upload.data.UploadFailureHandler, org.netbeans.spi.wizard.ResultProgressHandle)
+     * @see org.nrg.xnat.upload.data.Session#uploadTo(java.util.Map, org.nrg.upload.data.UploadFailureHandler, org.netbeans.spi.wizard.ResultProgressHandle)
      */
     public boolean uploadTo(final Map<?, ?> params, final UploadFailureHandler failureHandler, final ResultProgressHandle progress) {
         final long uploadStart = new Date().getTime();
@@ -676,7 +676,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getVariables()
+     * @see org.nrg.xnat.upload.data.Session#getVariables()
      */
     public List<SessionVariable> getVariables(final Map<?, ?> params) {
         final Project project = ((Project) params.get(SelectProjectPage.PRODUCT_NAME));

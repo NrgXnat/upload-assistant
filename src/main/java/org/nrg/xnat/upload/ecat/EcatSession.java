@@ -157,13 +157,13 @@ public final class EcatSession implements Session {
     }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getAccession()
+     * @see org.nrg.xnat.upload.data.Session#getAccession()
      */
     public String getAccession() { return null; }
 
     
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getDateTime()
+     * @see org.nrg.xnat.upload.data.Session#getDateTime()
      */
     public Date getDateTime() {
     	
@@ -187,42 +187,42 @@ public final class EcatSession implements Session {
     }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getDescription()
+     * @see org.nrg.xnat.upload.data.Session#getDescription()
      */
     public String getDescription() { return first.getDescription(); }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getFileCount()
+     * @see org.nrg.xnat.upload.data.Session#getFileCount()
      */
     public int getFileCount() { return data.size(); }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getFormat()
+     * @see org.nrg.xnat.upload.data.Session#getFormat()
      */
     public String getFormat() { return FORMAT; }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getID()
+     * @see org.nrg.xnat.upload.data.Session#getID()
      */
     public String getID() { return first.getPatientID(); }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getModalities()
+     * @see org.nrg.xnat.upload.data.Session#getModalities()
      */
     public Set<String> getModalities() { return Collections.singleton(MODALITY); }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getScanCount()
+     * @see org.nrg.xnat.upload.data.Session#getScanCount()
      */
     public int getScanCount() { return data.size(); }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getTimeZone()
+     * @see org.nrg.xnat.upload.data.Session#getTimeZone()
      */
     public TimeZone getTimeZone() { return timeZone; }
     
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getSize()
+     * @see org.nrg.xnat.upload.data.Session#getSize()
      */
     public long getSize() {
         if (0 == size) {
@@ -234,7 +234,7 @@ public final class EcatSession implements Session {
     }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.Session#getVariables(java.util.Map)
+     * @see org.nrg.xnat.upload.data.Session#getVariables(java.util.Map)
      */
     @SuppressWarnings("unchecked")
     public List<SessionVariable> getVariables(Map<?,?> params) {
@@ -301,7 +301,7 @@ public final class EcatSession implements Session {
     }
     
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.Session#uploadTo(java.util.Map, org.netbeans.spi.wizard.ResultProgressHandle)
+     * @see org.nrg.xnat.upload.data.Session#uploadTo(java.util.Map, org.netbeans.spi.wizard.ResultProgressHandle)
      */
     public boolean uploadTo(final Map<?,?> params,
             final UploadFailureHandler failureHandler,

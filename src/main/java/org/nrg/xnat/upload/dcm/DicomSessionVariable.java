@@ -44,7 +44,7 @@ public abstract class DicomSessionVariable
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getDescription()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getDescription()
      */
     public String getDescription() {
         final String description = v.getDescription();
@@ -53,14 +53,14 @@ public abstract class DicomSessionVariable
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getExportField()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getExportField()
      */
     public String getExportField() {
         return v.getExportField();
     }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getValue()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
      */
     public String getValue() {
         final String value = v.getValue();
@@ -85,7 +85,7 @@ public abstract class DicomSessionVariable
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getValueMessage()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getValueMessage()
      */
     public String getValueMessage() {
         return message;
@@ -112,7 +112,7 @@ public abstract class DicomSessionVariable
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#isHidden()
+     * @see org.nrg.xnat.upload.data.SessionVariable#isHidden()
      */
     public boolean isHidden() {
         return v.isHidden();
@@ -120,7 +120,7 @@ public abstract class DicomSessionVariable
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.AbstractSessionVariable#setDescription(java.lang.String)
+     * @see org.nrg.xnat.upload.data.AbstractSessionVariable#setDescription(java.lang.String)
      */
     @Override
     public String setDescription(final String description) {
@@ -137,7 +137,7 @@ public abstract class DicomSessionVariable
     }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#setValue(java.lang.String)
+     * @see org.nrg.xnat.upload.data.SessionVariable#setValue(java.lang.String)
      */
     public String setValue(final String value) throws InvalidValueException {
         message = validate(value);
@@ -162,7 +162,7 @@ public abstract class DicomSessionVariable
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.ValueListener#hasChanged(org.nrg.upload.data.SessionVariable)
+     * @see org.nrg.xnat.upload.data.ValueListener#hasChanged(org.nrg.upload.data.SessionVariable)
      */
     public void hasChanged(final SessionVariable variable) {
         fireHasChanged();
@@ -170,7 +170,7 @@ public abstract class DicomSessionVariable
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.ValueListener#isInvalid(org.nrg.upload.data.SessionVariable, java.lang.Object, java.lang.String)
+     * @see org.nrg.xnat.upload.data.ValueListener#isInvalid(org.nrg.upload.data.SessionVariable, java.lang.Object, java.lang.String)
      */
     public void isInvalid(SessionVariable variable, Object value, String message) {
     }

@@ -21,9 +21,9 @@ public class Messages {
     public static final String ERROR_TITLE_NOURLSUPPORT = "error.title.nourlsupport";
     public static final String ERROR_MSG_NOURLSUPPORT = "error.msg.nourlsupport";
 
-    public static ResourceBundle getResourceBundle() {
+    private static ResourceBundle getResourceBundle() {
         if (_bundle == null) {
-            _bundle = ResourceBundle.getBundle("org.nrg.upload.Messages");
+            _bundle = ResourceBundle.getBundle("org.nrg.xnat.upload.Messages");
         }
         return _bundle;
     }
@@ -52,7 +52,7 @@ public class Messages {
      * @param locale    The desired locale.
      */
     public static void setLocale(Locale locale) {
-        _bundle = ResourceBundle.getBundle("org.nrg.upload.Messages", locale);
+        _bundle = ResourceBundle.getBundle("org.nrg.xnat.upload.Messages", locale);
     }
 
     private static ResourceBundle _bundle;

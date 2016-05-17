@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.ui.SelectSubjectPage
+ * org.nrg.xnat.upload.ui.SelectSubjectPage
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved

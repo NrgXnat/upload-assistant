@@ -40,14 +40,14 @@ public abstract class EcatSessionVariable extends AbstractSessionVariable implem
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getExportField()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getExportField()
      */
     public String getExportField() {
         return _variable.getExportField();
     }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getValue()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
      */
     @Override
     public String getValue() {
@@ -74,7 +74,7 @@ public abstract class EcatSessionVariable extends AbstractSessionVariable implem
     }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#getValueMessage()
+     * @see org.nrg.xnat.upload.data.SessionVariable#getValueMessage()
      */
     @Override
     public String getValueMessage() {
@@ -82,7 +82,7 @@ public abstract class EcatSessionVariable extends AbstractSessionVariable implem
     }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#isHidden()
+     * @see org.nrg.xnat.upload.data.SessionVariable#isHidden()
      */
     @Override
     public boolean isHidden() {
@@ -90,7 +90,7 @@ public abstract class EcatSessionVariable extends AbstractSessionVariable implem
     }
 
     /* (non-Javadoc)
-     * @see org.nrg.upload.data.SessionVariable#setValue(java.lang.String)
+     * @see org.nrg.xnat.upload.data.SessionVariable#setValue(java.lang.String)
      */
     @Override
     public String setValue(String value) throws InvalidValueException {

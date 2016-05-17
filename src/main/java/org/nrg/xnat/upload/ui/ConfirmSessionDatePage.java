@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.ui.ConfirmSessionDatePage
+ * org.nrg.xnat.upload.ui.ConfirmSessionDatePage
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved

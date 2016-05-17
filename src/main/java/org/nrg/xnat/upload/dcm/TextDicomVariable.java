@@ -41,7 +41,7 @@ extends DicomSessionVariable implements DocumentListener {
 	
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.upload.data.SessionVariable#getEditor()
+	 * @see org.nrg.xnat.upload.data.SessionVariable#getEditor()
 	 */
 	public JTextField getEditor() { return text; }
 		

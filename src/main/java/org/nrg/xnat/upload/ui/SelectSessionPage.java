@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.ui.SelectSessionPage
+ * org.nrg.xnat.upload.ui.SelectSessionPage
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -102,7 +102,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.upload.ui.SelectSessionAction.SessionSelectionListener#isSelected(org.nrg.upload.data.Session)
+     * @see org.nrg.xnat.upload.ui.SelectSessionAction.SessionSelectionListener#isSelected(org.nrg.upload.data.Session)
      */
     @Override
     public void isSelected(final Session session) {

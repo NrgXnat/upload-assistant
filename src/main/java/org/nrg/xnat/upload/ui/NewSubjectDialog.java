@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.ui.NewSubjectDialog
+ * org.nrg.xnat.upload.ui.NewSubjectDialog
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved

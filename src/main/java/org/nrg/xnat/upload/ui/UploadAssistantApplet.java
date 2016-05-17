@@ -1,5 +1,5 @@
 /*
- * org.nrg.upload.ui.UploadAssistantApplet
+ * org.nrg.xnat.upload.ui.UploadAssistantApplet
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
