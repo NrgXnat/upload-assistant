@@ -68,7 +68,8 @@
     </developers>
 
     <properties>
-        <mainClass>org.nrg.upload.ui.UploadAssistantApplication</mainClass>
+        <applet.main.package>org.nrg.xnat.upload.ui</applet.main.package>
+        <applet.main.class>UploadAssistantApplication</applet.main.class>
         <signing.keystore>${basedir}/keystore</signing.keystore>
         <signing.alias>nrg</signing.alias>
         <signing.storepass>keypass</signing.storepass>
@@ -149,6 +150,10 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>webstart-maven-plugin</artifactId>
             </plugin>
             <plugin>
                 <groupId>org.sonatype.install4j</groupId>
