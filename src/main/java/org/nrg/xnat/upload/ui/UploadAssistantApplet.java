@@ -1,12 +1,10 @@
 /*
- * org.nrg.xnat.upload.ui.UploadAssistantApplet
+ * upload-assistant: org.nrg.xnat.upload.ui.UploadAssistantApplet
  * XNAT http://www.xnat.org
- * Copyright (c) 2014, Washington University School of Medicine
+ * Copyright (c) 2016, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
- *
- * Last modified 2/11/14 4:28 PM
  */
 package org.nrg.xnat.upload.ui;
 
@@ -14,21 +12,19 @@ import com.google.common.base.Joiner;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import netscape.javascript.JSException;
-import netscape.javascript.JSObject;
 import org.apache.commons.lang.StringUtils;
 import org.apache.log4j.PropertyConfigurator;
 import org.netbeans.api.wizard.WizardDisplayer;
 import org.netbeans.api.wizard.WizardResultReceiver;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
-import org.nrg.xnat.upload.net.AppletAuthenticator;
 import org.nrg.net.JSESSIONIDCookie;
-import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.data.AssignedSessionVariable;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.SessionVariableNames;
 import org.nrg.xnat.upload.data.Subject;
+import org.nrg.xnat.upload.net.AppletAuthenticator;
+import org.nrg.xnat.upload.net.RestServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -41,6 +37,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.net.*;
 import java.util.*;
 import java.util.List;
@@ -436,12 +434,14 @@ public class UploadAssistantApplet extends JApplet implements WizardResultReceiv
      * Retrieves the Javascript object context if available.
      *
      * @return The Javascript object if available. Returns null if not available (e.g. if running in a debugger or
-     *         non-Javascript-enabled browser.
+     * non-Javascript-enabled browser.
      */
-    private JSObject getJSContext() {
-        final Callable<JSObject> getWindow = new Callable<JSObject>() {
-            public JSObject call() throws JSException {
-                return JSObject.getWindow(UploadAssistantApplet.this);
+    private Object getJSContext() {
+        final Callable<Object> getWindow = new Callable<Object>() {
+            public Object call() throws ClassNotFoundException, NoSuchMethodException, InvocationTargetException, IllegalAccessException {
+                final Class<?> jsObjectClass = Class.forName("netscape.javascript.JSObject");
+                final Method getWindowMethod = jsObjectClass.getMethod("getWindow", Applet.class);
+                return getWindowMethod.invoke(null, UploadAssistantApplet.this);
             }
         };
         final ExecutorService es = Executors.newSingleThreadExecutor();
@@ -457,12 +457,31 @@ public class UploadAssistantApplet extends JApplet implements WizardResultReceiv
      * Cleans up the Javascript context for clean exit.
      */
     private void exit() {
-        final JSObject context = getJSContext();
-        if (null == context) {
+        try {
+            final Class<?> jsObjectClass = Class.forName("netscape.javascript.JSObject");
+            if (null == jsObjectClass) {
+                System.err.println("javascript close failed");
+                // this usually means we're in a non-browser applet viewer
+            } else {
+                try {
+                    final Object context = jsObjectClass.newInstance();
+                    try {
+                        final Method oneArgMethod = jsObjectClass.getMethod("close", String.class);
+                        oneArgMethod.invoke(context, "close");
+                    } catch (NoSuchMethodException e) {
+                        try {
+                            final Method twoArgMethod = jsObjectClass.getMethod("close", String.class);
+                            twoArgMethod.invoke(context, "close", null);
+                        } catch (NoSuchMethodException e1) {
+                            System.err.println("javascript close failed");
+                        }
+                    }
+                } catch (IllegalAccessException | InvocationTargetException | InstantiationException e) {
+                    System.err.println("javascript close failed");
+                }
+            }
+        } catch (ClassNotFoundException e) {
             System.err.println("javascript close failed");
-            // this usually means we're in a non-browser applet viewer
-        } else {
-            context.call("close");
         }
     }
 

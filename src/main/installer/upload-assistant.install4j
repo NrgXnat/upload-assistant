@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <install4j version="6.1.1" transformSequenceNumber="5">
   <directoryPresets config="" />
-  <application name="XNAT Upload Assistant Application" distributionSourceDir="" applicationId="8684-8833-1064-3998" mediaDir="../../../target/installer" mediaFilePattern="${compiler:sys.shortName}_${compiler:sys.platform}_${compiler:sys.version}" compression="6" lzmaCompression="false" pack200Compression="true" excludeSignedFromPacking="true" commonExternalFiles="false" createMd5Sums="true" shrinkRuntime="true" shortName="upload-assistant" publisher="Neuroinformatics Research Group" publisherWeb="http://www.xnat.org" version="1.7.0-SNAPSHOT" allPathsRelative="true" backupOnSave="false" autoSave="false" convertDotsToUnderscores="true" macSignature="????" macVolumeId="72888388a61ef048" javaMinVersion="1.7" javaMaxVersion="" allowBetaVM="false" jdkMode="runtimeJre" jdkName="">
+  <application name="XNAT Upload Assistant Application" distributionSourceDir="" applicationId="8684-8833-1064-3998" mediaDir="../../../target/installer" mediaFilePattern="${compiler:sys.shortName}_${compiler:sys.platform}_${compiler:sys.version}" compression="6" lzmaCompression="false" pack200Compression="true" excludeSignedFromPacking="true" commonExternalFiles="false" createMd5Sums="true" shrinkRuntime="true" shortName="upload-assistant" publisher="Neuroinformatics Research Group" publisherWeb="http://www.xnat.org" version="1.7.0" allPathsRelative="true" backupOnSave="false" autoSave="false" convertDotsToUnderscores="true" macSignature="????" macVolumeId="72888388a61ef048" javaMinVersion="1.7" javaMaxVersion="" allowBetaVM="false" jdkMode="runtimeJre" jdkName="">
     <languages skipLanguageSelection="false" languageSelectionInPrincipalLanguage="false">
       <principalLanguage id="en" customLocalizationFile="" />
       <additionalLanguages />
@@ -35,7 +35,7 @@
           <entry location="mockito-all-1.8.5.jar" fileType="regular" />
         </exclude>
       </dirEntry>
-      <fileEntry mountPoint="23" file="../../../target/upload-assistant-1.7.0-SNAPSHOT.jar" overwriteMode="3" shared="false" fileMode="644" uninstallMode="0" overrideFileMode="true" overrideOverwriteMode="true" overrideUninstallMode="true" />
+      <fileEntry mountPoint="23" file="../../../target/upload-assistant-1.7.0.jar" overwriteMode="3" shared="false" fileMode="644" uninstallMode="0" overrideFileMode="true" overrideOverwriteMode="true" overrideUninstallMode="true" />
     </entries>
     <components />
   </files>

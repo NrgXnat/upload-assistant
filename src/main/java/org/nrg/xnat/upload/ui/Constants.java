@@ -1,6 +1,13 @@
-package org.nrg.xnat.upload.ui;
+/*
+ * upload-assistant: org.nrg.xnat.upload.ui.Constants
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ */
 
-import netscape.javascript.JSObject;
+package org.nrg.xnat.upload.ui;
 
 import java.awt.*;
 
@@ -17,11 +24,11 @@ public class Constants {
     public static final int SPACING = 4;
     public static final Cursor LINK_CURSOR = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
 
-    public static JSObject getContext() {
+    public static Object getContext() {
         return _context;
     }
 
-    public static void setJSContext(final JSObject context) {
+    public static void setJSContext(final Object context) {
         _context = context;
     }
 
@@ -33,6 +40,6 @@ public class Constants {
         _windowName = windowName;
     }
 
-    private static JSObject _context = null;
+    private static Object _context = null;
     private static String _windowName = "_self";
 }

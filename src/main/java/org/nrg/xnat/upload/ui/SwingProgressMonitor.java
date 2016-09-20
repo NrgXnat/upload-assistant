@@ -1,12 +1,10 @@
 /*
- * org.nrg.xnat.upload.ui.SwingProgressMonitor
+ * upload-assistant: org.nrg.xnat.upload.ui.SwingProgressMonitor
  * XNAT http://www.xnat.org
- * Copyright (c) 2014, Washington University School of Medicine
+ * Copyright (c) 2016, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
- *
- * Last modified 7/10/13 12:40 PM
  */
 package org.nrg.xnat.upload.ui;
 

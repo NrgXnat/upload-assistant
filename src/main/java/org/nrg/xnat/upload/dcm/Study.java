@@ -1,12 +1,10 @@
 /*
- * Study
+ * upload-assistant: org.nrg.xnat.upload.dcm.Study
  * XNAT http://www.xnat.org
- * Copyright (c) 2014, Washington University School of Medicine
+ * Copyright (c) 2016, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
- *
- * Last modified 2/11/14 4:28 PM
  */
 package org.nrg.xnat.upload.dcm;
 
@@ -18,7 +16,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
-import org.nrg.dcm.edit.DicomUtils;
 import org.nrg.dcm.edit.ScriptApplicator;
 import org.nrg.dcm.edit.Variable;
 import org.nrg.xnat.upload.io.HttpUploadException;
@@ -85,7 +82,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     public Study(final DicomObject o) {
         this(o.getString(Tag.StudyInstanceUID),
-                DicomUtils.getDateTime(o, Tag.StudyDate, Tag.StudyTime),
+                Utils.getDateTime(o, Tag.StudyDate, Tag.StudyTime),
                 o.getString(Tag.StudyID),
                 o.getString(Tag.AccessionNumber),
                 o.getString(Tag.StudyDescription));
@@ -93,7 +90,7 @@ public class Study extends MapEntity implements Entity, Session {
 
     public Study(final DicomObject o, final String suggestedModality) {
         this(o.getString(Tag.StudyInstanceUID),
-                DicomUtils.getDateTime(o, Tag.StudyDate, Tag.StudyTime),
+                Utils.getDateTime(o, Tag.StudyDate, Tag.StudyTime),
                 o.getString(Tag.StudyID),
                 o.getString(Tag.AccessionNumber),
                 o.getString(Tag.StudyDescription));

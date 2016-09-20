@@ -1,29 +1,39 @@
 /*
- * JSEval
+ * upload-assistant: org.nrg.xnat.upload.js.JSEval
  * XNAT http://www.xnat.org
- * Copyright (c) 2014, Washington University School of Medicine
+ * Copyright (c) 2016, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
- *
- * Last modified 7/10/13 12:40 PM
  */
 package org.nrg.xnat.upload.js;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.concurrent.Callable;
 
-import netscape.javascript.JSObject;
-
 public final class JSEval implements Callable<Object> {
-	private final JSObject context;
-	private final String code;
-	
-	public JSEval(final JSObject context, final String code) {
-		this.context = context;
-		this.code = code;
-	}
-	
-	public Object call() {
-		return context.eval(code);
-	}
+    private final Object _context;
+    private final Method _eval;
+    private final String _code;
+
+    public JSEval(final Object context, final String code) {
+        _context = context;
+        Method method;
+        try {
+            method = _context.getClass().getMethod("eval", String.class);
+        } catch (NoSuchMethodException e) {
+            method = null;
+        }
+        _eval = method;
+        _code = code;
+    }
+
+    public Object call() {
+        try {
+            return _eval != null ? _eval.invoke(_context, _code) : null;
+        } catch (IllegalAccessException | InvocationTargetException e) {
+            return null;
+        }
+    }
 }

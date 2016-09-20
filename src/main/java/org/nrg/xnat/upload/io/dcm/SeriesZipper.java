@@ -1,5 +1,10 @@
-/**
- * Copyright (c) 2014 Washington University School of Medicine
+/*
+ * upload-assistant: org.nrg.xnat.upload.io.dcm.SeriesZipper
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
  */
 package org.nrg.xnat.upload.io.dcm;
 

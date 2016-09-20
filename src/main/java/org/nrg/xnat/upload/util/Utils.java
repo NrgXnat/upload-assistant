@@ -1,16 +1,15 @@
 /*
- * Utils
+ * upload-assistant: org.nrg.xnat.upload.util.Utils
  * XNAT http://www.xnat.org
- * Copyright (c) 2014, Washington University School of Medicine
+ * Copyright (c) 2016, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
- *
- * Last modified 7/10/13 12:40 PM
  */
 package org.nrg.xnat.upload.util;
 
 import com.google.common.collect.*;
+import org.dcm4che2.data.DicomObject;
 
 import javax.swing.*;
 import javax.swing.table.JTableHeader;
@@ -246,4 +245,38 @@ public final class Utils {
         cal.set(Calendar.MILLISECOND, 0);
         return cal.getTime();
     }
+
+    /**
+     * Returns a new Date object that represents a date/time combination from the named
+     * DA and TM attributes of the given DicomObject.  Assumes, but does not verify,
+     * that attributes are of VR DA and TM, respectively.
+     * @param o DicomObject from which date/time should be extracted
+     * @param dateTag DA attribute
+     * @param timeTag TM attribute
+     * @return combined Date object
+     */
+    public static Date getDateTime(final DicomObject o, final int dateTag, final int timeTag) {
+        final Date date = o.getDate(dateTag);
+        final Date time = o.getDate(timeTag);
+        if (null == date) {
+            return time;
+        } else if (null == time) {
+            return date;
+        } else {
+            if(TIME_ZONE.inDaylightTime(date)) {
+                Calendar localTime = Calendar.getInstance(TIME_ZONE);
+                localTime.setTime(date);
+
+                Calendar fixTime = Calendar.getInstance();
+                fixTime.setTime(time);
+                localTime.set(Calendar.HOUR_OF_DAY, fixTime.get(Calendar.HOUR_OF_DAY));
+                localTime.set(Calendar.MINUTE, fixTime.get(Calendar.MINUTE));
+                return new Date(localTime.getTimeInMillis());
+            } else {
+                return new Date(date.getTime() + time.getTime() + TIME_ZONE.getOffset(date.getTime()));
+            }
+        }
+    }
+
+    private static final TimeZone TIME_ZONE = Calendar.getInstance().getTimeZone();
 }

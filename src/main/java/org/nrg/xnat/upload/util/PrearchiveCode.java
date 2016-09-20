@@ -1,3 +1,12 @@
+/*
+ * upload-assistant: org.nrg.xnat.upload.util.PrearchiveCode
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ */
+
 /**
  * PrearchiveCode
  * (C) 2011 Washington University School of Medicine

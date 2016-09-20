@@ -1,3 +1,12 @@
+/*
+ * upload-assistant: org.nrg.xnat.upload.ui.JDateChooserTextFieldDataEditor
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ */
+
 /**
  * JDateChooserTextFieldDataEditor
  * (C) 2011 Washington University School of Medicine
