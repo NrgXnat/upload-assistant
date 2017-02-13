@@ -1,5 +1,5 @@
 /*
- * DicomTrawler
+ * org.nrg.io.dcm.DicomTrawler
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -8,24 +8,7 @@
  *
  * Last modified 2/11/14 4:28 PM
  */
-package org.nrg.xnat.upload.io.dcm;
-
-import org.apache.commons.lang.StringUtils;
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.data.Tag;
-import org.dcm4che2.io.StopTagInputHandler;
-import org.nrg.dcm.DicomUtils;
-import org.nrg.xnat.upload.dcm.Series;
-import org.nrg.xnat.upload.dcm.Study;
-import org.nrg.xnat.upload.io.Trawler;
-import org.nrg.xnat.upload.net.xnat.SeriesImportFilterApplicatorRetriever;
-import org.nrg.xnat.upload.data.Session;
-import org.nrg.xnat.upload.ui.SessionReviewPanel;
-import org.nrg.util.EditProgressMonitor;
-import org.nrg.xnat.upload.util.MapRegistry;
-import org.nrg.xnat.upload.util.Registry;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+package org.nrg.io.dcm;
 
 import java.io.File;
 import java.io.IOException;
@@ -33,6 +16,25 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
+import java.util.Map;
+
+import org.apache.commons.lang.StringUtils;
+import org.dcm4che2.data.DicomObject;
+import org.dcm4che2.data.Tag;
+import org.dcm4che2.io.StopTagInputHandler;
+import org.nrg.dcm.DicomUtils;
+import org.nrg.dcm.Series;
+import org.nrg.dcm.Study;
+import org.nrg.io.Trawler;
+import org.nrg.net.xnat.SeriesImportFilterApplicatorRetriever;
+import org.nrg.upload.data.Session;
+import org.nrg.upload.ui.Constants;
+import org.nrg.upload.ui.SessionReviewPanel;
+import org.nrg.util.EditProgressMonitor;
+import org.nrg.util.MapRegistry;
+import org.nrg.util.Registry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class DicomTrawler implements Trawler {
 
@@ -49,15 +51,27 @@ public final class DicomTrawler implements Trawler {
         add(Study.MAX_TAG);
         add(ZipSeriesUploader.MAX_TAG);
     }});
+    
+    private final Map<String,Object> params;
+    public DicomTrawler(final Map<String,Object> params){
+    	this.params=params;
+    }
 
     private SeriesImportFilterApplicatorRetriever _filters;
     private final Logger logger = LoggerFactory.getLogger(DicomTrawler.class);
 
 	/* (non-Javadoc)
-	 * @see Trawler#trawl(java.util.Iterator, java.util.Collection)
+	 * @see org.nrg.io.Trawler#trawl(java.util.Iterator, java.util.Collection)
 	 */
 	public Collection<Session> trawl(final Iterator<File> files, final Collection<File> remaining, EditProgressMonitor pm) {
 		final Registry<Study> studies = new MapRegistry<>();
+		
+		PETMRSplitter manualSplitter=null;
+		if(params.get(Constants.EXPECTED_MODALITY_LABEL)!=null)
+		{
+			manualSplitter= new PETMRSplitter((String)params.get(Constants.EXPECTED_MODALITY_LABEL));
+		}
+		
 		while (files.hasNext()) {
 			if (null != pm && pm.isCanceled()) {
 				return new ArrayList<>();
@@ -76,31 +90,58 @@ public final class DicomTrawler implements Trawler {
 				}
 				assert null != object.getString(Tag.SOPClassUID);
 
-                if (_filters != null) {
-                    final String description = object.getString(Tag.SeriesDescription);
-                    logger.debug("Found series import filters, testing series for inclusion/exclusion and suggested modality: {}", description);
-                    if (_filters.shouldIncludeDicomObject(object)) {
-                        logger.info("DICOM object {} allowed in by import filters, including in session", description);
-                        final Study study;
-                        if (_filters.shouldSeparatePetMr()) {
-                            final String modality = _filters.findModality(object);
-                            study = StringUtils.isBlank(modality) ? studies.get(new Study(object)) : studies.get(new Study(object, modality));
-                        } else {
-                            study = studies.get(new Study(object));
-                        }
-                        study.getSeries(object, f);
-                    } else {
-                        logger.info("Series description {} was excluded by series import filter restrictions, excluding from session", description);
+                final String description = object.getString(Tag.SeriesDescription);
+                logger.debug("Found series import filters, testing series for inclusion/exclusion and suggested modality: {}", description);
+                if (_filters.shouldIncludeDicomObject(object) && (manualSplitter==null || manualSplitter.shouldIncludeDicomObject(object))) {
+                    logger.info("DICOM object {} allowed in by import filters, including in session", description);
+                    String modality = null;
+                    if( _filters != null){
+                    	modality=_filters.findModality(object);
                     }
-                } else {
-                    logger.info("Series import filters not found, including series in session");
-                    final Study study = studies.get(new Study(object));
+                    final Study study;
+                    if (_filters.shouldSeparatePetMr() || (manualSplitter!=null && manualSplitter.shouldIncludeDicomObject(object))) {
+                        study = StringUtils.isBlank(modality) ? studies.get(new Study(object)) : studies.get(new Study(object, modality));
+                    } else {
+                        study = studies.get(new Study(object));
+                    }
                     study.getSeries(object, f);
+                } else {
+                    logger.info("Series description {} was excluded by series import filter restrictions, excluding from session", description);
                 }
             }
 		}
 		
+		logger.debug("DicomTrawler complete with {} sessions", studies.size());
+		
 		return new ArrayList<Session>(studies.getAll());
+	}
+	
+	public static class PETMRSplitter{
+		private final String expectedModality;
+		public PETMRSplitter(String object) {
+			this.expectedModality=object;
+		}
+
+		public boolean shouldIncludeDicomObject(DicomObject object) {
+			if(StringUtils.equals(expectedModality, "PET") || StringUtils.equals(expectedModality, "PT")){
+				String modality=object.getString(Tag.Modality);
+				if (modality!=null && (modality.equals("MR"))){
+					return false;
+				}else{
+					return true;
+				}
+			}else if(StringUtils.equals(expectedModality, "MR")){
+				String modality=object.getString(Tag.Modality);
+				if (modality!=null && (modality.equals("PET") || modality.equals("PT"))){
+					return false;
+				}else{
+					return true;
+				}
+			}else{
+				return true;
+			}
+		}
+		
 	}
 
     public void setSeriesImportFilters(final SeriesImportFilterApplicatorRetriever filters) {

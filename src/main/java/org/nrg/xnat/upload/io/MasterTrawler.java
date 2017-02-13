@@ -1,5 +1,5 @@
 /*
- * MasterTrawler
+ * org.nrg.io.MasterTrawler
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -8,16 +8,14 @@
  *
  * Last modified 2/11/14 4:28 PM
  */
-package org.nrg.xnat.upload.io;
+package org.nrg.io;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
-import org.nrg.io.FileWalkIterator;
-import org.nrg.xnat.upload.io.dcm.DicomTrawler;
-import org.nrg.xnat.upload.io.ecat.EcatTrawler;
-import org.nrg.xnat.upload.net.xnat.SeriesImportFilterApplicatorRetriever;
-import org.nrg.xnat.upload.data.Session;
-import org.nrg.xnat.upload.util.ArrayIterator;
+import org.nrg.io.dcm.DicomTrawler;
+import org.nrg.net.xnat.SeriesImportFilterApplicatorRetriever;
+import org.nrg.upload.data.Session;
+import org.nrg.util.ArrayIterator;
 import org.nrg.util.EditProgressMonitor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,24 +24,28 @@ import java.io.File;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 
 public class MasterTrawler implements Callable<List<Session>> {
     private final Logger logger = LoggerFactory.getLogger(MasterTrawler.class);
     // TODO: hard-coded? configurable?
-    private final Trawler[] trawlers = {
-            new DicomTrawler(),
-            new EcatTrawler(),
-    };
+    private final Trawler[] trawlers;
     private final Collection<File> roots;
     private final EditProgressMonitor pm;
     private final SeriesImportFilterApplicatorRetriever filters;
+    private final Map<String,Object> params;
 
     // TODO: add progress monitor
-    public MasterTrawler(final EditProgressMonitor monitor, final Iterable<File> files, final SeriesImportFilterApplicatorRetriever filters) {
+    public MasterTrawler(final EditProgressMonitor monitor, final Iterable<File> files, final SeriesImportFilterApplicatorRetriever filters, final Map<String,Object> params) {
         this.pm = monitor;
         this.roots = Lists.newArrayList(files);
         this.filters = filters;
+        this.params=params;
+        trawlers = new Trawler[]{
+                new org.nrg.io.dcm.DicomTrawler(params),
+                new org.nrg.io.ecat.EcatTrawler(),
+        };
     }
 
     @SuppressWarnings("unchecked")

@@ -8,12 +8,13 @@
  *
  * Last modified 7/10/13 12:40 PM
  */
-package org.nrg.xnat.upload.net;
+package org.nrg.net;
 
 import com.google.common.base.Joiner;
 import org.apache.commons.lang.StringUtils;
-import org.nrg.xnat.upload.ui.Constants;
-import org.nrg.xnat.upload.ui.UploadAssistantApplication;
+import org.nrg.framework.ui.TraceableGridBagPanel;
+import org.nrg.upload.ui.Constants;
+import org.nrg.upload.ui.UploadAssistantApplication;
 
 import javax.swing.*;
 import java.awt.*;
@@ -99,7 +100,7 @@ public class ApplicationAuthenticator extends Authenticator {
     }
 
     public boolean getCredentials() {
-        final JPanel contents = new JPanel(new GridBagLayout());
+        final JPanel contents = new TraceableGridBagPanel();
 
         contents.add(new JLabel("URL:"), labelConstraint);
         final JTextField urlField = new JTextField(16);

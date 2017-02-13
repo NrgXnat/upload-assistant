@@ -8,7 +8,7 @@
  *
  * Last modified 2/11/14 4:28 PM
  */
-package org.nrg.xnat.upload.ui;
+package org.nrg.upload.ui;
 
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
@@ -19,13 +19,13 @@ import org.netbeans.api.wizard.WizardDisplayer;
 import org.netbeans.api.wizard.WizardResultReceiver;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
-import org.nrg.xnat.upload.net.ApplicationAuthenticator;
+import org.nrg.net.ApplicationAuthenticator;
 import org.nrg.net.JSESSIONIDCookie;
-import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.data.AssignedSessionVariable;
-import org.nrg.xnat.upload.data.Project;
-import org.nrg.xnat.upload.data.SessionVariableNames;
-import org.nrg.xnat.upload.data.Subject;
+import org.nrg.net.RestServer;
+import org.nrg.upload.data.AssignedSessionVariable;
+import org.nrg.upload.data.Project;
+import org.nrg.upload.data.SessionVariableNames;
+import org.nrg.upload.data.Subject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -50,7 +50,7 @@ import java.util.concurrent.Executors;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
-import static org.nrg.xnat.upload.data.SessionVariableNames.PREDEF_SESSION;
+import static org.nrg.upload.data.SessionVariableNames.PREDEF_SESSION;
 
 @SuppressWarnings("Duplicates")
 public class UploadAssistantApplication extends JFrame implements WizardResultReceiver {
@@ -89,7 +89,7 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
 
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setIconImage(new ImageIcon(getClass().getResource("/org/nrg/upload/xnat.png")).getImage());
-        setSize(800, 500);
+        setSize(900, 600);
         setResizable(false);
 
         // We need an alias for this to use inside the object initialization blocks below.
@@ -253,22 +253,23 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
                 } else {
                     Date date = UIUtils.parseDate(scanDate);
                     if (date == null) {
-                        pages.add(new ConfirmSessionDatePage());
+                        pages.add(new ConfirmSessionDatePage(_xnat));
                         _log.trace("confirm date");
                     } else {
                         params.put(ConfirmSessionDatePage.PRODUCT_NAME, date);
                     }
                 }
             }
+
             pages.add(new SelectFilesPage());
             _log.trace("files");
             if (StringUtils.isBlank(projectName)) {
-                pages.add(new SelectSessionPage(_xnat));
+                pages.add(new SelectSessionPage(_xnat, params));
             } else {
-                pages.add(new SelectSessionPage(_xnat, projectName));
+                pages.add(new SelectSessionPage(_xnat, projectName, params));
             }
             _log.trace("session");
-            pages.add(new AssignSessionVariablesPage());
+            pages.add(new AssignSessionVariablesPage(_xnat));
             _log.trace("session variables");
             _log.trace("{} creating wizard", this);
             final Wizard wizard = WizardPage.createWizard(pages.toArray(new WizardPage[pages.size()]), new UploadWizardResultProducer(Executors.newCachedThreadPool()));
@@ -320,8 +321,14 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
 
             _log.info("Starting with REST services at: " + xnatUrl);
             String           jsessionid      = getParameter(JSESSIONID);
-            final RestServer xnat            = StringUtils.isBlank(jsessionid) ? new RestServer(xnatUrl, _authenticator) : new RestServer(xnatUrl, new JSESSIONIDCookie(jsessionid));
+            RestServer xnat            = StringUtils.isBlank(jsessionid) ? new RestServer(xnatUrl, _authenticator) : new RestServer(xnatUrl, new JSESSIONIDCookie(jsessionid));
             String           userAuthMessage = xnat.getUserAuthMessage();    // hit the server with a non-public REST call to sort out authentication
+            
+            if(StringUtils.isEmpty(jsessionid)){
+            	setParameter(JSESSIONID, userAuthMessage);
+            	xnat=new RestServer(xnatUrl, new JSESSIONIDCookie(userAuthMessage));
+            }
+            
             if (_log.isDebugEnabled()) {
                 _log.debug("Received user auth message: " + userAuthMessage);
             }
@@ -447,6 +454,16 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
      */
     private String getParameter(final String key) {
         return _preferences.get(key, null);
+    }
+    
+    /**
+     * Retrieves a parameter from the preferences or system properties.
+     *
+     * @param key The parameter value to retrieve.
+     * @return The value corresponding to the requested key.
+     */
+    private void setParameter(final String key, final String value) {
+        _preferences.get(key, value);
     }
 
     /**

@@ -1,5 +1,5 @@
 /*
- * ModifyingUploadProcessor
+ * org.nrg.ecat.ModifyingUploadProcessor
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -8,7 +8,15 @@
  *
  * Last modified 7/10/13 12:40 PM
  */
-package org.nrg.xnat.upload.ecat;
+package org.nrg.ecat;
+
+import static org.nrg.ecat.MainHeader.PATIENT_AGE;
+import static org.nrg.ecat.MainHeader.PATIENT_BIRTH_DATE;
+import static org.nrg.ecat.MainHeader.PATIENT_HEIGHT;
+import static org.nrg.ecat.MainHeader.PATIENT_ID;
+import static org.nrg.ecat.MainHeader.PATIENT_NAME;
+import static org.nrg.ecat.MainHeader.PATIENT_WEIGHT;
+import static org.nrg.ecat.MainHeader.STUDY_DESCRIPTION;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -25,17 +33,13 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import org.netbeans.spi.wizard.ResultProgressHandle;
-import org.nrg.ecat.HeaderModification;
-import org.nrg.ecat.MatrixData;
 import org.nrg.ecat.var.Variable;
-import org.nrg.xnat.upload.net.HttpURLConnectionProcessor;
-import org.nrg.xnat.upload.ui.ResultProgressListener;
+import org.nrg.net.HttpURLConnectionProcessor;
+import org.nrg.upload.ui.ResultProgressListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.common.io.ByteStreams;
-
-import static org.nrg.ecat.MainHeader.*;
 
 public class ModifyingUploadProcessor implements HttpURLConnectionProcessor {
 	private static final String CONTENT_TYPE_HEADER = "Content-Type";
@@ -46,12 +50,13 @@ public class ModifyingUploadProcessor implements HttpURLConnectionProcessor {
 		PATIENT_WEIGHT,
 		PATIENT_BIRTH_DATE,
 	};
+	
 	private static final SimpleDateFormat TIMESTAMP = new SimpleDateFormat("yyyyMMddHHmmssSSS");
 
 	private final Logger logger = LoggerFactory.getLogger(ModifyingUploadProcessor.class);
-	private final String                         name;
-	private final InputStream                    in;
-    private final ResultProgressListener         progress;
+	private final String name;
+	private final InputStream in;
+    private final ResultProgressListener progress;
 	private final Collection<HeaderModification> modifications;
 	
 	/**
@@ -107,6 +112,7 @@ public class ModifyingUploadProcessor implements HttpURLConnectionProcessor {
 	        try {
 	            final ZipOutputStream zout = new ZipOutputStream(fos);
 	            try {
+
 					// getEntryName() converts existing name to a random string with the same extension. This is to hide
 					// PHI in cases where, e.g., patient names are included in the ECAT file name.
 	                final ZipEntry ze = new ZipEntry(getEntryName());

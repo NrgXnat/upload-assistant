@@ -8,12 +8,12 @@
  *
  * Last modified 2/11/14 4:28 PM
  */
-package org.nrg.xnat.upload.ui;
+package org.nrg.upload.ui;
 
 import org.json.JSONException;
 import org.netbeans.spi.wizard.WizardPage;
-import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.data.Project;
+import org.nrg.net.RestServer;
+import org.nrg.upload.data.Project;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -48,7 +48,7 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
 
 		this.xnat = xnat;
 
-		final String path = "/REST/projects?format=json&owner=true&member=true";
+		final String path = "/data/projects?permissions=edit&dataType=xnat:subjectData";
 
 		// We could just load the JList with Project objects.  Instead, we load it with
 		// labels and create the Projects dynamically upon selection, because the Project

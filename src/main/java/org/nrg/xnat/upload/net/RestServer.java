@@ -1,5 +1,5 @@
 /*
- * RestServer
+ * org.nrg.net.RestServer
  * XNAT http://www.xnat.org
  * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
@@ -8,7 +8,7 @@
  *
  * Last modified 2/12/14 4:41 PM
  */
-package org.nrg.xnat.upload.net;
+package org.nrg.net;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
@@ -19,7 +19,6 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.nrg.IOUtils;
-import org.nrg.net.JSESSIONIDCookie;
 import org.nrg.util.Base64;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,7 +60,7 @@ public class RestServer {
             "Accept", "*/*");
 
     private final Logger logger = LoggerFactory.getLogger(RestServer.class);
-    private final URL              _base;
+    private final URL _base;
     private final JSESSIONIDCookie _jsessionidCookie;
     private String _siteWideAnonScript = null;
 
@@ -297,7 +296,7 @@ public class RestServer {
     public String getUserAuthMessage() throws IOException {
         final StringResponseProcessor rp = new StringResponseProcessor();
         try {
-            request("/data/auth", "GET", rp);
+            request("/data/JSESSION", "GET", rp);
             return rp.toString();
         } catch (IOException e) {
             throw e;
@@ -308,7 +307,7 @@ public class RestServer {
         }
     }
 
-    interface JSONDecoder {
+    public interface JSONDecoder {
         void decode(JSONObject o) throws JSONException;
     }
 
@@ -445,7 +444,7 @@ public class RestServer {
     }
 
 
-    private void doGet(final String path, final JSONDecoder decoder)
+    public void doGet(final String path, final JSONDecoder decoder)
             throws IOException, JSONException {
         try {
             doGet(path, new JSONResultExtractor(decoder));

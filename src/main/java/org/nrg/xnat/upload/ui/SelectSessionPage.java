@@ -8,34 +8,49 @@
  *
  * Last modified 2/11/14 4:28 PM
  */
-package org.nrg.xnat.upload.ui;
+package org.nrg.upload.ui;
 
-import com.google.common.collect.Lists;
-import org.apache.commons.lang.StringUtils;
-import org.netbeans.spi.wizard.Wizard;
-import org.netbeans.spi.wizard.WizardPage;
-import org.netbeans.spi.wizard.WizardPanelNavResult;
-import org.nrg.xnat.upload.io.MasterTrawler;
-import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.net.xnat.SeriesImportFilterApplicatorRetriever;
-import org.nrg.xnat.upload.data.Project;
-import org.nrg.xnat.upload.data.Session;
-import org.nrg.xnat.upload.ui.SelectSessionAction.SessionSelectionListener;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import javax.swing.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+
+import javax.swing.JComboBox;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.SwingUtilities;
+
+import org.apache.commons.lang.StringUtils;
+import org.json.JSONException;
+import org.netbeans.spi.wizard.Wizard;
+import org.netbeans.spi.wizard.WizardPage;
+import org.netbeans.spi.wizard.WizardPanelNavResult;
+import org.nrg.io.MasterTrawler;
+import org.nrg.net.RestServer;
+import org.nrg.net.xnat.SeriesImportFilterApplicatorRetriever;
+import org.nrg.upload.data.Project;
+import org.nrg.upload.data.Session;
+import org.nrg.upload.ui.SelectSessionAction.SessionSelectionListener;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.google.common.collect.Lists;
 
 public final class SelectSessionPage extends WizardPage implements SessionSelectionListener {
     private static final long serialVersionUID = 1L;
@@ -44,6 +59,8 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
     private static final String STEP_DESCRIPTION = "Verify selected session";
     private static final String LONG_DESCRIPTION = "Review and verify selected session information";
 
+    private final Map<String,Object> params;
+    
     private SessionReviewPanel _current;
     private RestServer _xnat;
     private SeriesImportFilterApplicatorRetriever _filter = null;
@@ -56,17 +73,19 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
 
     private Future<List<Session>> sessionLister = null;
 
-    public SelectSessionPage(final RestServer xnat) throws Exception {
-        this(xnat, null);
+    public SelectSessionPage(final RestServer xnat, final Map<String,Object> params) throws IOException, JSONException, Exception {
+        this(xnat, null,params);
     }
 
-    public SelectSessionPage(final RestServer xnat, final String project) throws Exception {
+    public SelectSessionPage(final RestServer xnat, final String project, final Map<String,Object> params) throws IOException, JSONException, Exception {
+
         setLayout(new BorderLayout());
         setLongDescription(LONG_DESCRIPTION);
         _xnat = xnat;
         if (StringUtils.isNotBlank(project)) {
             _filter = new SeriesImportFilterApplicatorRetriever(xnat, project);
         }
+        this.params=params;
     }
 
     /*
@@ -139,10 +158,14 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
                     throw new RuntimeException("Error encountered retrieving series import filters", exception);
                 }
             }
+            
+            if(getWizardData(Constants.EXPECTED_MODALITY_LABEL)!=null){
+            	params.put(Constants.EXPECTED_MODALITY_LABEL, getWizardData(Constants.EXPECTED_MODALITY_LABEL));
+            }
 
             setBusy(true);
             final SwingProgressMonitor progress = new SwingProgressMonitor(container, "Finding data files", "searching", 0, files.size());
-            final List<Session> sessions = new MasterTrawler(progress, files, _filter).call();
+            final List<Session> sessions = new MasterTrawler(progress, files, _filter, params).call();
             try {
                 SwingUtilities.invokeAndWait(new Runnable() {
                     @Override

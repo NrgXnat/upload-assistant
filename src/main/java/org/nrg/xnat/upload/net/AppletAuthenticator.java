@@ -8,7 +8,9 @@
  *
  * Last modified 7/10/13 12:40 PM
  */
-package org.nrg.xnat.upload.net;
+package org.nrg.net;
+
+import org.nrg.framework.ui.TraceableGridBagPanel;
 
 import java.awt.Component;
 import java.awt.GridBagConstraints;
@@ -49,7 +51,7 @@ public class AppletAuthenticator extends Authenticator {
     }
 
     protected PasswordAuthentication getPasswordAuthentication() {
-        final JPanel contents = new JPanel(new GridBagLayout());
+        final JPanel contents = new TraceableGridBagPanel();
 
         contents.add(new JLabel("User:"), labelConstraint);
         final JTextField userField = new JTextField(16);

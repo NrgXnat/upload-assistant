@@ -8,40 +8,81 @@
  *
  * Last modified 2/11/14 4:28 PM
  */
-package org.nrg.xnat.upload.ui;
+package org.nrg.upload.ui;
+
+import static org.nrg.upload.data.SessionVariableNames.MODALITY_LABEL;
+import static org.nrg.upload.data.SessionVariableNames.PREDEF_SESSION;
+import static org.nrg.upload.data.SessionVariableNames.PROJECT;
+import static org.nrg.upload.data.SessionVariableNames.SESSION_LABEL;
+import static org.nrg.upload.data.SessionVariableNames.SUBJECT;
+import static org.nrg.upload.data.SessionVariableNames.TRACER;
+import static org.nrg.upload.data.SessionVariableNames.TRACER_PATH;
+
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import java.text.DateFormat;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Date;
+import java.util.LinkedList;
+import java.util.ListIterator;
+import java.util.Map;
+import java.util.Set;
+import java.util.SortedSet;
+import java.util.TimeZone;
+import java.util.concurrent.ExecutionException;
+
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+
+import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang.time.DateUtils;
+import org.netbeans.spi.wizard.Wizard;
+import org.netbeans.spi.wizard.WizardPage;
+import org.netbeans.spi.wizard.WizardPanelNavResult;
+import org.nrg.dcm.DicomSessionVariable;
+import org.nrg.dcm.SOPModel;
+import org.nrg.dcm.edit.MultipleInitializationException;
+import org.nrg.ecat.EcatSessionVariable;
+import org.nrg.framework.ui.TraceableGridBagPanel;
+import org.nrg.net.RestServer;
+import org.nrg.net.xnat.PETTracerRetriever;
+import org.nrg.net.xnat.SessionMergingSetting;
+import org.nrg.net.xnat.ProjectSessionLister.ProjectSession;
+import org.nrg.net.xnat.SessionScanCount;
+import org.nrg.upload.data.AbstractSessionVariable;
+import org.nrg.upload.data.AssignedSessionVariable;
+import org.nrg.upload.data.EnumeratedSessionVariable;
+import org.nrg.upload.data.ExcludingValueValidator;
+import org.nrg.upload.data.IndexedDependentSessionVariable;
+import org.nrg.upload.data.LabelValueValidator;
+import org.nrg.upload.data.Project;
+import org.nrg.upload.data.Session;
+import org.nrg.upload.data.SessionVariable;
+import org.nrg.upload.data.SessionVariable.InvalidValueException;
+import org.nrg.upload.data.SessionVariableConsumer;
+import org.nrg.upload.data.SessionVariableNames;
+import org.nrg.upload.data.Subject;
+import org.nrg.util.AutoArchive;
+import org.nrg.util.PrearchiveCode;
+import org.nrg.util.VisitModalityI;
+import org.nrg.util.VisitOccurenceI;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.google.common.base.Joiner;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
-import org.apache.commons.lang.StringUtils;
-import org.apache.commons.lang.time.DateUtils;
-import org.netbeans.spi.wizard.Wizard;
-import org.netbeans.spi.wizard.WizardPage;
-import org.netbeans.spi.wizard.WizardPanelNavResult;
-import org.nrg.xnat.upload.dcm.DicomSessionVariable;
-import org.nrg.dcm.SOPModel;
-import org.nrg.dcm.edit.MultipleInitializationException;
-import org.nrg.xnat.upload.ecat.EcatSessionVariable;
-import org.nrg.xnat.upload.net.xnat.PETTracerRetriever;
-import org.nrg.xnat.upload.data.*;
-import org.nrg.xnat.upload.data.SessionVariable.InvalidValueException;
-import org.nrg.xnat.upload.util.AutoArchive;
-import org.nrg.xnat.upload.util.PrearchiveCode;
-import org.nrg.xnat.upload.dcm.SessionVariableValue;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import javax.swing.*;
-import java.awt.*;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
-import java.util.*;
-
-import static org.nrg.xnat.upload.data.SessionVariableNames.*;
 
 public final class AssignSessionVariablesPage extends WizardPage implements SessionVariableConsumer, PropertyChangeListener {
     private static final long serialVersionUID = -2786166512597463435L;
@@ -64,6 +105,14 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     private static final String DUP_SESSION_ID_WO_APPEND_MESSAGE =
             "<html><p>The session ID you've specified is already present in your project.</p>" +
                     "<p>This project does not allow merging into existing sessions. You can</p>" +
+                    "specify a new session ID or consult the project manager.</p></html>";
+    private static final String LOCKED_SESSION_ID_WO_APPEND_MESSAGE =
+            "<html><p>The session you've specified is already present in your project and the session is locked.</p>" +
+                    "<p>You can " +
+                    "specify a new session ID or consult the project manager.</p></html>";
+    private static final String SCAN_CONFLICT_SESSION_ID_WO_APPEND_MESSAGE =
+            "<html><p>The session you've specified is already present in your project and contains scan data.</p>" +
+                    "<p>You can " +
                     "specify a new session ID or consult the project manager.</p></html>";
     private static final String NULL_SESSION_DATE_TITLE = "Session Has No Associated Date";
     private static final String NULL_SESSION_DATE_MESSAGE =
@@ -100,6 +149,8 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     private boolean allowAppendOnDupeSessionLabels = true;
     private SessionVariable tracer = null;
 
+	private RestServer xnat;
+
     private static final GridBagConstraints SPANNING = new GridBagConstraints() {
         private static final long serialVersionUID = 5114328188210435952L;
 
@@ -135,9 +186,9 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                     sessionCal.setTime(session);
                     int sessionHour = sessionCal.get(Calendar.HOUR_OF_DAY);
                     //make sure the date is the same day (within 24 hours) and assure the hour is within 1 hour.
-                    return Math.abs(d1.getTime() - session.getTime()) < 86400000 && Math.abs(hour - sessionHour) < 2;
+                    return Math.abs(d1.getTime() - session.getTime()) < 86400000 && Math.abs(hour - sessionHour) <= 2;
                 } else {
-                    return Math.abs(d1.getTime() - session.getTime()) < 3660000;
+                    return Math.abs(d1.getTime() - session.getTime()) < 7320000;
                 }
             }
         }
@@ -155,7 +206,8 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     /**
      * Default constructor.
      */
-    public AssignSessionVariablesPage() {
+    public AssignSessionVariablesPage(RestServer xnat) {
+    	this.xnat=xnat;
         setLayout(new BorderLayout());
         setLongDescription(LONG_DESCRIPTION);
     }
@@ -163,7 +215,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     /**
      * Implementation of the method.
      *
-     * @see SessionVariableConsumer#update(SessionVariable, boolean)
+     * @see org.nrg.upload.data.SessionVariableConsumer#update(org.nrg.upload.data.SessionVariable, boolean)
      */
     @Override
     public void update(final SessionVariable v, final boolean isValidValue) {
@@ -235,18 +287,24 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         final Set<String> modalities = session.getModalities();
 
         if (StringUtils.isNotBlank(expectedModality)) {
-            if (("PT".equalsIgnoreCase(expectedModality) || "PET".equalsIgnoreCase(expectedModality)) && (!(modalities.contains("PT") || modalities.contains("PET")))) {
-                    JOptionPane.showMessageDialog(this, UNEXPECTED_MODALITY_MESSAGE, UNEXPECTED_MODALITY_TITLE, JOptionPane.WARNING_MESSAGE);
-            } else if (!modalities.contains(expectedModality)) {
+            if (("PT".equalsIgnoreCase(expectedModality) || "PET".equalsIgnoreCase(expectedModality))){
+            	if((!(modalities.contains("PT") || modalities.contains("PET")))) {
                     JOptionPane.showMessageDialog(this, UNEXPECTED_MODALITY_MESSAGE, UNEXPECTED_MODALITY_TITLE, JOptionPane.WARNING_MESSAGE);
                 }
+            } else if (("PETMR".equalsIgnoreCase(expectedModality))){
+            	if((!(modalities.contains("PT") || modalities.contains("PET")))) {
+            		JOptionPane.showMessageDialog(this, UNEXPECTED_MODALITY_MESSAGE, UNEXPECTED_MODALITY_TITLE, JOptionPane.WARNING_MESSAGE);
+                }
+            } else if (!modalities.contains(expectedModality)) {
+                JOptionPane.showMessageDialog(this, UNEXPECTED_MODALITY_MESSAGE, UNEXPECTED_MODALITY_TITLE, JOptionPane.WARNING_MESSAGE);
             }
+        }
         if (sessionDate == null && confirmedDate != null) {
             JOptionPane.showMessageDialog(this, NULL_SESSION_DATE_MESSAGE, NULL_SESSION_DATE_TITLE, JOptionPane.WARNING_MESSAGE);
         } else if (!isSessionDateOk(confirmedDate, sessionDate, session.getTimeZone())) {
             JOptionPane.showMessageDialog(this, INVALID_SESSION_DATE_MESSAGE, INVALID_SESSION_DATE_TITLE, JOptionPane.ERROR_MESSAGE);
         } else {
-            add(addContent(new JPanel(new GridBagLayout())), BorderLayout.CENTER);
+            add(addContent(new TraceableGridBagPanel(false)), BorderLayout.CENTER);
         }
     }
 
@@ -269,9 +327,10 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             //            }
             return "Click the Previous button and select a session with scan date of " + FORMATTER.format(calendar.getTime());
         }
-
+        
         // If verifyDate is empty, we won't allow user to proceed, but we won't do any other validation.
         if (component != null && component instanceof JTextField) {
+
             String candidate = sessionLabel != null ? sessionLabel.getValue() : ((JTextField) component).getText();
             boolean stopForDuplicateSessionId = stopForDuplicateSessionId(candidate, false);
             if (stopForDuplicateSessionId) {
@@ -316,7 +375,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                 // If so, stash that.
                 confirmedDate = (Date) candidate;
             }
-            // If it wasn't a date, check if it's a string and is the no_session_date qualifier.
+            // If it wasn't a date, check if it's a string and is  the no_session_date qualifier.
             else if (candidate instanceof String && "no_session_date".equals(candidate)) {
                 // So if it's no session date, there's a good chance the session date is null. If so, initialize both
                 // of the dates so that they're matching and we can pass through the date-check logic cleanly.
@@ -345,6 +404,16 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         if (null != vSession) {
             predefinedMappings.put(SESSION_LABEL, vSession);
         }
+        
+        try {
+			if(getWizardData(Constants.VISIT)!=null && getWizardData(Constants.MODALITY)!=null){
+				predefinedMappings.put(SESSION_LABEL, vSession=buildSessionVariableFromVisit());
+			}
+		} catch (InterruptedException e1) {
+			logger.error("",e1);
+		} catch (ExecutionException e1) {
+			logger.error("",e1);
+		}
 
         //noinspection unchecked
         final LinkedList<SessionVariable> vars = Lists.newLinkedList(session.getVariables(getWizardDataMap()));
@@ -419,7 +488,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                         dsv.setInitialValue(new org.nrg.dcm.edit.ConstantValue(leadModality));
                     } else {
                         logger.trace("setting (hidden) modality label from tracer variable {}", tracer);
-                        dsv.setInitialValue(new SessionVariableValue(tracer));
+                        dsv.setInitialValue(new org.nrg.dcm.SessionVariableValue(tracer));
                         tracer.addListener(dsv);
                     }
                     dsv.setIsHidden(true);
@@ -432,7 +501,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                     if (null == tracer) {
                         esv.setInitialValue(new org.nrg.ecat.edit.ConstantValue(leadModality));
                     } else {
-                        esv.setInitialValue(new org.nrg.xnat.upload.ecat.SessionVariableValue(tracer));
+                        esv.setInitialValue(new org.nrg.ecat.SessionVariableValue(tracer));
                     }
                     esv.setIsHidden(true);
                 } catch (org.nrg.ecat.edit.MultipleInitializationException exception) {
@@ -443,12 +512,12 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
 
         final ExcludingValueValidator excludeExistingSessions = getSessionExcluder(project, true);
 
-        logger.trace("starting upload for {}", predefinedMappings);
+        logger.debug("starting upload for {}", predefinedMappings);
 
         // If no initial value was provided for session, construct one in the format
         // {subject}_{modality}{index}, where index is the smallest positive integer
         // that results in a session label not already defined in this project.
-        final IndexedDependentSessionVariable defaultSessionLabel;
+        final AbstractSessionVariable defaultSessionLabel;
 
         if (hasPETNoLabel) {
             // use the tracer instead of the modality string for PET
@@ -512,7 +581,45 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
 
         return panel;
     }
-
+    
+    /**
+     * Added for CR's visit structure and session naming structure
+     * @return 
+     * @throws ExecutionException 
+     * @throws InterruptedException 
+     * @throws LabelMappingException 
+     */
+    private SessionVariable buildSessionVariableFromVisit() throws InterruptedException, ExecutionException{
+    	Map<String,String> substitutions=Maps.newHashMap();
+    	substitutions.put("PROJECT", project.toString());
+    	substitutions.put("SUBJECTID", subject.getId());//added for backwards compatibility
+    	substitutions.put("SUBJECT_ID", subject.getId());
+    	substitutions.put("SUBJECT_LABEL", subject.getLabel());
+    	substitutions.put("SUBJECTLABEL", subject.getLabel());//added for backwards compatibility
+    	substitutions.put("VISIT", ((VisitOccurenceI)getWizardData(Constants.VISIT)).getCode());
+    	substitutions.put("MOD", ((VisitModalityI)getWizardData(Constants.MODALITY)).getLabel());
+    	Object sessionDate= getWizardData(ConfirmSessionDatePage.PRODUCT_NAME);
+    	if(sessionDate instanceof Date){
+        	SimpleDateFormat formatter = new SimpleDateFormat("yyMMdd");
+        	substitutions.put("SESSION_DATE", formatter.format(sessionDate));
+        	
+        	formatter = new SimpleDateFormat("HH");
+        	substitutions.put("HOUR", formatter.format(sessionDate));
+        	
+        	formatter = new SimpleDateFormat("mm");
+        	substitutions.put("MINUTE", formatter.format(sessionDate));
+    	}
+    	
+    	String s= project.getSessionNamingConvention();
+    	if(s==null){
+    		s="{SUBJECT_LABEL}_{VISIT}_{MOD}";
+    	}
+    	for(Map.Entry<String,String> entry:substitutions.entrySet()){
+    		s=StringUtils.replace(s, "{"+entry.getKey()+"}", entry.getValue());
+    	}
+    	
+    	return new AssignedSessionVariable(SessionVariableNames.SESSION_LABEL, s);
+    }
     /**
      * Indicates whether a duplicate session ID has been identified for an auto-archived project and if the user has
      * indicated how to handle it.
@@ -527,7 +634,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         // Notify about duplicate session IDs when warning flag is set or the project is auto-archived.
         if (warnOnDupeSessionLabels || isAutoArchiving) {
             try {
-                Map<String, String> labels = project.getSessionLabels();
+                Map<String, String> labels = project.getSessionLabels().toMap();
                 if (StringUtils.isNotBlank(candidate) && labels.containsKey(candidate)) {
                     if (showDialog) {
                         if (allowOverwriteOnDupeSessionLabels) {
@@ -585,7 +692,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     private ExcludingValueValidator getSessionExcluder(final Project project, final boolean isStrict) {
         Set<String> labels;
         try {
-            labels = project.getSessionLabels().keySet();
+            labels = project.getSessionLabels().toMap().keySet();
         } catch (Exception e) {
             labels = Collections.emptySet();
         }
@@ -608,15 +715,53 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         if (!LabelValueValidator.getInstance().isValid(userSessionLabel)) {
             return false;
         }
-
-        // If we have a duplicate session label we have to check to see if they've
-        // selected an appropriate autoarchive setting. If so, we can let them proceed.
-        final boolean stop = stopForDuplicateSessionId(userSessionLabel, true);
-        AutoArchive autoArchive = null;
-        if (stop) {
-            autoArchive = (AutoArchive) getWizardData(Project.AUTO_ARCHIVE);
+        
+        try{
+	    	//block reupload of locked sessions
+	    	for(ProjectSession ps: project.getSessionLabels().getSessions()){
+	    		if(StringUtils.equals(userSessionLabel, ps.getLabel()) && !StringUtils.equals("active", ps.getStatus())){
+	    			JOptionPane.showMessageDialog(this, LOCKED_SESSION_ID_WO_APPEND_MESSAGE, DUP_SESSION_ID_TITLE, JOptionPane.WARNING_MESSAGE);
+	                return false;
+	    		}
+	    	}
+        } catch (Exception exception) {
+            logger.warn("Error when retrieving project session labels for project", exception);
         }
-        return !stop || autoArchive != null;
+        
+        if(getSessionMergingSettings().contains("'16'")){
+        	//scan overwrite is not allowed
+        	//confirm if this session exists with scans
+        	if(hasScans(project.toString(),userSessionLabel)){
+        		JOptionPane.showMessageDialog(this, SCAN_CONFLICT_SESSION_ID_WO_APPEND_MESSAGE, DUP_SESSION_ID_TITLE, JOptionPane.WARNING_MESSAGE);
+                return false;
+        	}
+        }else{
+
+            // If we have a duplicate session label we have to check to see if they've
+            // selected an appropriate autoarchive setting. If so, we can let them proceed.
+            final boolean stop = stopForDuplicateSessionId(userSessionLabel, true);
+            AutoArchive autoArchive = null;
+            if (stop) {
+                autoArchive = (AutoArchive) getWizardData(Project.AUTO_ARCHIVE);
+            }
+            return !stop || autoArchive != null;
+        }
+        
+        return true;
+    }
+    
+    private boolean hasScans(String project, String label){
+    	SessionScanCount scanCounts=new SessionScanCount(xnat,project,label);
+    	return (scanCounts.call()>0);
+   }
+    
+    private static String sessionMergingSetting=null;
+    private String getSessionMergingSettings(){
+    	if(sessionMergingSetting==null){
+    		sessionMergingSetting=(new SessionMergingSetting(xnat)).call();
+    	}
+    	
+    	return sessionMergingSetting;
     }
 
     private static final DateFormat FORMATTER = new SimpleDateFormat("M/d/yyyy HH:mm");

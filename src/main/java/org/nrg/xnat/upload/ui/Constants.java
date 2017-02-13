@@ -1,4 +1,4 @@
-package org.nrg.xnat.upload.ui;
+package org.nrg.upload.ui;
 
 import netscape.javascript.JSObject;
 
@@ -35,4 +35,6 @@ public class Constants {
 
     private static JSObject _context = null;
     private static String _windowName = "_self";
+	public static final String VISIT = "crVisit";
+	public static final String MODALITY = "crVisit-modality";
 }

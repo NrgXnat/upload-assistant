@@ -8,10 +8,11 @@
  *
  * Last modified 7/10/13 12:40 PM
  */
-package org.nrg.xnat.upload.ui;
+package org.nrg.upload.ui;
 
 import com.toedter.calendar.JDateChooser;
 import org.apache.commons.lang.time.DateUtils;
+import org.nrg.framework.ui.TraceableGridBagPanel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,7 +29,7 @@ public class ConfirmSessionDateDialog extends AssistantDialog {
 
     private static final int DEFAULT_WIDTH = 300;
     private static final int DEFAULT_HEIGHT = 140;
-	private static final String TITLE = "Confirm Session Date";	// TODO: localize
+	private static final String TITLE = "Define visit details";	// TODO: localize
 	private static final String CONFIRM_LABEL = "Confirm";	    // TODO: localize
 	private static final String CANCEL_LABEL = "Cancel";        // TODO: localize
 	private static final String DATE_LABEL = "Date:";	        // TODO: localize
@@ -68,7 +69,7 @@ public class ConfirmSessionDateDialog extends AssistantDialog {
 	}
 
 	private JPanel getContents(Date confirmDate) {
-        final JPanel contents = new JPanel(new GridBagLayout()) {{ setPreferredSize(_size); }};
+        final JPanel contents = new TraceableGridBagPanel() {{ setPreferredSize(_size); }};
         final JLabel label = makeLabel(DATE_LABEL);
         final JLabel message = makeMessage(MISMATCHED_DATES_MESSAGE, Color.RED);
 

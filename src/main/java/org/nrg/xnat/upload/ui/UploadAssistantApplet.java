@@ -8,7 +8,7 @@
  *
  * Last modified 2/11/14 4:28 PM
  */
-package org.nrg.xnat.upload.ui;
+package org.nrg.upload.ui;
 
 import com.google.common.base.Joiner;
 import com.google.common.base.Strings;
@@ -22,13 +22,13 @@ import org.netbeans.api.wizard.WizardDisplayer;
 import org.netbeans.api.wizard.WizardResultReceiver;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
-import org.nrg.xnat.upload.net.AppletAuthenticator;
+import org.nrg.net.AppletAuthenticator;
 import org.nrg.net.JSESSIONIDCookie;
-import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.data.AssignedSessionVariable;
-import org.nrg.xnat.upload.data.Project;
-import org.nrg.xnat.upload.data.SessionVariableNames;
-import org.nrg.xnat.upload.data.Subject;
+import org.nrg.net.RestServer;
+import org.nrg.upload.data.AssignedSessionVariable;
+import org.nrg.upload.data.Project;
+import org.nrg.upload.data.SessionVariableNames;
+import org.nrg.upload.data.Subject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,7 +49,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
-import static org.nrg.xnat.upload.data.SessionVariableNames.PREDEF_SESSION;
+import static org.nrg.upload.data.SessionVariableNames.PREDEF_SESSION;
 
 @SuppressWarnings("Duplicates")
 public class UploadAssistantApplet extends JApplet implements WizardResultReceiver {
@@ -136,6 +136,7 @@ public class UploadAssistantApplet extends JApplet implements WizardResultReceiv
             if (logger.isDebugEnabled()) {
                 logger.debug("Received user auth message: " + userAuthMessage);
             }
+            // Analytics.enter(UploadAssistantApplet.class, userAuthMessage);
 
             final String projectName = getParameter(XNAT_PROJECT);
             if (!Strings.isNullOrEmpty(projectName)) {
@@ -223,7 +224,7 @@ public class UploadAssistantApplet extends JApplet implements WizardResultReceiv
                 } else {
                     Date date = UIUtils.parseDate(scanDate);
                     if (date == null) {
-                        pages.add(new ConfirmSessionDatePage());
+                        pages.add(new ConfirmSessionDatePage(xnat));
                         logger.trace("confirm date");
                     } else {
                         params.put(ConfirmSessionDatePage.PRODUCT_NAME, date);
@@ -233,12 +234,12 @@ public class UploadAssistantApplet extends JApplet implements WizardResultReceiv
             pages.add(new SelectFilesPage());
             logger.trace("files");
             if (StringUtils.isBlank(projectName)) {
-                pages.add(new SelectSessionPage(xnat));
+                pages.add(new SelectSessionPage(xnat,params));
             } else {
-                pages.add(new SelectSessionPage(xnat, projectName));
+                pages.add(new SelectSessionPage(xnat, projectName,params));
             }
             logger.trace("session");
-            pages.add(new AssignSessionVariablesPage());
+            pages.add(new AssignSessionVariablesPage(xnat));
             logger.trace("session variables");
             logger.trace("{} creating wizard", this);
             final Wizard wizard = WizardPage.createWizard(pages.toArray(new WizardPage[pages.size()]), new UploadWizardResultProducer(Executors.newCachedThreadPool()));
@@ -306,7 +307,7 @@ public class UploadAssistantApplet extends JApplet implements WizardResultReceiv
     /**
      * Initializes the configuration for the REST server.
      *
-     * @return An initialized {@link RestServer} object.
+     * @return An initialized {@link org.nrg.net.RestServer} object.
      */
     private RestServer initializeRestServer() {
         RestServer xnat = null;
@@ -543,7 +544,7 @@ public class UploadAssistantApplet extends JApplet implements WizardResultReceiv
     };
 
     private class DevAuthenticator extends Authenticator {
-        DevAuthenticator(String user, String pass) {
+        public DevAuthenticator(String user, String pass) {
             _user = user;
             _pass = pass;
         }
