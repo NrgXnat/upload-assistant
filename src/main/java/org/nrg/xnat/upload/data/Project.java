@@ -13,6 +13,7 @@ import com.google.common.collect.Sets;
 import org.nrg.xnat.upload.dcm.IndexedSessionLabelFunction;
 import org.nrg.dcm.edit.ScriptFunction;
 import org.nrg.xnat.upload.net.RestServer;
+import org.nrg.xnat.upload.ui.LoggingThreadPoolExecutor;
 import org.nrg.xnat.upload.ui.SelectSessionPage;
 import org.nrg.xnat.upload.net.xnat.*;
 import org.nrg.xnat.upload.util.PrearchiveCode;
@@ -28,7 +29,7 @@ public class Project {
     // IMPORTANT: This must stay in sync with the AUTO_ARCHIVE constant defined in org.nrg.xnat.archive.GradualDicomImporter.
     public static final String AUTO_ARCHIVE = "autoArchive";
 
-	private final ExecutorService executor = Executors.newCachedThreadPool();
+	private final ExecutorService executor = LoggingThreadPoolExecutor.newCachedThreadPool();
 	private final String name;
 	private final RestServer xnat;
 	private final Future<Map<String,String>> subjects;
@@ -45,10 +46,8 @@ public class Project {
 		sessions = executor.submit(new ProjectSessionLister(xnat, name));
 		subjects = executor.submit(new ProjectSubjectLister(xnat, name));
 
-		dicomScriptApplicator = executor.submit(new DicomScriptApplicatorRetriever(xnat, name,
-				getDicomFunctions(sessions)));
-		ecatScriptApplicator = executor.submit(new ECATScriptApplicatorRetriever(xnat, name,
-																				 getEcatFunctions(sessions, wizardParams)));
+		dicomScriptApplicator = executor.submit(new DicomScriptApplicatorRetriever(xnat, name, getDicomFunctions(sessions)));
+		ecatScriptApplicator = executor.submit(new ECATScriptApplicatorRetriever(xnat, name, getEcatFunctions(sessions, wizardParams)));
         petTracers = executor.submit(new PETTracerRetriever(xnat, name));
         prearchiveCode = executor.submit(new ProjectPreArcCodeRetriever(xnat, name));
 	}

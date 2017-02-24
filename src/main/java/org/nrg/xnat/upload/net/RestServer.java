@@ -10,25 +10,26 @@ package org.nrg.xnat.upload.net;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.nrg.IOUtils;
-import org.nrg.net.JSESSIONIDCookie;
+import org.nrg.framework.net.JSESSIONIDCookie;
 import org.nrg.util.Base64;
+import org.nrg.xnat.upload.ui.LoggingThreadPoolExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
 import java.net.*;
+import java.net.HttpURLConnection;
 import java.text.MessageFormat;
 import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -472,7 +473,7 @@ public class RestServer {
                     return h.get("Cookie");
                 }
             };
-            final ExecutorService es = Executors.newSingleThreadExecutor();
+            final ExecutorService es = LoggingThreadPoolExecutor.newSingleThreadExecutor();
             try {
                 final List<String> cookies = es.invokeAny(Collections.singleton(callable), 10, TimeUnit.SECONDS);
                 logger.trace("session cookies: {}", cookies);

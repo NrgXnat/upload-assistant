@@ -25,10 +25,7 @@ import org.nrg.xnat.upload.net.HttpException;
 import org.nrg.xnat.upload.net.JSONRequestConnectionProcessor;
 import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.data.*;
-import org.nrg.xnat.upload.ui.AssignSessionVariablesPage;
-import org.nrg.xnat.upload.ui.SelectProjectPage;
-import org.nrg.xnat.upload.ui.SelectSubjectPage;
-import org.nrg.xnat.upload.ui.UploadResultPanel;
+import org.nrg.xnat.upload.ui.*;
 import org.nrg.xnat.upload.util.AutoArchive;
 import org.nrg.xnat.upload.util.MapRegistry;
 import org.nrg.xnat.upload.util.Registry;
@@ -363,7 +360,7 @@ public class Study extends MapEntity implements Entity, Session {
 
             progress.setBusy("Preparing upload...");
             logger.trace("creating thread pool and executors");
-            final ExecutorService executor = Executors.newFixedThreadPool(nThreads);
+            final ExecutorService executor = LoggingThreadPoolExecutor.newFixedThreadPool(nThreads);
             final CompletionService<Set<String>> completionService = new ExecutorCompletionService<>(executor);
             final Map<Future<Set<String>>, ZipSeriesUploader> uploaders = Maps.newHashMap();
             logger.trace("submitting uploaders for {}", uploads);

@@ -48,6 +48,7 @@ public class SelectSubjectPage extends WizardPage {
         this.dimension = dimension;
         list = new JList<>(listModel);
         list.setName(PRODUCT_NAME);
+        list.addMouseListener(new DoubleClickListener(this));
         setLongDescription(LONG_DESCRIPTION);
     }
 

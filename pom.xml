@@ -13,16 +13,17 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.7.0</version>
+        <version>1.7.3-SNAPSHOT</version>
     </parent>
 
     <groupId>org.nrg.xnat</groupId>
     <artifactId>upload-assistant</artifactId>
+    <version>1.1.0-SNAPSHOT</version>
 
     <name>XNAT Upload Assistant</name>
     <description>
-        The XNAT Upload Assistant application suite. This includes the XNAT
-        upload assistant applet and the stand-alone XNAT upload assistant application.
+        The XNAT Upload Assistant application provides the ability to search, inspect, anonymize,
+        and upload data to any accessible XNAT server from your desktop or workstation.
     </description>
 
     <url>http://www.xnat.org</url>
@@ -67,14 +68,18 @@
     </developers>
 
     <properties>
+        <application.main.package>org.nrg.xnat.upload.ui</application.main.package>
+        <application.main.class>UploadAssistantApplication</application.main.class>
         <applet.main.package>org.nrg.xnat.upload.ui</applet.main.package>
-        <applet.main.class>UploadAssistantApplication</applet.main.class>
+        <applet.main.class>UploadAssistantApplet</applet.main.class>
         <signing.keystore>${basedir}/keystore</signing.keystore>
         <signing.alias>nrg</signing.alias>
         <signing.storepass>keypass</signing.storepass>
         <signing.keypass>keypass</signing.keypass>
         <signing.winKeystore>${basedir}/keystore.p12</signing.winKeystore>
         <signing.macKeystore>${basedir}/keystore.p12</signing.macKeystore>
+        <app.version>${project.version}</app.version>
+        <app.updateRepo>https://bitbucket.org/xnatdev/upload-assistant/downloads/updates.xml</app.updateRepo>
     </properties>
 
     <build>
@@ -111,7 +116,7 @@
                     <archive>
                         <manifest>
                             <addClasspath>true</addClasspath>
-                            <mainClass>org.nrg.upload.ui.UploadAssistantApplication</mainClass>
+                            <mainClass>${application.main.package}.${application.main.class}</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
@@ -127,7 +132,7 @@
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>org.nrg.upload.ui.UploadAssistantApplication</mainClass>
+                            <mainClass>${application.main.package}.${application.main.class}</mainClass>
                         </manifest>
                     </archive>
                     <descriptors>
@@ -136,7 +141,6 @@
                     <descriptorRefs>
                         <descriptorRef>jar-with-dependencies</descriptorRef>
                     </descriptorRefs>
-                    <finalName>${project.artifactId}-${project.version}</finalName>
                 </configuration>
                 <executions>
                     <execution>
@@ -148,10 +152,10 @@
                     </execution>
                 </executions>
             </plugin>
-            <plugin>
+            <!-- plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>webstart-maven-plugin</artifactId>
-            </plugin>
+            </plugin -->
             <plugin>
                 <groupId>org.sonatype.install4j</groupId>
                 <artifactId>install4j-maven-plugin</artifactId>
@@ -161,6 +165,9 @@
                     <winKeystorePassword>${signing.storepass}</winKeystorePassword>
                     <macKeystorePassword>${signing.storepass}</macKeystorePassword>
                     <variables>
+                        <app.version>${app.version}</app.version>
+                        <app.updateRepo>${app.updateRepo}</app.updateRepo>
+                        <app.mainClass>${application.main.package}.${application.main.class}</app.mainClass>
                         <winKeystore>${signing.winKeystore}</winKeystore>
                         <macKeystore>${signing.macKeystore}</macKeystore>
                     </variables>
@@ -190,33 +197,50 @@
         <dependency>
             <groupId>org.nrg</groupId>
             <artifactId>DicomEdit</artifactId>
+            <version>4.0.1-SNAPSHOT</version>
             <exclusions>
                 <exclusion>
                     <artifactId>dcm4che-net</artifactId>
                     <groupId>dcm4che</groupId>
                 </exclusion>
             </exclusions>
-            <version>4.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.nrg.dicom</groupId>
+            <artifactId>dicom-edit</artifactId>
+            <exclusions>
+                <exclusion>
+                    <artifactId>dcm4che-net</artifactId>
+                    <groupId>dcm4che</groupId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.nrg</groupId>
             <artifactId>DicomUtils</artifactId>
+            <version>1.3.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.nrg</groupId>
+            <artifactId>config</artifactId>
             <exclusions>
                 <exclusion>
-                    <artifactId>dcm4che-net</artifactId>
-                    <groupId>dcm4che</groupId>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>
         <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.nrg</groupId>
             <artifactId>ecat-io</artifactId>
-            <version>0.1.0</version>
         </dependency>
         <dependency>
             <groupId>org.nrg</groupId>
             <artifactId>ecat-edit</artifactId>
-            <version>0.2.0</version>
         </dependency>
         <dependency>
             <groupId>org.nrg</groupId>
@@ -231,42 +255,8 @@
             <artifactId>dicomtools</artifactId>
             <exclusions>
                 <exclusion>
-                    <groupId>org.nrg</groupId>
-                    <artifactId>automation</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>org.nrg</groupId>
-            <artifactId>config</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>commons-beanutils</groupId>
-                    <artifactId>commons-beanutils</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.springframework</groupId>
-                    <artifactId>spring-orm</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.springframework</groupId>
-                    <artifactId>spring-context</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.hibernate</groupId>
-                    <artifactId>hibernate-core</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>commons-logging</groupId>
-                    <artifactId>commons-logging</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>cglib</groupId>
-                    <artifactId>cglib</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.javassist</groupId>
-                    <artifactId>javassist</artifactId>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>
@@ -275,54 +265,24 @@
             <artifactId>framework</artifactId>
             <exclusions>
                 <exclusion>
-                    <groupId>org.springframework</groupId>
-                    <artifactId>spring-orm</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.springframework</groupId>
-                    <artifactId>spring-oxm</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.springframework</groupId>
-                    <artifactId>spring-web</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.hibernate</groupId>
-                    <artifactId>hibernate-core</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.apache.httpcomponents</groupId>
-                    <artifactId>httpclient</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>commons-httpclient</groupId>
-                    <artifactId>commons-httpclient</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>commons-io</groupId>
-                    <artifactId>commons-io</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>commons-logging</groupId>
-                    <artifactId>commons-logging</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.restlet</groupId>
-                    <artifactId>org.restlet</artifactId>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>
 
         <!-- External dependencies -->
         <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-core</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.toedter</groupId>
             <artifactId>jcalendar</artifactId>
-            <version>1.4</version>
         </dependency>
         <dependency>
             <groupId>org.swinglabs</groupId>
             <artifactId>wizard</artifactId>
-            <version>1.1</version>
         </dependency>
         <dependency>
             <groupId>org.json</groupId>
@@ -341,8 +301,8 @@
             <artifactId>commons-codec</artifactId>
         </dependency>
         <dependency>
-            <groupId>commons-lang</groupId>
-            <artifactId>commons-lang</artifactId>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-lang3</artifactId>
         </dependency>
         <dependency>
             <groupId>log4j</groupId>
@@ -373,7 +333,6 @@
         <dependency>
             <groupId>joda-time</groupId>
             <artifactId>joda-time</artifactId>
-            <version>2.1</version>
         </dependency>
 
         <!-- Run-time dependencies -->
@@ -382,6 +341,14 @@
             <artifactId>slf4j-log4j12</artifactId>
             <scope>runtime</scope>
         </dependency>
+
+        <!-- Provided required for compilation, but provided by run-time environment -->
+        <!-- dependency>
+            <groupId>org.sonatype.install4j</groupId>
+            <artifactId>i4jruntime</artifactId>
+            <version>6.1.5</version>
+            <scope>provided</scope>
+        </dependency -->
 
         <!-- Test dependencies -->
         <dependency>
@@ -392,13 +359,11 @@
         <dependency>
             <groupId>org.mortbay.jetty</groupId>
             <artifactId>jetty</artifactId>
-            <version>6.1.25</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.easytesting</groupId>
             <artifactId>fest-swing-junit</artifactId>
-            <version>1.2.1</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -409,16 +374,34 @@
         <dependency>
             <groupId>org.easytesting</groupId>
             <artifactId>fest-swing</artifactId>
-            <version>1.2.1</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
 
     <repositories>
         <repository>
+            <id>central</id>
+            <name>bintray</name>
+            <url>http://jcenter.bintray.com</url>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
+        <repository>
+            <id>dcm4che</id>
+            <name>dcm4che</name>
+            <url>http://www.dcm4che.org/maven2</url>
+            <releases>
+                <enabled>true</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+        <repository>
             <name>XNAT Release Maven Repo</name>
             <id>org.nrg.maven.artifacts.release</id>
-            <url>https://nrgxnat.artifactoryonline.com/nrgxnat/libs-release</url>
+            <url>https://nrgxnat.jfrog.io/nrgxnat/libs-release</url>
             <releases>
                 <enabled>true</enabled>
             </releases>
@@ -429,42 +412,9 @@
         <repository>
             <name>XNAT Snapshot Maven Repo</name>
             <id>org.nrg.maven.artifacts.snapshot</id>
-            <url>https://nrgxnat.artifactoryonline.com/nrgxnat/libs-snapshot</url>
+            <url>https://nrgxnat.jfrog.io/nrgxnat/libs-snapshot</url>
             <releases>
                 <enabled>false</enabled>
-            </releases>
-            <snapshots>
-                <enabled>true</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <name>XNAT Legacy Release Maven Repo</name>
-            <id>org.nrg.maven.artifacts.legacy.release</id>
-            <url>http://maven.xnat.org/libs-release</url>
-            <releases>
-                <enabled>true</enabled>
-            </releases>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <name>XNAT Legacy Snapshot Maven Repo</name>
-            <id>org.nrg.maven.artifacts.legacy.snapshot</id>
-            <url>http://maven.xnat.org/libs-snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-            <snapshots>
-                <enabled>true</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>XNAT External Release</id>
-            <name>XNAT Maven External Release</name>
-            <url>https://nrgxnat.artifactoryonline.com/nrgxnat/ext-release</url>
-            <releases>
-                <enabled>true</enabled>
             </releases>
             <snapshots>
                 <enabled>true</enabled>

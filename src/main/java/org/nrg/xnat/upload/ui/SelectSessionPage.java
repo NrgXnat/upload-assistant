@@ -9,15 +9,15 @@
 package org.nrg.xnat.upload.ui;
 
 import com.google.common.collect.Lists;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
+import org.nrg.xnat.upload.data.Project;
+import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.io.MasterTrawler;
 import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.net.xnat.SeriesImportFilterApplicatorRetriever;
-import org.nrg.xnat.upload.data.Project;
-import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.ui.SelectSessionAction.SessionSelectionListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +32,6 @@ import java.util.*;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 public final class SelectSessionPage extends WizardPage implements SessionSelectionListener {
@@ -50,7 +49,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
         return STEP_DESCRIPTION;
     }
 
-    private final ExecutorService executor = Executors.newCachedThreadPool();
+    private final ExecutorService executor = LoggingThreadPoolExecutor.newCachedThreadPool();
 
     private Future<List<Session>> sessionLister = null;
 

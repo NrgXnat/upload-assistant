@@ -11,14 +11,14 @@ package org.nrg.xnat.upload.ui;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.PropertyConfigurator;
 import org.netbeans.api.wizard.WizardDisplayer;
 import org.netbeans.api.wizard.WizardResultReceiver;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.nrg.xnat.upload.net.ApplicationAuthenticator;
-import org.nrg.net.JSESSIONIDCookie;
+import org.nrg.framework.net.JSESSIONIDCookie;
 import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.data.AssignedSessionVariable;
 import org.nrg.xnat.upload.data.Project;
@@ -129,7 +129,7 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
 
         boolean authenticated;
         while (!(authenticated = _authenticator.getCredentials())) {
-            int selected = JOptionPane.showOptionDialog(this, "Are you sure you want to quit the XNAT upload assistant?", "Cancel?", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, new String[] {"Try again", "Quit"}, "Try again");
+            int selected = JOptionPane.showOptionDialog(this, "Are you sure you want to quit the XNAT upload assistant?", "Cancel?", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, new String[]{"Try again", "Quit"}, "Try again");
             if (selected == JOptionPane.NO_OPTION) {
                 break;
             }
@@ -162,6 +162,8 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
 
         try {
             _log.trace("{} initializing pages", this);
+            LoggingThreadPoolExecutor.setUseLoggingExecutor(Boolean.parseBoolean(getParameter(USE_LOGGING_EXECUTOR, "false")));
+
             final List<WizardPage>    pages  = Lists.newArrayList();
             final Map<String, Object> params = buildParamsMap(_xnat);
 
@@ -420,6 +422,7 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
      * Builds a map of the incoming parameters for managing the wizard.
      *
      * @param xnat The XNAT REST server, as initialized in the {@link #initializeRestServer()} method.
+     *
      * @return The map of parameters for the wizard.
      */
     private Map<String, Object> buildParamsMap(final RestServer xnat) {
@@ -441,6 +444,7 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
      * Retrieves a parameter from the preferences or system properties.
      *
      * @param key The parameter value to retrieve.
+     *
      * @return The value corresponding to the requested key.
      */
     private String getParameter(final String key) {
@@ -474,6 +478,7 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
      *
      * @param key          The name of the parameter to retrieve.
      * @param defaultValue The default value to be returned if the parameter is not found.
+     *
      * @return The value of the parameter if found, the default value otherwise.
      */
     private String getParameter(final String key, final String defaultValue) {
@@ -495,6 +500,7 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
     private static final String CUSTOM_PROPS_URL         = "custom-properties-url";
     private static final String USE_FIXED_SIZE_STREAMING = "fixed-size-streaming";
     private static final String N_UPLOAD_THREADS         = "n-upload-threads";
+    private static final String USE_LOGGING_EXECUTOR     = "use-logging-executor";
     private static final String JSESSIONID               = "jsessionid";
 
     private final RestServer               _xnat;

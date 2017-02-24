@@ -12,13 +12,13 @@ import com.google.common.base.Joiner;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.PropertyConfigurator;
 import org.netbeans.api.wizard.WizardDisplayer;
 import org.netbeans.api.wizard.WizardResultReceiver;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
-import org.nrg.net.JSESSIONIDCookie;
+import org.nrg.framework.net.JSESSIONIDCookie;
 import org.nrg.xnat.upload.data.AssignedSessionVariable;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.SessionVariableNames;
@@ -444,7 +444,7 @@ public class UploadAssistantApplet extends JApplet implements WizardResultReceiv
                 return getWindowMethod.invoke(null, UploadAssistantApplet.this);
             }
         };
-        final ExecutorService es = Executors.newSingleThreadExecutor();
+        final ExecutorService es = LoggingThreadPoolExecutor.newSingleThreadExecutor();
         try {
             return es.invokeAny(Collections.singleton(getWindow), 10, TimeUnit.SECONDS);
         } catch (Exception e) {

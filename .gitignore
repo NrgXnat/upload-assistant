@@ -1,4 +1,5 @@
 *.log
+*.diff
 /build
 /out
 *.iml

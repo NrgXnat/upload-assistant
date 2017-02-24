@@ -9,7 +9,7 @@
 package org.nrg.xnat.upload.data;
 
 import com.google.common.base.Objects;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.Comparator;
 

@@ -9,7 +9,7 @@
 package org.nrg.xnat.upload.net;
 
 import com.google.common.base.Joiner;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.nrg.xnat.upload.ui.Constants;
 import org.nrg.xnat.upload.ui.UploadAssistantApplication;
 

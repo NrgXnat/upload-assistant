@@ -58,6 +58,7 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
 		list = new JList<>(new Vector<>(xnat.getValues(path, "id")));
 		list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		list.addListSelectionListener(this);
+		list.addMouseListener(new DoubleClickListener(this));
 
 		this.dimension = dimension;
 
