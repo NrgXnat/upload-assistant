@@ -70,8 +70,6 @@
     <properties>
         <application.main.package>org.nrg.xnat.upload.ui</application.main.package>
         <application.main.class>UploadAssistantApplication</application.main.class>
-        <applet.main.package>org.nrg.xnat.upload.ui</applet.main.package>
-        <applet.main.class>UploadAssistantApplet</applet.main.class>
         <signing.keystore>${basedir}/keystore</signing.keystore>
         <signing.alias>nrg</signing.alias>
         <signing.storepass>keypass</signing.storepass>

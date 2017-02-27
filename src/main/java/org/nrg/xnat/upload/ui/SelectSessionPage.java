@@ -193,7 +193,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
                                         setText("Select a session to see the details of the session and included scans.");
                                     }}));
                                 } catch (Exception exception) {
-                                    UIUtils.handleAppletError(SelectSessionPage.this, exception);
+                                    UIUtils.handleApplicationError(SelectSessionPage.this, exception);
                                 }
                                 component = main;
                                 setProblem("Select a session");
@@ -210,7 +210,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
                     }
                 });
             } catch (InterruptedException | InvocationTargetException exception) {
-                UIUtils.handleAppletError(SelectSessionPage.this, exception);
+                UIUtils.handleApplicationError(SelectSessionPage.this, exception);
             }
             setBusy(false);
             return sessions;

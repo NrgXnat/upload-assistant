@@ -15,8 +15,6 @@ import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
 import java.awt.*;
-import java.io.IOException;
-import java.net.*;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -38,42 +36,34 @@ public class UIUtils {
     }
 
     /**
-     * Initializes the cookie handler. This takes the root URL for the XNAT REST service as its parameter. All cookies
-     * will be associated with that URL.
-     * @param xnatUrl    The root URL for the XNAT REST service.
-     * @throws URISyntaxException Thrown when the XNAT URL parameter is an invalid syntax for constructing a URI.
-     * @throws IOException Thrown when there are format or validation errors with the submitted URL parameter.
-     */
-
-    /**
-     * Handles applet errors in a consistent way.
+     * Handles application errors in a consistent way.
      *
      * @param component The component from which the error was dispatched.
      * @param throwable A <b>Throwable</b> error object.
      */
-    public static void handleAppletError(Component component, Throwable throwable) {
+    public static void handleApplicationError(Component component, Throwable throwable) {
         String message = throwable.getMessage();
         String formattedMessage = StringUtils.isBlank(message) ? "" : message + "\n";
-        handleAppletError(component, "Found exception of type: " + throwable.getClass().getName() + "\n" + formattedMessage + formatStackTrace(throwable.getStackTrace()));
+        handleApplicationError(component, "Found exception of type: " + throwable.getClass().getName() + "\n" + formattedMessage + formatStackTrace(throwable.getStackTrace()));
     }
 
     /**
-     * Handles applet errors in a consistent way.
+     * Handles application errors in a consistent way.
      * @param component The component from which the error was dispatched.
      * @param message A message indicating the error.
      */
-    public static void handleAppletError(Component component, String message) {
-        handleAppletError(component, message, "Error", JOptionPane.ERROR_MESSAGE);
+    public static void handleApplicationError(Component component, String message) {
+        handleApplicationError(component, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 
     /**
-     * Handles applet errors in a consistent way.
+     * Handles application errors in a consistent way.
      * @param component The component from which the error was dispatched.
      * @param message A message indicating the error.
      * @param title The title for the error message.
      * @param messageType The type of error display.
      */
-    public static void handleAppletError(Component component, String message, String title, int messageType) {
+    public static void handleApplicationError(Component component, String message, String title, int messageType) {
         Logger log;
         if (component != null) {
             if (StringUtils.isBlank(title)) {

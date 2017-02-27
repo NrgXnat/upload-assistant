@@ -34,7 +34,7 @@ public class UriClickListener implements MouseListener {
                 UIUtils.handleUrlClick(event.getComponent(), _uri.toString());
             }
         } catch (IOException e) {
-            UIUtils.handleAppletError(event.getComponent(), "An error occurred when the URI was clicked: " + e.getMessage(), "Error Opening Page", JOptionPane.ERROR_MESSAGE);
+            UIUtils.handleApplicationError(event.getComponent(), "An error occurred when the URI was clicked: " + e.getMessage(), "Error Opening Page", JOptionPane.ERROR_MESSAGE);
         }
     }
 

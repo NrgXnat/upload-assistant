@@ -17,6 +17,8 @@ import org.netbeans.api.wizard.WizardDisplayer;
 import org.netbeans.api.wizard.WizardResultReceiver;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
+import org.nrg.framework.pinto.PintoApplication;
+import org.nrg.framework.pinto.PintoException;
 import org.nrg.xnat.upload.net.ApplicationAuthenticator;
 import org.nrg.framework.net.JSESSIONIDCookie;
 import org.nrg.xnat.upload.net.RestServer;
@@ -50,38 +52,48 @@ import java.util.prefs.Preferences;
 
 import static org.nrg.xnat.upload.data.SessionVariableNames.PREDEF_SESSION;
 
-@SuppressWarnings("Duplicates")
-public class UploadAssistantApplication extends JFrame implements WizardResultReceiver {
+@PintoApplication(value = "XNAT Upload Assistant", version = "property:version", copyright = "Copyright (c) 2017, Washington University School of Medicine")
+public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
-    public static void main(String[] args) {
+    private final UploadAssistantPintoBean _bean;
+
+    public static void main(final String[] args) {
         if (_log.isDebugEnabled()) {
-            _log.debug("I have entered the main() method for the UploadAssistantApplication class.");
+            _log.debug("I have entered the main() method for the UploadAssistant class.");
         }
         try {
-            final UploadAssistantApplication application = new UploadAssistantApplication();
+            final UploadAssistant application = new UploadAssistant(args);
             application.start();
             application.setVisible(true);
         } catch (IOException e) {
             _log.error("An error occurred running the upload assistant application", e);
+        } catch (PintoException e) {
+            _log.error("An error occurred processing command-line arguments for the upload assistant", e);
         }
     }
 
     /**
      * Default constructor.
      *
+     * @param args Command-line arguments for the application.
+     *
      * @throws IOException When something goes wrong reading data.
      */
-    public UploadAssistantApplication() throws IOException {
+    public UploadAssistant(final String[] args) throws IOException, PintoException {
         // TODO: Get the resource from a properties bundle.
         super("XNAT Upload Assistant");
 
         if (_log.isDebugEnabled()) {
-            _log.debug("I have entered the constructor for the UploadAssistantApplication class.");
+            _log.debug("I have entered the constructor for the UploadAssistant class.");
         }
 
-        _preferences = Preferences.userNodeForPackage(UploadAssistantApplication.class);
+        _preferences = Preferences.userNodeForPackage(UploadAssistant.class);
         _authenticator = new ApplicationAuthenticator(this, _preferences);
         _closeHandler = new ExitAction(this);
+        _bean = new UploadAssistantPintoBean(this, args);
+        if (!_bean.getShouldContinue()) {
+            _log.error("There was a start-up error related to command-line parameters or arguments: {}", _bean.getHelp());
+        }
 
         setDefaultLookAndFeelDecorated(true);
 
@@ -104,24 +116,11 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
         configureLookAndFeel();
         configureLogging();
 
-        Properties properties = new Properties(System.getProperties());
-        loadApplicationProperties(properties);
-        loadCustomProperties(properties);
-
-        try {
-            if (_preferences.keys().length == 0) {
-                _log.debug("Zero-length preferences store found, initializing.");
-            } else {
-                // TODO: This may need to get fancier if we need to use the non-string data types.
-                for (final String key : _preferences.keys()) {
-                    properties.setProperty(key, _preferences.get(key, ""));
-                }
-            }
-        } catch (BackingStoreException e) {
-            _log.error("Unable to access the user preference settings", e);
-        }
-
-        System.setProperties(properties);
+        _properties = new Properties(System.getProperties());
+        _properties.putAll(loadApplicationProperties());
+        _properties.putAll(loadPreferenceProperties());
+        _properties.putAll(loadOverrideProperties());
+        System.setProperties(_properties);
 
         if (_log.isDebugEnabled()) {
             _log.debug("I am about to initialize the REST server object.");
@@ -164,8 +163,11 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
             _log.trace("{} initializing pages", this);
             LoggingThreadPoolExecutor.setUseLoggingExecutor(Boolean.parseBoolean(getParameter(USE_LOGGING_EXECUTOR, "false")));
 
-            final List<WizardPage>    pages  = Lists.newArrayList();
+            final List<WizardPage> pages = Lists.newArrayList();
             final Map<String, Object> params = buildParamsMap(_xnat);
+
+            // First thing is to log into a server.
+            pages.add(new XnatServerAuthenticationPage(_preferences));
 
             final String projectName = getParameter(XNAT_PROJECT);
             if (!Strings.isNullOrEmpty(projectName)) {
@@ -195,7 +197,6 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
                 pages.add(new SelectSubjectPage(_xnat, dimension));
             }
             _log.trace("subject");
-
 
             final String visitLabel = getParameter(XNAT_VISIT);
             //TODO: we want to verify this visit... and if there isn't a visit, we want to check the project to see if it has a protocol
@@ -319,9 +320,9 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
             }
 
             _log.info("Starting with REST services at: " + xnatUrl);
-            String           jsessionid      = getParameter(JSESSIONID);
-            final RestServer xnat            = StringUtils.isBlank(jsessionid) ? new RestServer(xnatUrl, _authenticator) : new RestServer(xnatUrl, new JSESSIONIDCookie(jsessionid));
-            String           userAuthMessage = xnat.getUserAuthMessage();    // hit the server with a non-public REST call to sort out authentication
+            String jsessionid = getParameter(JSESSIONID);
+            final RestServer xnat = StringUtils.isBlank(jsessionid) ? new RestServer(xnatUrl, _authenticator) : new RestServer(xnatUrl, new JSESSIONIDCookie(jsessionid));
+            String userAuthMessage = xnat.getUserAuthMessage();    // hit the server with a non-public REST call to sort out authentication
             if (_log.isDebugEnabled()) {
                 _log.debug("Received user auth message: " + userAuthMessage);
             }
@@ -334,10 +335,10 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
     }
 
     private void displayError(final Throwable t) {
-        _log.error("applet startup failed", t);
-        final StringWriter sw     = new StringWriter();
-        final PrintWriter  writer = new PrintWriter(sw);
-        writer.println("Applet startup failed; please contact " + getParameter(XNAT_ADMIN_EMAIL) + " for help.");
+        _log.error("Application startup failed", t);
+        final StringWriter sw = new StringWriter();
+        final PrintWriter writer = new PrintWriter(sw);
+        writer.println("Application startup failed; please contact " + getParameter(XNAT_ADMIN_EMAIL) + " for help.");
         writer.println("Error details: " + t.getMessage());
         t.printStackTrace(writer);
         final JTextArea text = new JTextArea(sw.toString());
@@ -361,7 +362,7 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
 
     /**
      * Loads logging resources, including loading logging properties from custom URLs specified by the
-     * {@link #LOG4J_PROPS_URL} applet parameter.
+     * {@link #LOG4J_PROPS_URL} parameter.
      */
     private void configureLogging() {
         final String log4jProps = getParameter(LOG4J_PROPS_URL);
@@ -375,47 +376,55 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
     }
 
     /**
-     * Loads applet properties from the <b>UploadAssistant.properties</b>properties file. This
-     * can be overridden by placing a custom version of the properties file ahead of
-     * the applet jar on the classpath.
+     * Loads properties from the default <b>META-INF/application.properties</b> configuration and any overrides
+     * specified on the command line with the "-props" parameter.
      *
-     * @param properties The system properties for the applet.
+     * @return Returns the application properties.
      */
-    private void loadApplicationProperties(final Properties properties) {
-        try (final InputStream applicationProperties = getClass().getResourceAsStream("application.properties")) {
-            if (applicationProperties != null) {
-                properties.load(applicationProperties);
+    private Properties loadApplicationProperties() {
+        final Properties properties = new Properties();
+        try (final InputStream input = getClass().getResourceAsStream("META-INF/application.properties")) {
+            if (input != null) {
+                properties.load(input);
             }
         } catch (IOException exception) {
             _log.info("Unable to find the application.properties resource for initialization", exception);
         }
+        return properties;
     }
 
     /**
-     * Loads properties from custom properties specified in the {@link #CUSTOM_PROPS_URL}
-     * applet parameter. If this parameter is not specified, no properties are loaded.
+     * Loads properties from any stored Java preference settings.
      *
-     * @param properties The system properties for the applet.
+     * @return Properties loaded from the Java preference store.
      */
-    private void loadCustomProperties(Properties properties) {
-        final String customProps = getParameter(CUSTOM_PROPS_URL);
-        if (StringUtils.isNotBlank(customProps)) {
-            InputStream customProperties = null;
-            try {
-                customProperties = getClass().getResourceAsStream(customProps);
-                properties.load(customProperties);
-            } catch (IOException exception) {
-                _log.info("Unable to find the custom properties resource " + customProps + " for initialization", exception);
-            } finally {
-                if (customProperties != null) {
-                    try {
-                        customProperties.close();
-                    } catch (IOException ignored) {
-                        // Once again, whatever.
-                    }
+    private Properties loadPreferenceProperties() {
+        final Properties properties = new Properties();
+        try {
+            if (_preferences.keys().length == 0) {
+                _log.debug("Zero-length preferences store found, initializing.");
+            } else {
+                // TODO: This may need to get fancier if we need to use the non-string data types.
+                for (final String key : _preferences.keys()) {
+
+                    final String value = _preferences.get(key, "");
+                    properties.setProperty(key, value);
                 }
             }
+        } catch (BackingStoreException e) {
+            _log.error("Unable to access the user preference settings", e);
         }
+        return properties;
+    }
+
+    /**
+     * Loads properties from override properties specified on the command line with the "-props" parameter. If no value
+     * was specified for this parameter, no properties are loaded.
+     *
+     * @return Properties loaded from the override properties specified on the command line.
+     */
+    private Properties loadOverrideProperties() {
+        return _bean.getPropertiesFromFiles();
     }
 
     /**
@@ -436,7 +445,7 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
     }
 
     /**
-     * Creates a listener to handle the closing of the applet. This allows for a clean exit.
+     * Creates a listener to handle application closing. This allows for a clean exit.
      */
     private transient final ActionListener _closeHandler;
 
@@ -474,7 +483,7 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
     }
 
     /**
-     * Retrieves a parameter from the applet start-up parameters.
+     * Retrieves a parameter from the start-up parameters.
      *
      * @param key          The name of the parameter to retrieve.
      * @param defaultValue The default value to be returned if the parameter is not found.
@@ -486,7 +495,7 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
         return null == v ? defaultValue : v;
     }
 
-    private static final Logger _log = LoggerFactory.getLogger(UploadAssistantApplication.class);
+    private static final Logger _log = LoggerFactory.getLogger(UploadAssistant.class);
 
     private static final String XNAT_PROJECT             = "xnat-project";
     private static final String XNAT_SUBJECT             = "xnat-subject";
@@ -497,7 +506,6 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
     private static final String XNAT_SESSION             = "xnat-session-label";
     private static final String XNAT_ADMIN_EMAIL         = "xnat-admin-email";
     private static final String LOG4J_PROPS_URL          = "log4j-properties-url";
-    private static final String CUSTOM_PROPS_URL         = "custom-properties-url";
     private static final String USE_FIXED_SIZE_STREAMING = "fixed-size-streaming";
     private static final String N_UPLOAD_THREADS         = "n-upload-threads";
     private static final String USE_LOGGING_EXECUTOR     = "use-logging-executor";
@@ -506,4 +514,5 @@ public class UploadAssistantApplication extends JFrame implements WizardResultRe
     private final RestServer               _xnat;
     private final ApplicationAuthenticator _authenticator;
     private final Preferences              _preferences;
+    private final Properties               _properties;
 }

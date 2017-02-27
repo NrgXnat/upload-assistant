@@ -9,22 +9,6 @@
 
 package org.nrg.xnat.upload.data;
 
-import static org.junit.Assert.*;
-import static org.mockito.Mockito.*;
-
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.StringWriter;
-import java.net.HttpURLConnection;
-
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerConfigurationException;
-import javax.xml.transform.TransformerException;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
-
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.invocation.InvocationOnMock;
@@ -33,6 +17,19 @@ import org.nrg.xnat.upload.net.HttpURLConnectionProcessor;
 import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.net.StringResponseProcessor;
 import org.w3c.dom.Document;
+
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.StringWriter;
+import java.net.HttpURLConnection;
+
+import static org.junit.Assert.assertEquals;
+import static org.mockito.Mockito.*;
 
 public class SubjectInformationTest {
 
@@ -82,18 +79,9 @@ public class SubjectInformationTest {
 	}
 
 	private String xmlToString(Document document) throws Exception {
-		StringWriter writer = new StringWriter();
-
-		DOMSource source = new DOMSource(document);
-		StreamResult result = new StreamResult(writer);
-		try {
-			Transformer transformer = TransformerFactory.newInstance().newTransformer();
-			transformer.transform(source, result);
-		} catch (TransformerConfigurationException e) {
-			throw e;
-		} catch (TransformerException e) {
-			throw e;
-		}
+		final StringWriter writer = new StringWriter();
+		final Transformer transformer = TransformerFactory.newInstance().newTransformer();
+		transformer.transform(new DOMSource(document), new StreamResult(writer));
 		return writer.toString();
 	}
 

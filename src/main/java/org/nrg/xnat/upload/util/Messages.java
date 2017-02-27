@@ -7,22 +7,12 @@
  * Released under the Simplified BSD.
  */
 
-/**
- * Messages
- * (C) 2012 Washington University School of Medicine
- * All Rights Reserved
- *
- * Released under the Simplified BSD License
- *
- * Created on 1/5/12 by rherri01
- */
 package org.nrg.xnat.upload.util;
 
 import java.util.Locale;
 import java.util.ResourceBundle;
 
 public class Messages {
-    public static final String DEFAULT_TITLE_INPUT = "default.title.input";
     public static final String VOCABULARY_ARCHIVE = "vocabulary.archive";
     public static final String VOCABULARY_PREARCHIVE = "vocabulary.prearchive";
     public static final String UPLOADRESULTPANEL_SUCCESS = "uploadresultpanel.success";

@@ -113,7 +113,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     //in the hours and minutes, we return true if both dates are within
     // a 61 minute window of each other.
     private boolean isSessionDateOk(Date d1, Date session, TimeZone sessionTimeZone) {
-        // if no date was passed into the applet, confirmedDate has already been set to equal sessionDate
+        // if no date was passed in, confirmedDate has already been set to equal sessionDate
         if (unsetDate) {
             return true;
         }

@@ -362,7 +362,7 @@ public final class EcatSession implements Session {
         if(!Strings.isNullOrEmpty(timeZone.getID())){
         	path.append("&TIMEZONE=").append(timeZone.getID());
         }
-        path.append("&SOURCE=applet");
+        path.append("&SOURCE=uploader");
 
         // add scans to session, and the data file to each scan
         int i = 0;
@@ -494,7 +494,7 @@ public final class EcatSession implements Session {
                 logger.trace("committing session {}", path);
                 final JSONRequestConnectionProcessor handler = new JSONRequestConnectionProcessor(buildCommitEntity(params));
                 
-                String queryParams = "?action=commit&SOURCE=applet";
+                String queryParams = "?action=commit&SOURCE=uploader";
                 //add visit
                 if(null != params.get(SessionVariableNames.VISIT_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable)params.get(SessionVariableNames.VISIT_LABEL)).getValue())){
                     queryParams += "&VISIT=" + ((AssignedSessionVariable)params.get(SessionVariableNames.VISIT_LABEL)).getValue();
@@ -587,7 +587,7 @@ public final class EcatSession implements Session {
             return false;
         } catch (Throwable t) {
             logger.error("Session commit failed", t);
-            progress.failed("<h3>Error in applet</h3><p>An error in the uploader (" + t + " prevented the session from being committed. Please contact your XNAT administrator <" + adminEmail + "> for help.</p>", false);
+            progress.failed("<h3>Application Error</h3><p>An error in the uploader (" + t + " prevented the session from being committed. Please contact your XNAT administrator <" + adminEmail + "> for help.</p>", false);
             return false;
         }
     }

@@ -11,7 +11,7 @@ package org.nrg.xnat.upload.net;
 import com.google.common.base.Joiner;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.xnat.upload.ui.Constants;
-import org.nrg.xnat.upload.ui.UploadAssistantApplication;
+import org.nrg.xnat.upload.ui.UploadAssistant;
 
 import javax.swing.*;
 import java.awt.*;
@@ -79,7 +79,7 @@ public class ApplicationAuthenticator extends Authenticator {
      * @param parent         The parent application for the authenticator window.
      * @param preferences    The application preferences object.
      */
-    public ApplicationAuthenticator(final UploadAssistantApplication parent, final Preferences preferences) {
+    public ApplicationAuthenticator(final UploadAssistant parent, final Preferences preferences) {
         _parent = parent;
         _url = preferences.get(Constants.XNAT_URL, null);
         _username = preferences.get(Constants.XNAT_USER, null);
@@ -208,7 +208,7 @@ public class ApplicationAuthenticator extends Authenticator {
         fieldConstraint.weightx = 1;
     }
 
-    private final UploadAssistantApplication _parent;
+    private final UploadAssistant _parent;
 
     private boolean _initialized = false;
     private String _url;

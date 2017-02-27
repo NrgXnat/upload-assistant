@@ -344,7 +344,7 @@ public class Study extends MapEntity implements Entity, Session {
                 if (!Strings.isNullOrEmpty(protocol)) {
                     buffer.append("&PROTOCOL=").append(protocol);
                 }
-                buffer.append("&rename=true&" + PREVENT_ANON + "=true&" + PREVENT_AUTO_COMMIT + "=true&" + SOURCE + "=applet");
+                buffer.append("&rename=true&" + PREVENT_ANON + "=true&" + PREVENT_AUTO_COMMIT + "=true&" + SOURCE + "=uploader");
                 if (params.containsKey(Project.AUTO_ARCHIVE)) {
                     AutoArchive autoArchive = (AutoArchive) params.get(Project.AUTO_ARCHIVE);
                     buffer.append("&").append(Project.AUTO_ARCHIVE).append("=").append(autoArchive);
@@ -527,7 +527,7 @@ public class Study extends MapEntity implements Entity, Session {
                 final RestServer xnat = (RestServer) params.get(XNAT_REST_API_WIZ_PARAM);
                 final JSONRequestConnectionProcessor handler = new JSONRequestConnectionProcessor(buildCommitEntity(params));
 
-                String queryParams = "?action=commit&SOURCE=applet";
+                String queryParams = "?action=commit&SOURCE=uploader";
                 //add visit
                 if (null != params.get(SessionVariableNames.VISIT_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue())) {
                     queryParams += "&VISIT=" + ((AssignedSessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue();
@@ -616,7 +616,7 @@ public class Study extends MapEntity implements Entity, Session {
             return false;
         } catch (Throwable t) {
             logger.error("Session commit failed", t);
-            progress.failed("<h3>Error in applet</h3>" + "<p>An error in the uploader (" + t + " prevented the session from being committed." + " Please contact your XNAT administrator " + "<" + adminEmail + ">" + " for help.</p>", false);
+            progress.failed("<h3>Application Error</h3>" + "<p>An error in the uploader (" + t + " prevented the session from being committed." + " Please contact your XNAT administrator " + "<" + adminEmail + ">" + " for help.</p>", false);
             return false;
         }
     }

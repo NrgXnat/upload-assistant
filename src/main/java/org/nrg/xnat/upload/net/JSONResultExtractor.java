@@ -14,34 +14,28 @@ import java.net.HttpURLConnection;
 
 import org.json.JSONArray;
 import org.json.JSONException;
-import org.nrg.xnat.upload.net.RestServer.JSONDecoder;
 
 class JSONResultExtractor implements HttpURLConnectionProcessor {
-	private final JSONDecoder decoder;
+	private final JSONDecoder _decoder;
 
 	JSONResultExtractor(final JSONDecoder decoder) {
-		this.decoder = decoder;
+		_decoder = decoder;
 	}
 
-	/*
-	 * (non-Javadoc)
-	 * @see HttpURLConnectionProcessor#prepare(java.net.HttpURLConnection)
+	/**
+	 * {@inheritDoc}
 	 */
 	public void prepare(final HttpURLConnection connection) {}
 	
-	/*
-	 * (non-Javadoc)
-	 * @see HttpURLConnectionProcessor#process(java.net.HttpURLConnection)
+	/**
+	 * {@inheritDoc}
 	 */
 	public void process(final HttpURLConnection connection) throws IOException, JSONException {
-		final InputStream in = connection.getInputStream();
-		try {
-			final JSONArray entries = RestServer.extractResultFromEntity(RestServer.extractJSONEntity(in));
+		try (final InputStream inputStream = connection.getInputStream()) {
+			final JSONArray entries = RestServer.extractResultFromEntity(RestServer.extractJSONEntity(inputStream));
 			for (int i = 0; i < entries.length(); i++) {
-				decoder.decode(entries.getJSONObject(i));
+				_decoder.decode(entries.getJSONObject(i));
 			}
-		} finally {
-			in.close();
 		}
 	}
 }
