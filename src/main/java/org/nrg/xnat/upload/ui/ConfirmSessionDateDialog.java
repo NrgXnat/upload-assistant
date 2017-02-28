@@ -1,7 +1,7 @@
 /*
  * upload-assistant: org.nrg.xnat.upload.ui.ConfirmSessionDateDialog
  * XNAT http://www.xnat.org
- * Copyright (c) 2016, Washington University School of Medicine
+ * Copyright (c) 2017, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
@@ -10,6 +10,7 @@ package org.nrg.xnat.upload.ui;
 
 import com.toedter.calendar.JDateChooser;
 import org.apache.commons.lang3.time.DateUtils;
+import org.nrg.framework.ui.TraceableGridBagPanel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,26 +25,26 @@ import java.util.Date;
 public class ConfirmSessionDateDialog extends AssistantDialog {
     private static final Logger _log = LoggerFactory.getLogger(ConfirmSessionDateDialog.class);
 
-    private static final   int    DEFAULT_WIDTH            = 300;
-    private static final   int    DEFAULT_HEIGHT           = 140;
-    private static final   String TITLE                    = "Confirm Session Date";    // TODO: localize
-    private static final   String CONFIRM_LABEL            = "Confirm";        // TODO: localize
-    private static final   String CANCEL_LABEL             = "Cancel";        // TODO: localize
-    private static final   String DATE_LABEL               = "Date:";            // TODO: localize
-    private static final   String MATCHED_DATES_MESSAGE    =
+    private static final int DEFAULT_WIDTH = 300;
+    private static final int DEFAULT_HEIGHT = 140;
+	private static final String TITLE = "Define visit details";	// TODO: localize
+	private static final String CONFIRM_LABEL = "Confirm";	    // TODO: localize
+	private static final String CANCEL_LABEL = "Cancel";        // TODO: localize
+	private static final String DATE_LABEL = "Date:";	        // TODO: localize
+    private static final String MATCHED_DATES_MESSAGE =
             "<html><p>The date you've entered matches the date of the</p>" +
-            "<p>selected session. Click <b>" + CONFIRM_LABEL + "</b> to proceed. You can</p>" +
+                  "<p>selected session. Click <b>" + CONFIRM_LABEL + "</b> to proceed. You can</p>" +
             "<p>also click <b>" + CANCEL_LABEL + "</b> to return to the application if</p>" +
-            "<p>you believe you've selected the wrong session.</p></html>";
+                  "<p>you believe you've selected the wrong session.</p></html>";
     protected static final String MISMATCHED_DATES_MESSAGE =
             "<html><p>The date you submitted earlier in the upload process</p>" +
-            "<p>doesn't match the date of the selected session. Please</p>" +
-            "<p>re-enter the session date to confirm that this is the</p>" +
-            "<p> session that you want to upload.</p></html>";
+                    "<p>doesn't match the date of the selected session. Please</p>" +
+                    "<p>re-enter the session date to confirm that this is the</p>" +
+                    "<p> session that you want to upload.</p></html>";
 
     private final Dimension _size;
-    private final Date      _date;
-    private       boolean   _confirm;
+    private final Date _date;
+    private boolean _confirm;
 
     public static boolean showDialog(final Component page, final Date sessionDate, final Date confirmDate) {
         return showDialog(page, sessionDate, confirmDate, new Dimension(DEFAULT_WIDTH, DEFAULT_HEIGHT));
@@ -56,16 +57,16 @@ public class ConfirmSessionDateDialog extends AssistantDialog {
     }
 
     private ConfirmSessionDateDialog(final Component page, final Date date, final Date confirmDate, Dimension size) {
-        super(UIUtils.findParentFrame(page), TITLE, true);
+		super(UIUtils.findParentFrame(page), TITLE, true);
         _date = date;
         _size = size;
-        setLocationRelativeTo(getOwner());
-        setContentPane(getContents(confirmDate));
-        pack();
+		setLocationRelativeTo(getOwner());
+		setContentPane(getContents(confirmDate));
+		pack();
         _log.debug("Created dialog to confirm session date of: " + _date);
-    }
+	}
 
-    private JPanel getContents(Date confirmDate) {
+	private JPanel getContents(Date confirmDate) {
         final JPanel contents = new JPanel(new GridBagLayout()) {{
             setPreferredSize(_size);
         }};
@@ -113,8 +114,8 @@ public class ConfirmSessionDateDialog extends AssistantDialog {
         contents.add(cancelButton, makeButtonConstraints(1, 2));
         contents.add(confirmButton, makeButtonConstraints(2, 2));
 
-        return contents;
-    }
+		return contents;
+	}
 
     public static void main(String[] a) {
         Date date = new Date();

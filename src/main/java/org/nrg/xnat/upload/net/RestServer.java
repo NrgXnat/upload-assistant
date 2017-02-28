@@ -1,7 +1,7 @@
 /*
  * upload-assistant: org.nrg.xnat.upload.net.RestServer
  * XNAT http://www.xnat.org
- * Copyright (c) 2016, Washington University School of Medicine
+ * Copyright (c) 2017, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
@@ -10,7 +10,7 @@ package org.nrg.xnat.upload.net;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -45,6 +45,16 @@ public class RestServer {
         _version = System.getProperty("application.version");
         _defaultHeaders = ImmutableMap.of("User-Agent", "XNATUploadAssistant/" + _version, "Accept", "*/*");
 
+    private final Logger logger = LoggerFactory.getLogger(RestServer.class);
+    private final URL              _base;
+    private final JSESSIONIDCookie _jsessionidCookie;
+    private String _siteWideAnonScript = null;
+
+    public RestServer(final String url, ApplicationAuthenticator authenticator) throws MalformedURLException {
+        this(new URL(url), authenticator);
+    }
+
+    public RestServer(final URL url, ApplicationAuthenticator authenticator) {
         final StringBuilder sb = new StringBuilder(url.toString());
         for (int i = sb.length() - 1; '/' == sb.charAt(i); i--) {
             sb.deleteCharAt(i);
@@ -92,6 +102,9 @@ public class RestServer {
     public RestServer(final String url, final JSESSIONIDCookie jsessionidCookie) throws MalformedURLException {
         this(new URL(url), jsessionidCookie);
     }
+
+    private final Map<Service, PasswordAuthentication> passStore = Maps.newHashMap();
+    private final Map<Service, String> descriptions = Maps.newHashMap();
 
     public Map<String, String> getConfigurationProperties(final String path, String... properties) throws IOException {
         try {
@@ -172,196 +185,10 @@ public class RestServer {
         return new ByteArrayInputStream(getSiteWideAnonScript().getBytes());
     }
 
-    public void doGet(final String path, final HttpURLConnectionProcessor processor) throws Exception {
-        request(path, GET, processor);
-    }
-
-    public void doPost(final String path, final HttpURLConnectionProcessor processor) throws Exception {
-        request(path, POST, processor);
-    }
-
-    @SuppressWarnings("unused")
-    public void doPut(final String path, final HttpURLConnectionProcessor processor) throws Exception {
-        request(path, PUT, processor);
-    }
-
-    /**
-     * Performs a POST request with empty entity.
-     *
-     * @param path Path to POST resource.
-     *
-     * @throws IOException When error occurs during server I/O.
-     */
-    @SuppressWarnings("unused")
-    public void doPost(final String path) throws IOException {
-        request(path, POST);
-    }
-
-    /**
-     * Performs a PUT request with empty entity.
-     *
-     * @param path Path to PUT resource.
-     *
-     * @throws IOException When error occurs during server I/O.
-     */
-    @SuppressWarnings("unused")
-    public void doPut(final String path) throws IOException {
-        request(path, PUT);
-    }
-
-    @SuppressWarnings("unused")
-    public void doPut(final String path, final File f, final String mimeMediaType, final ResultProgressHandle progress) throws IOException {
-        request(path, PUT, f, mimeMediaType, progress);
-    }
-
-    public Collection<Object> getValues(final String path, final String key) throws IOException, JSONException {
-        final JSONValuesExtractor extractor = new JSONValuesExtractor(new LinkedHashSet<>(), key);
-        doGet(path, extractor);
-        return extractor.getValues();
-    }
-
-    public Map<String, String> getAliases(final String path, final String aliasKey, final String idKey) throws IOException, JSONException {
-        final JSONAliasesExtractor extractor = new JSONAliasesExtractor(new LinkedHashMap<String, String>(), aliasKey, idKey);
-        doGet(path, extractor);
-        return extractor.getAliases();
-    }
-
-    public URL getURL() {
-        return _base;
-    }
-
-    public JSESSIONIDCookie getJSESSIONIDCookie() {
-        return _jsessionidCookie;
-    }
-
-    /**
-     * Adds an authorization-equivalent header to the provided request: a JSESSION cookie if
-     * that's available, or Authorization: Basic otherwise.
-     *
-     * @param connection The connection to which basic authentication should be added.
-     *
-     * @return connection The initialized connection.
-     */
-    public URLConnection addAuthorization(final URLConnection connection) {
-        if (StringUtils.isBlank(_jsessionidCookie.toString())) {
-            addBasicAuthorization(connection, getPasswordAuthentication(connection.getURL()));
-        } else {
-            _jsessionidCookie.setInRequestHeader(connection);
-        }
-        return connection;
-    }
-
-    /**
-     * Get the logged in user from the server
-     *
-     * @return logged in user string
-     *
-     * @throws IOException When error occurs during server I/O.
-     */
-    public String getUserAuthMessage() throws IOException {
-        final StringResponseProcessor rp = new StringResponseProcessor();
-        try {
-            request("/data/auth", "GET", rp);
-            return rp.toString();
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("An unknown error occurred trying to authenticate the user credentials", e);
-        }
-    }
-
-    static JSONObject extractJSONEntity(final InputStream in)
-            throws IOException, JSONException {
-        return new JSONObject(new JSONTokener(new InputStreamReader(in)));
-    }
-
-    static JSONArray extractResultFromEntity(final JSONObject entity)
-            throws JSONException {
-        try {
-            return entity.getJSONObject("ResultSet").getJSONArray("Result");
-        } catch (JSONException e) {
-            final String message = e.getMessage();
-            if (message.contains("JSONObject[\"ResultSet\"] not found.")) {
-                final JSONArray array = new JSONArray();
-                array.put(entity);
-                return array;
-            }
-            throw e;
-        }
-    }
-
-    private static final class Service {
-        private final String protocol;
-        private final String host;
-        private final int    port;
-
-        Service(final String protocol, final String host, final int port) {
-            this.protocol = protocol;
-            this.host = host;
-            this.port = port;
-        }
-
-        Service(final URL url) {
-            this(url.getProtocol(), url.getHost(), url.getPort());
-        }
-
-        /*
-         * (non-Javadoc)
-         * @see java.lang.Object#hashCode()
-         */
-        public int hashCode() {
-            int result = 17;
-            result = 37 * result + protocol.hashCode();
-            result = 37 * result + host.hashCode();
-            result = 37 * result + port;
-            return result;
-        }
-
-        /*
-         * (non-Javadoc)
-         * @see java.lang.Object#equals(java.lang.Object)
-         */
-        public boolean equals(final Object o) {
-            if (!(o instanceof Service)) {
-                return false;
-            }
-            final Service other = (Service) o;
-            return protocol.equals(other.protocol) &&
-                   host.equals(other.host) &&
-                   port == other.port;
-        }
-
-        /*
-         * (non-Javadoc)
-         * @see java.lang.Object#toString()
-         */
-        public String toString() {
-            try {
-                return new URL(protocol, host, port, "").toString();
-            } catch (MalformedURLException e) {
-                return MessageFormat.format("{0}://{1}:{2}", protocol, host, port);
-            }
-        }
-    }
-
-    private static String makeBasicAuthorization(final PasswordAuthentication auth) {
-        return "Basic " + Base64.encode(auth.getUserName() + ":" + new String(auth.getPassword()));
-    }
-
-    private static void addBasicAuthorizationToHeaderMap(final Map<String, String> m, final PasswordAuthentication auth) {
-        m.put(AUTHORIZATION_HEADER, makeBasicAuthorization(auth));
-    }
-
-    private static void addBasicAuthorization(final URLConnection conn, final PasswordAuthentication auth) {
-        conn.addRequestProperty(AUTHORIZATION_HEADER, makeBasicAuthorization(auth));
-    }
-
     /**
      * This method converts a value of an unknown type into a valid JSON string. This works around issues where
      * calling the <b>toString()</b> method on, e.g., a map object resulted in invalid JSON.
-     *
-     * @param value The object to be converted to JSON.
-     *
+     * @param value    The object to be converted to JSON.
      * @return A string representing a valid JSON serialization for the submitted object.
      */
     private static String convertObjectToJSON(final Object value) {
@@ -393,7 +220,222 @@ public class RestServer {
         return value.toString();
     }
 
-    private void doGet(final String path, final JSONDecoder decoder) throws IOException, JSONException {
+    public void setUrlCredentials() {
+        synchronized (passStore) {
+        }
+    }
+
+    private static final class Service {
+        private final String protocol;
+        private final String host;
+        private final int port;
+
+        Service(final String protocol, final String host, final int port) {
+            this.protocol = protocol;
+            this.host = host;
+            this.port = port;
+        }
+
+        Service(final URL url) {
+            this(url.getProtocol(), url.getHost(), url.getPort());
+        }
+
+        /*
+         * (non-Javadoc)
+         * @see java.lang.Object#hashCode()
+         */
+        public int hashCode() {
+            int result = 17;
+            result = 37 * result + protocol.hashCode();
+            result = 37 * result + host.hashCode();
+            result = 37 * result + port;
+            return result;
+        }
+
+        /*
+         * (non-Javadoc)
+         * @see java.lang.Object#equals(java.lang.Object)
+         */
+        public boolean equals(final Object o) {
+            if (!(o instanceof Service)) return false;
+            final Service other = (Service) o;
+            return protocol.equals(other.protocol) &&
+                    host.equals(other.host) &&
+                    port == other.port;
+        }
+
+        /*
+         * (non-Javadoc)
+         * @see java.lang.Object#toString()
+         */
+        public String toString() {
+            try {
+                return new URL(protocol, host, port, "").toString();
+            } catch (MalformedURLException e) {
+                return MessageFormat.format("{0}://{1}:{2}", protocol, host, port);
+            }
+        }
+    }
+
+    /**
+     * Get the logged in user from the server
+     *
+     * @return logged in user string
+     * @throws IOException When error occurs during server I/O.
+     */
+    public String getUserAuthMessage() throws IOException {
+        final StringResponseProcessor rp = new StringResponseProcessor();
+        try {
+            request("/data/auth", "GET", rp);
+            return rp.toString();
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            final IOException ioe = new IOException();
+            ioe.initCause(e);
+            throw ioe;
+        }
+    }
+
+    interface JSONDecoder {
+        void decode(JSONObject o) throws JSONException;
+    }
+
+    private static final class JSONValuesExtractor implements JSONDecoder {
+        private final Logger logger = LoggerFactory.getLogger(JSONValuesExtractor.class);
+        private final Collection<Object> c;
+        private final String key;
+
+        JSONValuesExtractor(final Collection<Object> c, final String key) {
+            this.c = c;
+            this.key = key;
+        }
+
+        /*
+         * (non-Javadoc)
+         * @see org.nrg.net.RestOpManager.JSONDecoder#decode(org.json.JSONObject)
+         */
+        public void decode(final JSONObject o) throws JSONException {
+            logger.trace("decoding {} from {}", key, o);
+            if (o.has(key)) {
+                c.add(o.get(key));
+            }
+        }
+
+        public Collection<Object> getValues() {
+            return c;
+        }
+    }
+
+    private static boolean isNullOrEmpty(final String s) {
+        return null == s || "".equals(s);
+    }
+
+    /**
+     * Turns a JSON object from the XNAT configuration service into a map. Before calling the {@link #decode(org.json.JSONObject)}
+     * method, you can call the {@link #put(Object, Object)} method to set default values for one or more fields in the
+     * configuration.
+     */
+    private static final class JSONConfigurationExtractor extends HashMap<String, Object> implements JSONDecoder {
+
+        @Override
+        public void decode(final JSONObject json) throws JSONException {
+            final Iterator keys = json.keys();
+            while (keys.hasNext()) {
+                final String key = (String) keys.next();
+                put(key, json.get(key));
+            }
+            if (containsKey("status") && !get("status").equals("enabled")) {
+                put("status", "disabled");
+                return;
+            }
+            if (containsKey("contents")) {
+                final String contents = (String) get("contents");
+                try {
+                    JSONObject translated = new JSONObject(new JSONTokener(contents));
+                    Map<String, Object> decoded = new HashMap<>();
+                    final Iterator contentKeys = translated.keys();
+                    while(contentKeys.hasNext()) {
+                        final String key = (String) contentKeys.next();
+                        decoded.put(key, translated.has(key) ? translated.get(key) : "");
+                    }
+                    put("contents", decoded);
+                } catch (JSONException ignored) {
+                    // If we get a JSONException, then the contents isn't something we know how to work with.
+                    // Leave the contents alone.
+                }
+            }
+        }
+    }
+
+    private static final class JSONAliasesExtractor implements JSONDecoder {
+        private final Logger logger = LoggerFactory.getLogger(JSONAliasesExtractor.class);
+        private final Map<String, String> m;
+        private final String aliasKey, idKey;
+
+        JSONAliasesExtractor(final Map<String, String> m, final String aliasKey, final String idKey) {
+            this.m = m;
+            this.aliasKey = aliasKey;
+            this.idKey = idKey;
+        }
+
+        /*
+         * (non-Javadoc)
+         * @see org.nrg.net.RestOpManager.JSONDecoder#decode(org.json.JSONObject)
+         */
+        public void decode(final JSONObject o) throws JSONException {
+            logger.trace("decoding {} using {} -> {}", o, aliasKey, idKey);
+            final String alias = o.has(aliasKey) ? o.getString(aliasKey) : null;
+            final String id = o.has(idKey) ? o.getString(idKey) : null;
+            if (!isNullOrEmpty(alias)) {
+                m.put(alias, isNullOrEmpty(id) ? alias : id);
+            } else if (!isNullOrEmpty(id)) {
+                m.put(id, id);
+            }
+        }
+
+        public Map<String, String> getAliases() {
+            return m;
+        }
+    }
+
+
+    static JSONObject extractJSONEntity(final InputStream in)
+            throws IOException, JSONException {
+        return new JSONObject(new JSONTokener(new InputStreamReader(in)));
+    }
+
+    static JSONArray extractResultFromEntity(final JSONObject entity)
+            throws JSONException {
+        try {
+            return entity.getJSONObject("ResultSet").getJSONArray("Result");
+        } catch (JSONException e) {
+            final String message = e.getMessage();
+            if (message.contains("JSONObject[\"ResultSet\"] not found.")) {
+                final JSONArray array = new JSONArray();
+                array.put(entity);
+                return array;
+            }
+            throw e;
+        }
+    }
+
+    private static String makeBasicAuthorization(final PasswordAuthentication auth) {
+        return "Basic " + Base64.encode(auth.getUserName() + ":" + new String(auth.getPassword()));
+    }
+
+    private static void addBasicAuthorizationToHeaderMap(final Map<String, String> m,
+            final PasswordAuthentication auth) {
+        m.put(AUTHORIZATION_HEADER, makeBasicAuthorization(auth));
+    }
+
+    private static void addBasicAuthorization(final URLConnection conn, final PasswordAuthentication auth) {
+        conn.addRequestProperty(AUTHORIZATION_HEADER, makeBasicAuthorization(auth));
+    }
+
+
+    private void doGet(final String path, final JSONDecoder decoder)
+            throws IOException, JSONException {
         try {
             doGet(path, new JSONResultExtractor(decoder));
         } catch (IOException | RuntimeException e) {
@@ -404,7 +446,8 @@ public class RestServer {
     }
 
     private void request(final String path, final String method, final HttpURLConnectionProcessor processor) throws Exception {
-        final Map<String, String> headers = Maps.newLinkedHashMap(_defaultHeaders);
+
+        final Map<String, String> headers = Maps.newLinkedHashMap(defaultHeaders);
         final StringBuilder sb = new StringBuilder(_base.toString());
         if ('/' != path.charAt(0)) {
             sb.append('/');
@@ -441,23 +484,23 @@ public class RestServer {
         HttpURLConnection connection = null;
         int attempts = 0;
         TRY_PUT:
-        for (; ; ) {
-            try {
-                connection = (HttpURLConnection) url.openConnection();
-                connection.setRequestMethod(method);
-                connection.setDoInput(true);
-                connection.setDoOutput(true);
-                connection.setUseCaches(false);
-                for (final Map.Entry<String, String> me : headers.entrySet()) {
-                    if (!connection.getRequestProperties().containsKey(me.getKey())) {
-                        connection.setRequestProperty(me.getKey(), me.getValue());
+            for (; ; )
+                try {
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setRequestMethod(method);
+                    connection.setDoInput(true);
+                    connection.setDoOutput(true);
+                    connection.setUseCaches(false);
+                    for (final Map.Entry<String, String> me : headers.entrySet()) {
+                        if (!connection.getRequestProperties().containsKey(me.getKey())) {
+                            connection.setRequestProperty(me.getKey(), me.getValue());
+                        }
                     }
-                }
-                getJSESSIONIDCookie().setInRequestHeader(connection);
-                processor.prepare(connection);
-                final int responseCode = connection.getResponseCode();
+                    getJSESSIONIDCookie().setInRequestHeader(connection);
+                    processor.prepare(connection);
+                    final int responseCode = connection.getResponseCode();
 
-                switch (responseCode) {
+                    switch (responseCode) {
                     case HTTP_ACCEPTED:
                     case HTTP_NOT_AUTHORITATIVE:
                     case HTTP_NO_CONTENT:
@@ -465,16 +508,16 @@ public class RestServer {
                     case HTTP_PARTIAL:
                     case HTTP_MOVED_PERM:
                         logger.trace(connection.getRequestMethod() + " to {} returned "
-                                     + responseCode + " ({})",
-                                     url, connection.getResponseMessage());
+                                + responseCode + " ({})",
+                                url, connection.getResponseMessage());
 
                     case HTTP_OK:
                     case HTTP_CREATED:
                         processor.process(connection);
                         return;
 
-                    // Handle 302, at least temporarily: Spring auth redirects to login page,
-                    // so assume that's what's happened when we see a redirect at this point.
+                        // Handle 302, at least temporarily: Spring auth redirects to login page,
+                        // so assume that's what's happened when we see a redirect at this point.
                     case HTTP_MOVED_TEMP:
                     case HTTP_UNAUTHORIZED:
                         if (logger.isDebugEnabled()) {
@@ -507,13 +550,12 @@ public class RestServer {
                             message.append(" - ").append(t.getMessage());
                         }
                         throw new HttpException(responseCode, connection.getResponseMessage(), message.toString());
+                    }
+                } finally {
+                    if (connection != null) {
+                        connection.disconnect();
+                    }
                 }
-            } finally {
-                if (connection != null) {
-                    connection.disconnect();
-                }
-            }
-        }
     }
 
     private static String getErrorEntity(final HttpURLConnection connection) throws IOException {
@@ -550,8 +592,9 @@ public class RestServer {
     }
 
     private void request(final String path, final String method,
-                         final InputStream in, final String mimeMediaType, final Integer contentLength,
-                         final ResultProgressHandle progress) throws IOException {
+            final InputStream in, final String mimeMediaType, final Integer contentLength,
+            final ResultProgressHandle progress)
+                    throws IOException {
         try {
             request(path, method, new StreamUploadProcessor(in, mimeMediaType, contentLength, progress));
         } catch (IOException | RuntimeException e) {
@@ -562,9 +605,74 @@ public class RestServer {
     }
 
     private void request(final String path, final String method,
-                         final File f, final String mimeMediaType, final ResultProgressHandle progress) throws IOException {
+            final File f, final String mimeMediaType, final ResultProgressHandle progress)
+                    throws IOException {
         request(path, method, new FileInputStream(f),
                 mimeMediaType, Long.valueOf(f.length()).intValue(), progress);
+    }
+
+    public void doGet(final String path, final HttpURLConnectionProcessor processor)
+            throws Exception {
+        request(path, GET, processor);
+    }
+
+    public void doPost(final String path, final HttpURLConnectionProcessor processor)
+            throws Exception {
+        request(path, POST, processor);
+    }
+
+    @SuppressWarnings("unused")
+    public void doPut(final String path, final HttpURLConnectionProcessor processor) throws Exception {
+        request(path, PUT, processor);
+    }
+
+
+    /**
+     * Performs a POST request with empty entity.
+     *
+     * @param path Path to POST resource.
+     * @throws IOException When error occurs during server I/O.
+     */
+    @SuppressWarnings("unused")
+    public void doPost(final String path) throws IOException {
+        request(path, POST);
+    }
+
+    /**
+     * Performs a PUT request with empty entity.
+     *
+     * @param path Path to PUT resource.
+     * @throws IOException When error occurs during server I/O.
+     */
+    @SuppressWarnings("unused")
+    public void doPut(final String path) throws IOException {
+        request(path, PUT);
+    }
+
+    @SuppressWarnings("unused")
+    public void doPut(final String path, final File f, final String mimeMediaType, final ResultProgressHandle progress) throws IOException {
+        request(path, PUT, f, mimeMediaType, progress);
+    }
+
+    public Collection<Object> getValues(final String path, final String key)
+            throws IOException, JSONException {
+        final JSONValuesExtractor extractor = new JSONValuesExtractor(new LinkedHashSet<>(), key);
+        doGet(path, extractor);
+        return extractor.getValues();
+    }
+
+    public Map<String, String> getAliases(final String path, final String aliasKey, final String idKey) throws IOException, JSONException {
+        final JSONAliasesExtractor extractor = new JSONAliasesExtractor(new LinkedHashMap<String, String>(), aliasKey, idKey);
+        doGet(path, extractor);
+        return extractor.getAliases();
+    }
+
+    public URL getURL() {
+        return _base;
+    }
+
+    public JSESSIONIDCookie getJSESSIONIDCookie() {
+        return _jsessionidCookie;
     }
 
     private PasswordAuthentication getPasswordAuthentication(final Service service, final URL url) {
@@ -572,11 +680,11 @@ public class RestServer {
             PasswordAuthentication auth = passStore.get(service);
             if (null == auth) {
                 final String prompt = "Enter credentials for " +
-                                      (descriptions.containsKey(service) ? descriptions.get(service) : service);
+                        (descriptions.containsKey(service) ? descriptions.get(service) : service);
                 auth = Authenticator.requestPasswordAuthentication(url.getHost(),
-                                                                   null, url.getPort(), url.getProtocol(),
-                                                                   prompt, url.getProtocol());
-                passStore.put(service, auth);
+                        null, url.getPort(), url.getProtocol(),
+                        prompt, url.getProtocol());
+                passStore.put(service, auth);            
             }
             return auth;
         }
@@ -586,20 +694,18 @@ public class RestServer {
         return getPasswordAuthentication(new Service(url), url);
     }
 
-    private static final Logger  logger          = LoggerFactory.getLogger(RestServer.class);
-    private static final Pattern userInfoPattern = Pattern.compile("([^:@/]*):([^:@]*)");
-    private static final String  GET             = "GET", PUT = "PUT", POST = "POST";
-    private static final String AUTHORIZATION_HEADER = "Authorization";
-
-    private final String              _title;
-    private final String              _version;
-    private final Map<String, String> _defaultHeaders;
-
-    private final URL              _base;
-    private final JSESSIONIDCookie _jsessionidCookie;
-    private String _siteWideAnonScript = null;
-
-    private final Map<Service, PasswordAuthentication> passStore    = Maps.newHashMap();
-    private final Map<Service, String>                 descriptions = Maps.newHashMap();
-
+    /**
+     * Adds an authorization-equivalent header to the provided request: a JSESSION cookie if
+     * that's available, or Authorization: Basic otherwise.
+     * @param connection The connection to which basic authentication should be added.
+     * @return connection The initialized connection.
+     */
+    public URLConnection addAuthorization(final URLConnection connection) {
+        if (StringUtils.isBlank(_jsessionidCookie.toString())) {
+            addBasicAuthorization(connection, getPasswordAuthentication(connection.getURL()));
+        } else {
+            _jsessionidCookie.setInRequestHeader(connection);
+        }
+        return connection;
+    }
 }

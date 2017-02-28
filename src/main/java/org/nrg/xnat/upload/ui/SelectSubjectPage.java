@@ -6,18 +6,11 @@
  *
  * Released under the Simplified BSD.
  */
-package org.nrg.xnat.upload.ui;
+package org.nrg.upload.ui;
 
-import org.json.JSONException;
-import org.netbeans.spi.wizard.WizardPage;
-import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.data.Project;
-import org.nrg.xnat.upload.data.Subject;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import javax.swing.*;
-import java.awt.*;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.IOException;
@@ -26,8 +19,25 @@ import java.util.TreeSet;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
+
+import org.json.JSONException;
+import org.netbeans.spi.wizard.WizardPage;
+import org.nrg.net.RestServer;
+import org.nrg.upload.data.Project;
+import org.nrg.upload.data.Subject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class SelectSubjectPage extends WizardPage {
-    private static final long serialVersionUID = 1L;
+
+	private static final long serialVersionUID = 1L;
 
     public static final String PRODUCT_NAME = "subject";
     private static final String STEP_DESCRIPTION = "Select subject";
@@ -74,8 +84,8 @@ public class SelectSubjectPage extends WizardPage {
             subjectList.setPreferredSize(dimension);
         }
         add(subjectList);
-        if (null != project) {
-            refreshSubjectList();
+        refreshSubjectList();
+        if (null != project && project.allowCreateSubject()) {
             final JButton newSubject = new JButton("Create new subject");
 
             final JDialog newSubjectDialog = new NewSubjectDialog(this, xnat, project);

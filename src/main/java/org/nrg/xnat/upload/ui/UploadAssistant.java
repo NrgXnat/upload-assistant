@@ -1,7 +1,7 @@
 /*
  * upload-assistant: org.nrg.xnat.upload.ui.UploadAssistantApplication
  * XNAT http://www.xnat.org
- * Copyright (c) 2016, Washington University School of Medicine
+ * Copyright (c) 2017, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
@@ -128,7 +128,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
         boolean authenticated;
         while (!(authenticated = _authenticator.getCredentials())) {
-            int selected = JOptionPane.showOptionDialog(this, "Are you sure you want to quit the XNAT upload assistant?", "Cancel?", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, new String[]{"Try again", "Quit"}, "Try again");
+            int selected = JOptionPane.showOptionDialog(this, "Are you sure you want to quit the XNAT upload assistant?", "Cancel?", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, new String[] {"Try again", "Quit"}, "Try again");
             if (selected == JOptionPane.NO_OPTION) {
                 break;
             }
@@ -163,7 +163,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.trace("{} initializing pages", this);
             LoggingThreadPoolExecutor.setUseLoggingExecutor(Boolean.parseBoolean(getParameter(USE_LOGGING_EXECUTOR, "false")));
 
-            final List<WizardPage> pages = Lists.newArrayList();
+            final List<WizardPage>    pages  = Lists.newArrayList();
             final Map<String, Object> params = buildParamsMap(_xnat);
 
             // First thing is to log into a server.
@@ -320,9 +320,15 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             }
 
             _log.info("Starting with REST services at: " + xnatUrl);
-            String jsessionid = getParameter(JSESSIONID);
-            final RestServer xnat = StringUtils.isBlank(jsessionid) ? new RestServer(xnatUrl, _authenticator) : new RestServer(xnatUrl, new JSESSIONIDCookie(jsessionid));
-            String userAuthMessage = xnat.getUserAuthMessage();    // hit the server with a non-public REST call to sort out authentication
+            String           jsessionid      = getParameter(JSESSIONID);
+            final RestServer xnat            = StringUtils.isBlank(jsessionid) ? new RestServer(xnatUrl, _authenticator) : new RestServer(xnatUrl, new JSESSIONIDCookie(jsessionid));
+            String           userAuthMessage = xnat.getUserAuthMessage();    // hit the server with a non-public REST call to sort out authentication
+            
+            if(StringUtils.isEmpty(jsessionid)){
+            	setParameter(JSESSIONID, userAuthMessage);
+            	xnat=new RestServer(xnatUrl, new JSESSIONIDCookie(userAuthMessage));
+            }
+            
             if (_log.isDebugEnabled()) {
                 _log.debug("Received user auth message: " + userAuthMessage);
             }
@@ -336,8 +342,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
     private void displayError(final Throwable t) {
         _log.error("Application startup failed", t);
-        final StringWriter sw = new StringWriter();
-        final PrintWriter writer = new PrintWriter(sw);
+        final StringWriter sw     = new StringWriter();
+        final PrintWriter  writer = new PrintWriter(sw);
         writer.println("Application startup failed; please contact " + getParameter(XNAT_ADMIN_EMAIL) + " for help.");
         writer.println("Error details: " + t.getMessage());
         t.printStackTrace(writer);
@@ -362,7 +368,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
     /**
      * Loads logging resources, including loading logging properties from custom URLs specified by the
-     * {@link #LOG4J_PROPS_URL} parameter.
+     * {@link #LOG4J_PROPS_URL} applet parameter.
      */
     private void configureLogging() {
         final String log4jProps = getParameter(LOG4J_PROPS_URL);
@@ -400,7 +406,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
      */
     private Properties loadPreferenceProperties() {
         final Properties properties = new Properties();
-        try {
+            try {
             if (_preferences.keys().length == 0) {
                 _log.debug("Zero-length preferences store found, initializing.");
             } else {
@@ -409,13 +415,13 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
                     final String value = _preferences.get(key, "");
                     properties.setProperty(key, value);
+                    }
                 }
-            }
         } catch (BackingStoreException e) {
             _log.error("Unable to access the user preference settings", e);
-        }
+            }
         return properties;
-    }
+        }
 
     /**
      * Loads properties from override properties specified on the command line with the "-props" parameter. If no value

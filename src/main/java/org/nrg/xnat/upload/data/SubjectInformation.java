@@ -7,7 +7,7 @@
  * Released under the Simplified BSD.
  */
 
-package org.nrg.xnat.upload.data;
+package org.nrg.upload.data;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -23,8 +23,8 @@ import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
 
-import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.net.StringResponseProcessor;
+import org.nrg.net.RestServer;
+import org.nrg.net.StringResponseProcessor;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -42,7 +42,7 @@ public class SubjectInformation {
 
 		final StringBuilder sb = new StringBuilder("/REST/projects/");
 		sb.append(project.toString());
-		sb.append("/subjects");
+		sb.append("/subjects?event_reason=Upload+Application");
 		uri = sb.toString();
 	}
 

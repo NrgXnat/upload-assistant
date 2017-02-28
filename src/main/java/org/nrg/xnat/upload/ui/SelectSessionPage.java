@@ -1,7 +1,7 @@
 /*
  * upload-assistant: org.nrg.xnat.upload.ui.SelectSessionPage
  * XNAT http://www.xnat.org
- * Copyright (c) 2016, Washington University School of Medicine
+ * Copyright (c) 2017, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
@@ -9,15 +9,15 @@
 package org.nrg.xnat.upload.ui;
 
 import com.google.common.collect.Lists;
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang.StringUtils;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
-import org.nrg.xnat.upload.data.Project;
-import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.io.MasterTrawler;
 import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.net.xnat.SeriesImportFilterApplicatorRetriever;
+import org.nrg.xnat.upload.data.Project;
+import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.ui.SelectSessionAction.SessionSelectionListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +32,7 @@ import java.util.*;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 public final class SelectSessionPage extends WizardPage implements SessionSelectionListener {
@@ -41,6 +42,8 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
     private static final String STEP_DESCRIPTION = "Verify selected session";
     private static final String LONG_DESCRIPTION = "Review and verify selected session information";
 
+    private final Map<String,Object> params;
+    
     private SessionReviewPanel _current;
     private RestServer _xnat;
     private SeriesImportFilterApplicatorRetriever _filter = null;
@@ -53,17 +56,19 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
 
     private Future<List<Session>> sessionLister = null;
 
-    public SelectSessionPage(final RestServer xnat) throws Exception {
-        this(xnat, null);
+    public SelectSessionPage(final RestServer xnat, final Map<String,Object> params) throws IOException, JSONException, Exception {
+        this(xnat, null,params);
     }
 
-    public SelectSessionPage(final RestServer xnat, final String project) throws Exception {
+    public SelectSessionPage(final RestServer xnat, final String project, final Map<String,Object> params) throws IOException, JSONException, Exception {
+
         setLayout(new BorderLayout());
         setLongDescription(LONG_DESCRIPTION);
         _xnat = xnat;
         if (StringUtils.isNotBlank(project)) {
             _filter = new SeriesImportFilterApplicatorRetriever(xnat, project);
         }
+        this.params=params;
     }
 
     /*
@@ -137,9 +142,13 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
                 }
             }
 
+            if(getWizardData(Constants.EXPECTED_MODALITY_LABEL)!=null){
+            	params.put(Constants.EXPECTED_MODALITY_LABEL, getWizardData(Constants.EXPECTED_MODALITY_LABEL));
+            }
+
             setBusy(true);
             final SwingProgressMonitor progress = new SwingProgressMonitor(container, "Finding data files", "searching", 0, files.size());
-            final List<Session> sessions = new MasterTrawler(progress, files, _filter).call();
+            final List<Session> sessions = new MasterTrawler(progress, files, _filter, params).call();
             try {
                 SwingUtilities.invokeAndWait(new Runnable() {
                     @Override

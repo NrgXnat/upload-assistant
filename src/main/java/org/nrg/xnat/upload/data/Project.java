@@ -1,10 +1,12 @@
 /*
- * upload-assistant: org.nrg.xnat.upload.data.Project
+ * org.nrg.upload.data.Project
  * XNAT http://www.xnat.org
- * Copyright (c) 2016, Washington University School of Medicine
+ * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
+ *
+ * Last modified 2/11/14 4:28 PM
  */
 package org.nrg.xnat.upload.data;
 
@@ -13,7 +15,6 @@ import com.google.common.collect.Sets;
 import org.nrg.xnat.upload.dcm.IndexedSessionLabelFunction;
 import org.nrg.dcm.edit.ScriptFunction;
 import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.ui.LoggingThreadPoolExecutor;
 import org.nrg.xnat.upload.ui.SelectSessionPage;
 import org.nrg.xnat.upload.net.xnat.*;
 import org.nrg.xnat.upload.util.PrearchiveCode;
@@ -34,11 +35,15 @@ public class Project {
 	private final RestServer xnat;
 	private final Future<Map<String,String>> subjects;
 	private final Set<Subject> newSubjects = Sets.newLinkedHashSet();	// locally added subjects
-	private final Future<Map<String,String>> sessions;
+	private final Future<ProjectSessionCollection> sessions;
 	private final Future<Iterable<org.nrg.dcm.edit.ScriptApplicator>> dicomScriptApplicator;
 	private final Future<org.nrg.ecat.edit.ScriptApplicator> ecatScriptApplicator;
     private final Future<Set<String>> petTracers;
+    private final Future<Boolean> requireDate;
     private final Future<PrearchiveCode> prearchiveCode;
+    private final Future<VisitTemplateI> visitTemplate;
+    private final Future<String> namingConvention;
+    private final Future<Boolean> allowCreateSubject;
 
 	public Project(final String name, final RestServer xnat, final Map<?,?> wizardParams) {
 		this.name = name;
@@ -46,10 +51,32 @@ public class Project {
 		sessions = executor.submit(new ProjectSessionLister(xnat, name));
 		subjects = executor.submit(new ProjectSubjectLister(xnat, name));
 
-		dicomScriptApplicator = executor.submit(new DicomScriptApplicatorRetriever(xnat, name, getDicomFunctions(sessions)));
-		ecatScriptApplicator = executor.submit(new ECATScriptApplicatorRetriever(xnat, name, getEcatFunctions(sessions, wizardParams)));
+		Future<Map<String,String>> sessionsMap=executor.submit(new ProjectSessionConverter(sessions));
+
+		dicomScriptApplicator = executor.submit(new DicomScriptApplicatorRetriever(xnat, name,
+				getDicomFunctions(sessionsMap)));
+		ecatScriptApplicator = executor.submit(new ECATScriptApplicatorRetriever(xnat, name,
+				getEcatFunctions(sessionsMap, wizardParams)));
         petTracers = executor.submit(new PETTracerRetriever(xnat, name));
+        requireDate = executor.submit(new RequireDateSettingRetriever(xnat, name));
         prearchiveCode = executor.submit(new ProjectPreArcCodeRetriever(xnat, name));
+        namingConvention= executor.submit(new NamingConventionRetriever(xnat, name));
+        allowCreateSubject = executor.submit(new AllowCreateSubjectSettingRetriever(xnat, name));
+        visitTemplate = executor.submit(new CrProtocolVisitRetriever(xnat, this));
+	}
+	
+	class ProjectSessionConverter implements Callable<Map<String,String>>{
+		private final Future<ProjectSessionCollection> sessions;
+		
+		public ProjectSessionConverter(Future<ProjectSessionCollection> sessions){
+			this.sessions=sessions;
+		}
+		
+		@Override
+		public Map<String, String> call() throws Exception {
+			return sessions.get().toMap();
+		}
+		
 	}
 
 	/**
@@ -98,7 +125,7 @@ public class Project {
 		return false;
 	}
 
-	public Map<String,String> getSessionLabels()
+	public ProjectSessionCollection getSessionLabels()
 	throws InterruptedException,ExecutionException {
 		return sessions.get();
 	}
@@ -115,6 +142,18 @@ public class Project {
 
     public Set<String> getPETTracers() throws InterruptedException,ExecutionException {
         return petTracers.get();
+    }
+
+    public Boolean getRequireDateSetting() throws InterruptedException,ExecutionException {
+        return requireDate.get();
+    }
+
+    public VisitTemplateI getVisitTemplate() throws InterruptedException,ExecutionException {
+        return visitTemplate.get();
+    }
+
+    public String getSessionNamingConvention() throws InterruptedException,ExecutionException {
+        return namingConvention.get();
     }
 
 	public PrearchiveCode getPrearchiveCode() throws InterruptedException,ExecutionException {
@@ -143,4 +182,12 @@ public class Project {
 	 * @see java.lang.Object#toString()
 	 */
 	public String toString() { return name; }
+
+	public Boolean allowCreateSubject()  {
+        try {
+			return allowCreateSubject.get();
+		} catch (Exception e) {
+			return true;
+		}
+    }
 }

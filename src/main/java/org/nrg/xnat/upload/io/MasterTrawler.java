@@ -1,7 +1,7 @@
 /*
  * upload-assistant: org.nrg.xnat.upload.io.MasterTrawler
  * XNAT http://www.xnat.org
- * Copyright (c) 2016, Washington University School of Medicine
+ * Copyright (c) 2017, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
@@ -24,24 +24,28 @@ import java.io.File;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 
 public class MasterTrawler implements Callable<List<Session>> {
     private final Logger logger = LoggerFactory.getLogger(MasterTrawler.class);
     // TODO: hard-coded? configurable?
-    private final Trawler[] trawlers = {
-            new DicomTrawler(),
-            new EcatTrawler(),
-    };
+    private final Trawler[] trawlers;
     private final Collection<File> roots;
     private final EditProgressMonitor pm;
     private final SeriesImportFilterApplicatorRetriever filters;
+    private final Map<String,Object> params;
 
     // TODO: add progress monitor
-    public MasterTrawler(final EditProgressMonitor monitor, final Iterable<File> files, final SeriesImportFilterApplicatorRetriever filters) {
+    public MasterTrawler(final EditProgressMonitor monitor, final Iterable<File> files, final SeriesImportFilterApplicatorRetriever filters, final Map<String,Object> params) {
         this.pm = monitor;
         this.roots = Lists.newArrayList(files);
         this.filters = filters;
+        this.params=params;
+        trawlers = new Trawler[]{
+                new org.nrg.io.dcm.DicomTrawler(params),
+                new org.nrg.io.ecat.EcatTrawler(),
+        };
     }
 
     @SuppressWarnings("unchecked")

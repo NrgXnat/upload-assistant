@@ -1,10 +1,12 @@
 /*
- * upload-assistant: org.nrg.xnat.upload.ui.AssignSessionVariablesPage
+ * org.nrg.upload.ui.AssignSessionVariablesPage
  * XNAT http://www.xnat.org
- * Copyright (c) 2016, Washington University School of Medicine
+ * Copyright (c) 2014, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
+ *
+ * Last modified 2/11/14 4:28 PM
  */
 package org.nrg.xnat.upload.ui;
 
@@ -13,8 +15,8 @@ import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.time.DateUtils;
+import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang.time.DateUtils;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
@@ -63,6 +65,14 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             "<html><p>The session ID you've specified is already present in your project.</p>" +
                     "<p>This project does not allow merging into existing sessions. You can</p>" +
                     "specify a new session ID or consult the project manager.</p></html>";
+    private static final String LOCKED_SESSION_ID_WO_APPEND_MESSAGE =
+            "<html><p>The session you've specified is already present in your project and the session is locked.</p>" +
+                    "<p>You can " +
+                    "specify a new session ID or consult the project manager.</p></html>";
+    private static final String SCAN_CONFLICT_SESSION_ID_WO_APPEND_MESSAGE =
+            "<html><p>The session you've specified is already present in your project and contains scan data.</p>" +
+                    "<p>You can " +
+                    "specify a new session ID or consult the project manager.</p></html>";
     private static final String NULL_SESSION_DATE_TITLE = "Session Has No Associated Date";
     private static final String NULL_SESSION_DATE_MESSAGE =
             "<html><p>The session you selected has no date associated with it, but you specified a date" +
@@ -98,6 +108,8 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     private boolean allowAppendOnDupeSessionLabels = true;
     private SessionVariable tracer = null;
 
+	private RestServer xnat;
+
     private static final GridBagConstraints SPANNING = new GridBagConstraints() {
         private static final long serialVersionUID = 5114328188210435952L;
 
@@ -113,7 +125,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     //in the hours and minutes, we return true if both dates are within
     // a 61 minute window of each other.
     private boolean isSessionDateOk(Date d1, Date session, TimeZone sessionTimeZone) {
-        // if no date was passed in, confirmedDate has already been set to equal sessionDate
+        // if no date was passed into the applet, confirmedDate has already been set to equal sessionDate
         if (unsetDate) {
             return true;
         }
@@ -133,9 +145,9 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                     sessionCal.setTime(session);
                     int sessionHour = sessionCal.get(Calendar.HOUR_OF_DAY);
                     //make sure the date is the same day (within 24 hours) and assure the hour is within 1 hour.
-                    return Math.abs(d1.getTime() - session.getTime()) < 86400000 && Math.abs(hour - sessionHour) < 2;
+                    return Math.abs(d1.getTime() - session.getTime()) < 86400000 && Math.abs(hour - sessionHour) <= 2;
                 } else {
-                    return Math.abs(d1.getTime() - session.getTime()) < 3660000;
+                    return Math.abs(d1.getTime() - session.getTime()) < 7320000;
                 }
             }
         }
@@ -153,7 +165,8 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     /**
      * Default constructor.
      */
-    public AssignSessionVariablesPage() {
+    public AssignSessionVariablesPage(RestServer xnat) {
+    	this.xnat=xnat;
         setLayout(new BorderLayout());
         setLongDescription(LONG_DESCRIPTION);
     }

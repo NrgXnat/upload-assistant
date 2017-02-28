@@ -1,7 +1,7 @@
 /*
  * upload-assistant: org.nrg.xnat.upload.io.dcm.DicomTrawler
  * XNAT http://www.xnat.org
- * Copyright (c) 2016, Washington University School of Medicine
+ * Copyright (c) 2017, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
@@ -48,6 +48,11 @@ public final class DicomTrawler implements Trawler {
         add(ZipSeriesUploader.MAX_TAG);
     }});
 
+    private final Map<String,Object> params;
+    public DicomTrawler(final Map<String,Object> params){
+    	this.params=params;
+    }
+
     private SeriesImportFilterApplicatorRetriever _filters;
     private final Logger logger = LoggerFactory.getLogger(DicomTrawler.class);
 
@@ -56,6 +61,13 @@ public final class DicomTrawler implements Trawler {
 	 */
 	public Collection<Session> trawl(final Iterator<File> files, final Collection<File> remaining, EditProgressMonitor pm) {
 		final Registry<Study> studies = new MapRegistry<>();
+		
+		PETMRSplitter manualSplitter=null;
+		if(params.get(Constants.EXPECTED_MODALITY_LABEL)!=null)
+		{
+			manualSplitter= new PETMRSplitter((String)params.get(Constants.EXPECTED_MODALITY_LABEL));
+		}
+		
 		while (files.hasNext()) {
 			if (null != pm && pm.isCanceled()) {
 				return new ArrayList<>();
@@ -77,11 +89,14 @@ public final class DicomTrawler implements Trawler {
                 if (_filters != null) {
                     final String description = object.getString(Tag.SeriesDescription);
                     logger.debug("Found series import filters, testing series for inclusion/exclusion and suggested modality: {}", description);
-                    if (_filters.shouldIncludeDicomObject(object)) {
+                if (_filters.shouldIncludeDicomObject(object) && (manualSplitter==null || manualSplitter.shouldIncludeDicomObject(object))) {
                         logger.info("DICOM object {} allowed in by import filters, including in session", description);
+                    String modality = null;
+                    if( _filters != null){
+                    	modality=_filters.findModality(object);
+                    }
                         final Study study;
-                        if (_filters.shouldSeparatePetMr()) {
-                            final String modality = _filters.findModality(object);
+                    if (_filters.shouldSeparatePetMr() || (manualSplitter!=null && manualSplitter.shouldIncludeDicomObject(object))) {
                             study = StringUtils.isBlank(modality) ? studies.get(new Study(object)) : studies.get(new Study(object, modality));
                         } else {
                             study = studies.get(new Study(object));
@@ -90,15 +105,40 @@ public final class DicomTrawler implements Trawler {
                     } else {
                         logger.info("Series description {} was excluded by series import filter restrictions, excluding from session", description);
                     }
-                } else {
-                    logger.info("Series import filters not found, including series in session");
-                    final Study study = studies.get(new Study(object));
-                    study.getSeries(object, f);
-                }
             }
 		}
 		
+		logger.debug("DicomTrawler complete with {} sessions", studies.size());
+		
 		return new ArrayList<Session>(studies.getAll());
+	}
+	
+	public static class PETMRSplitter{
+		private final String expectedModality;
+		public PETMRSplitter(String object) {
+			this.expectedModality=object;
+		}
+
+		public boolean shouldIncludeDicomObject(DicomObject object) {
+			if(StringUtils.equals(expectedModality, "PET") || StringUtils.equals(expectedModality, "PT")){
+				String modality=object.getString(Tag.Modality);
+				if (modality!=null && (modality.equals("MR"))){
+					return false;
+				}else{
+					return true;
+				}
+			}else if(StringUtils.equals(expectedModality, "MR")){
+				String modality=object.getString(Tag.Modality);
+				if (modality!=null && (modality.equals("PET") || modality.equals("PT"))){
+					return false;
+                } else {
+					return true;
+                }
+			}else{
+				return true;
+            }
+		}
+		
 	}
 
     public void setSeriesImportFilters(final SeriesImportFilterApplicatorRetriever filters) {
