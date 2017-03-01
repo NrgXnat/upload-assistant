@@ -43,8 +43,8 @@ public class MasterTrawler implements Callable<List<Session>> {
         this.filters = filters;
         this.params=params;
         trawlers = new Trawler[]{
-                new org.nrg.io.dcm.DicomTrawler(params),
-                new org.nrg.io.ecat.EcatTrawler(),
+                new DicomTrawler(params),
+                new EcatTrawler(),
         };
     }
 

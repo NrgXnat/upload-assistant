@@ -6,21 +6,21 @@
  *
  * Released under the Simplified BSD.
  */
-package org.nrg.upload.ui;
+package org.nrg.xnat.upload.ui;
 
 import com.toedter.calendar.JDateChooser;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONException;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
 import org.nrg.framework.ui.TraceableGridBagPanel;
-import org.nrg.net.RestServer;
-import org.nrg.upload.data.Project;
-import org.nrg.upload.data.Subject;
-import org.nrg.util.Utils;
-import org.nrg.util.VisitModalityI;
-import org.nrg.util.VisitOccurenceI;
+import org.nrg.xnat.upload.data.Project;
+import org.nrg.xnat.upload.data.Subject;
+import org.nrg.xnat.upload.net.RestServer;
+import org.nrg.xnat.upload.util.Utils;
+import org.nrg.xnat.upload.util.VisitModalityI;
+import org.nrg.xnat.upload.util.VisitOccurenceI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -109,14 +109,10 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 	    visitList.setSelectionModel(new DefaultListSelectionModel() {
 			@Override
 			public boolean isSelectedIndex(int selectedIndex) {
-				if(selectedIndex>-1 && selectedIndex<listVisitModel.getSize()){
-					VisitOccurenceI selectedVisit= listVisitModel.get(selectedIndex);
-					
-					if(StringUtils.equals(selectedVisit.getStatus(),"Complete")){
-						return false;
-					}else{
-						return super.isSelectedIndex(selectedIndex);
-					}
+				if(selectedIndex>-1 && selectedIndex<listVisitModel.getSize()) {
+					VisitOccurenceI selectedVisit = listVisitModel.get(selectedIndex);
+
+					return !StringUtils.equals(selectedVisit.getStatus(), "Complete") && super.isSelectedIndex(selectedIndex);
 				}
 				return super.isSelectedIndex(selectedIndex);
 			}
@@ -155,14 +151,10 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 	    modalityList.setSelectionModel(new DefaultListSelectionModel() {
 			@Override
 			public boolean isSelectedIndex(int selectedIndex) {
-				if(selectedIndex>-1 && selectedIndex<listModalityModel.getSize()){
-					VisitModalityI selectedVisit= listModalityModel.get(selectedIndex);
-					
-					if(!selectedVisit.isEnabled()){
-						return false;
-					}else{
-						return super.isSelectedIndex(selectedIndex);
-					}
+				if(selectedIndex>-1 && selectedIndex<listModalityModel.getSize()) {
+					VisitModalityI selectedVisit = listModalityModel.get(selectedIndex);
+
+					return selectedVisit.isEnabled() && super.isSelectedIndex(selectedIndex);
 				}
 				return super.isSelectedIndex(selectedIndex);
 			}
@@ -190,13 +182,11 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 			        return WizardPanelNavResult.REMAIN_ON_PAGE;
 			    }
 			}
-		} catch (InterruptedException e) {
-			logger.error("",e);
-		} catch (ExecutionException e) {
+		} catch (InterruptedException | ExecutionException e) {
 			logger.error("",e);
 		}
-    	
-    	if(_noDate.isSelected()){
+
+		if(_noDate.isSelected()){
     		return WizardPanelNavResult.PROCEED;
     	}
         Date date = _dateChooser.getDate();
@@ -275,7 +265,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
     
     private void setDate(){
     	if((_dateChooser.getDate()!=null)){
-	    	Date d=Utils.trimDate(_dateChooser.getDate());
+	    	Date d= Utils.trimDate(_dateChooser.getDate());
 	    	if(spinner!=null){
 	    		Date time=(Date)spinner.getValue();
 	    		d.setHours(time.getHours());

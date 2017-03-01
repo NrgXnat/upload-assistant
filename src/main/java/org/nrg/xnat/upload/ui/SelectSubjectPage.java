@@ -6,7 +6,7 @@
  *
  * Released under the Simplified BSD.
  */
-package org.nrg.upload.ui;
+package org.nrg.xnat.upload.ui;
 
 import java.awt.Component;
 import java.awt.Cursor;
@@ -29,9 +29,9 @@ import javax.swing.SwingUtilities;
 
 import org.json.JSONException;
 import org.netbeans.spi.wizard.WizardPage;
-import org.nrg.net.RestServer;
-import org.nrg.upload.data.Project;
-import org.nrg.upload.data.Subject;
+import org.nrg.xnat.upload.data.Project;
+import org.nrg.xnat.upload.data.Subject;
+import org.nrg.xnat.upload.net.RestServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,7 +46,7 @@ public class SelectSubjectPage extends WizardPage {
     private final Logger logger = LoggerFactory.getLogger(SelectSubjectPage.class);
     private final JList<Subject> list;
     private final DefaultListModel<Subject> listModel = new DefaultListModel<>();
-    private final Dimension dimension;
+    private final Dimension  dimension;
     private final RestServer xnat;
 
     public static String getDescription() {

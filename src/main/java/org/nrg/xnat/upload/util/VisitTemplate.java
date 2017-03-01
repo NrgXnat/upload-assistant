@@ -1,15 +1,15 @@
-package org.nrg.util;
+package org.nrg.xnat.upload.util;
 
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.nrg.net.xnat.ProjectSessionLister.ProjectSession;
-import org.nrg.upload.data.Project;
-import org.nrg.upload.data.Subject;
+import org.nrg.xnat.upload.data.Project;
+import org.nrg.xnat.upload.data.Subject;
+import org.nrg.xnat.upload.net.xnat.ProjectSession;
 import org.slf4j.LoggerFactory;
 
 import com.google.common.base.Objects;
@@ -66,8 +66,8 @@ public class VisitTemplate implements VisitTemplateI {
 		private final String key;
 		private final String name;
 		private final String code;
-		private List<VisitModalityI> modalities=Lists.newArrayList();
-		private Subject subject=null;
+		private List<VisitModalityI> modalities =Lists.newArrayList();
+		private Subject              subject    =null;
 		
 		public VisitOccurence(String key, String name, String code){
 			this.name=name;

@@ -15,10 +15,12 @@ import com.google.common.collect.Sets;
 import org.nrg.xnat.upload.dcm.IndexedSessionLabelFunction;
 import org.nrg.dcm.edit.ScriptFunction;
 import org.nrg.xnat.upload.net.RestServer;
+import org.nrg.xnat.upload.ui.LoggingThreadPoolExecutor;
 import org.nrg.xnat.upload.ui.SelectSessionPage;
 import org.nrg.xnat.upload.net.xnat.*;
 import org.nrg.xnat.upload.util.PrearchiveCode;
 import org.nrg.xnat.upload.ecat.FormatSessionDateFunction;
+import org.nrg.xnat.upload.util.VisitTemplateI;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -35,15 +37,15 @@ public class Project {
 	private final RestServer xnat;
 	private final Future<Map<String,String>> subjects;
 	private final Set<Subject> newSubjects = Sets.newLinkedHashSet();	// locally added subjects
-	private final Future<ProjectSessionCollection> sessions;
+	private final Future<ProjectSessionCollection>                    sessions;
 	private final Future<Iterable<org.nrg.dcm.edit.ScriptApplicator>> dicomScriptApplicator;
-	private final Future<org.nrg.ecat.edit.ScriptApplicator> ecatScriptApplicator;
-    private final Future<Set<String>> petTracers;
-    private final Future<Boolean> requireDate;
-    private final Future<PrearchiveCode> prearchiveCode;
-    private final Future<VisitTemplateI> visitTemplate;
-    private final Future<String> namingConvention;
-    private final Future<Boolean> allowCreateSubject;
+	private final Future<org.nrg.ecat.edit.ScriptApplicator>          ecatScriptApplicator;
+    private final Future<Set<String>>                                 petTracers;
+    private final Future<Boolean>                                     requireDate;
+    private final Future<PrearchiveCode>                              prearchiveCode;
+    private final Future<VisitTemplateI>                              visitTemplate;
+    private final Future<String>                                      namingConvention;
+    private final Future<Boolean>                                     allowCreateSubject;
 
 	public Project(final String name, final RestServer xnat, final Map<?,?> wizardParams) {
 		this.name = name;

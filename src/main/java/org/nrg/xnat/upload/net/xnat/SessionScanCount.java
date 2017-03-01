@@ -1,16 +1,13 @@
-package org.nrg.net.xnat;
+package org.nrg.xnat.upload.net.xnat;
 
 import java.util.Map;
 import java.util.concurrent.Callable;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.nrg.net.RestServer;
-import org.nrg.net.RestServer.JSONDecoder;
-import org.nrg.net.StringResponseProcessor;
-import org.nrg.net.xnat.ProjectSessionLister.ProjectSession;
-import org.nrg.net.xnat.ProjectSessionLister.ProjectSessionCollection;
+import org.nrg.xnat.upload.net.JSONDecoder;
+import org.nrg.xnat.upload.net.RestServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,8 +15,8 @@ import com.google.common.collect.Maps;
 
 public final class SessionScanCount implements Callable<Integer> {
     private final RestServer xnat;
-    private final String project;
-    private final String label;
+    private final String     project;
+    private final String     label;
 
     public SessionScanCount(final RestServer xnat, String project, String label) {
         this.xnat = xnat;

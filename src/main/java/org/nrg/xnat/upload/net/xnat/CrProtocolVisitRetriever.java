@@ -1,24 +1,24 @@
-package org.nrg.net.xnat;
+package org.nrg.xnat.upload.net.xnat;
 
 import java.util.concurrent.Callable;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.nrg.net.HttpException;
-import org.nrg.net.RestServer;
-import org.nrg.net.StringResponseProcessor;
-import org.nrg.upload.data.Project;
-import org.nrg.util.VisitTemplate;
-import org.nrg.util.VisitTemplateI;
+import org.nrg.xnat.upload.data.Project;
+import org.nrg.xnat.upload.net.HttpException;
+import org.nrg.xnat.upload.net.RestServer;
+import org.nrg.xnat.upload.net.StringResponseProcessor;
+import org.nrg.xnat.upload.util.VisitTemplate;
+import org.nrg.xnat.upload.util.VisitTemplateI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class CrProtocolVisitRetriever implements Callable<VisitTemplateI> {
     private final Logger logger = LoggerFactory.getLogger(CrProtocolVisitRetriever.class);
     private final RestServer xnat;
-    private final String projectPath;
+    private final String     projectPath;
     private final String sitePath = "/REST/config/cr_protocol/default?contents=true";
     private final Project project;
 
@@ -34,7 +34,7 @@ public class CrProtocolVisitRetriever implements Callable<VisitTemplateI> {
         		return null;
         	}
         	StringResponseProcessor processor = new StringResponseProcessor();
-        	VisitTemplate defaultVisit=null;
+        	VisitTemplate defaultVisit;
             // check to see if we got back a status page instead of the setting
             // if so, there's no project specific list, so just get the site wide setting
             try {
@@ -57,15 +57,13 @@ public class CrProtocolVisitRetriever implements Callable<VisitTemplateI> {
                 JSONObject json=new JSONObject(processor.toString());
                 defaultVisit=new VisitTemplate(json,project);
             }
-            
-            if(defaultVisit!=null){
-            	processor = new StringResponseProcessor();
-            	xnat.doGet(String.format("/data/config/cr_protocol/templates/%s?contents=true", defaultVisit.getKey()), processor);
-            	JSONArray visits = new JSONArray (processor.toString());
-            	defaultVisit.setVisits(visits);
-            	logger.debug("project specific visit template downloaded with " + defaultVisit.getVisits().size() + " visits");
-            }
-            
+
+            processor = new StringResponseProcessor();
+            xnat.doGet(String.format("/data/config/cr_protocol/templates/%s?contents=true", defaultVisit.getKey()), processor);
+            JSONArray visits = new JSONArray (processor.toString());
+            defaultVisit.setVisits(visits);
+            logger.debug("project specific visit template downloaded with " + defaultVisit.getVisits().size() + " visits");
+
             return defaultVisit;
         } catch (JSONException t) {
             logger.error("", t);

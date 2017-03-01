@@ -1,9 +1,9 @@
-package org.nrg.net.xnat;
+package org.nrg.xnat.upload.net.xnat;
+
+import org.nrg.xnat.upload.net.RestServer;
+import org.nrg.xnat.upload.net.StringResponseProcessor;
 
 import java.util.concurrent.Callable;
-
-import org.nrg.net.RestServer;
-import org.nrg.net.StringResponseProcessor;
 
 public final class SessionMergingSetting implements Callable<String> {
     private final RestServer xnat;

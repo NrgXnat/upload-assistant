@@ -18,6 +18,7 @@ import org.nrg.xnat.upload.dcm.Study;
 import org.nrg.xnat.upload.io.Trawler;
 import org.nrg.xnat.upload.net.xnat.SeriesImportFilterApplicatorRetriever;
 import org.nrg.xnat.upload.data.Session;
+import org.nrg.xnat.upload.ui.Constants;
 import org.nrg.xnat.upload.ui.SessionReviewPanel;
 import org.nrg.util.EditProgressMonitor;
 import org.nrg.xnat.upload.util.MapRegistry;
@@ -27,10 +28,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Iterator;
+import java.util.*;
 
 public final class DicomTrawler implements Trawler {
 
@@ -61,13 +59,13 @@ public final class DicomTrawler implements Trawler {
 	 */
 	public Collection<Session> trawl(final Iterator<File> files, final Collection<File> remaining, EditProgressMonitor pm) {
 		final Registry<Study> studies = new MapRegistry<>();
-		
+
 		PETMRSplitter manualSplitter=null;
-		if(params.get(Constants.EXPECTED_MODALITY_LABEL)!=null)
+		if(params.get(Constants.EXPECTED_MODALITY_LABEL) != null)
 		{
 			manualSplitter= new PETMRSplitter((String)params.get(Constants.EXPECTED_MODALITY_LABEL));
 		}
-		
+
 		while (files.hasNext()) {
 			if (null != pm && pm.isCanceled()) {
 				return new ArrayList<>();
@@ -105,14 +103,15 @@ public final class DicomTrawler implements Trawler {
                     } else {
                         logger.info("Series description {} was excluded by series import filter restrictions, excluding from session", description);
                     }
+                }
             }
 		}
-		
+
 		logger.debug("DicomTrawler complete with {} sessions", studies.size());
-		
+
 		return new ArrayList<Session>(studies.getAll());
 	}
-	
+
 	public static class PETMRSplitter{
 		private final String expectedModality;
 		public PETMRSplitter(String object) {
@@ -122,23 +121,14 @@ public final class DicomTrawler implements Trawler {
 		public boolean shouldIncludeDicomObject(DicomObject object) {
 			if(StringUtils.equals(expectedModality, "PET") || StringUtils.equals(expectedModality, "PT")){
 				String modality=object.getString(Tag.Modality);
-				if (modality!=null && (modality.equals("MR"))){
-					return false;
-				}else{
-					return true;
-				}
+                return !(modality != null && (modality.equals("MR")));
 			}else if(StringUtils.equals(expectedModality, "MR")){
 				String modality=object.getString(Tag.Modality);
-				if (modality!=null && (modality.equals("PET") || modality.equals("PT"))){
-					return false;
-                } else {
-					return true;
-                }
+                return !(modality != null && (modality.equals("PET") || modality.equals("PT")));
 			}else{
 				return true;
             }
 		}
-		
 	}
 
     public void setSeriesImportFilters(final SeriesImportFilterApplicatorRetriever filters) {

@@ -1,20 +1,20 @@
-package org.nrg.net.xnat;
+package org.nrg.xnat.upload.net.xnat;
 
 import java.util.concurrent.Callable;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.nrg.net.HttpException;
-import org.nrg.net.RestServer;
-import org.nrg.net.StringResponseProcessor;
+import org.nrg.xnat.upload.net.HttpException;
+import org.nrg.xnat.upload.net.RestServer;
+import org.nrg.xnat.upload.net.StringResponseProcessor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class NamingConventionRetriever implements Callable<String> {
     private final Logger logger = LoggerFactory.getLogger(NamingConventionRetriever.class);
     private final RestServer xnat;
-    private final String projectPath;
+    private final String     projectPath;
     private final String sitePath = "/REST/config/cr_naming/template?contents=true";
 
     public NamingConventionRetriever(final RestServer xnat, final String project) {

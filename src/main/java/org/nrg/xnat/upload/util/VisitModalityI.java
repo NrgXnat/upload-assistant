@@ -1,23 +1,23 @@
-package org.nrg.util;
+package org.nrg.xnat.upload.util;
 
-import org.nrg.upload.data.Subject;
+import org.nrg.xnat.upload.data.Subject;
 
 public interface VisitModalityI {
 
-	public abstract String getKey();
+	String getKey();
 
-	public abstract String getLabel();
+	String getLabel();
 
-	public abstract String getModality();
+	String getModality();
 		
-	public abstract void setSubject(Subject subject);
+	void setSubject(Subject subject);
 	
-	public abstract Subject getSubject();
+	Subject getSubject();
 	
-	public abstract boolean isEnabled();
+	boolean isEnabled();
 	
-	public abstract String getStatus();
+	String getStatus();
 
-	public abstract String getDisplay();
+	String getDisplay();
 
 }

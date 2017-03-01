@@ -1,14 +1,14 @@
-package org.nrg.net.xnat;
+package org.nrg.xnat.upload.net.xnat;
 
 import java.util.concurrent.Callable;
 
-import org.apache.commons.lang.StringUtils;
-import org.nrg.net.RestServer;
-import org.nrg.net.StringResponseProcessor;
+import org.apache.commons.lang3.StringUtils;
+import org.nrg.xnat.upload.net.RestServer;
+import org.nrg.xnat.upload.net.StringResponseProcessor;
 
 public final class RequireDateSettingRetriever implements Callable<Boolean> {
     private final RestServer xnat;
-    private final String projectPath;
+    private final String     projectPath;
     private final String sitePath = "/REST/config/applet/require-date?contents=true";
 
     public RequireDateSettingRetriever(final RestServer xnat, final String project) {

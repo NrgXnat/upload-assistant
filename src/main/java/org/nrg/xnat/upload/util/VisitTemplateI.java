@@ -1,11 +1,8 @@
-package org.nrg.util;
+package org.nrg.xnat.upload.util;
 
 import java.util.List;
 
 public interface VisitTemplateI {
-
-	public abstract List<VisitOccurenceI> getVisits();
-
-	public abstract String getKey();
-
+	List<VisitOccurenceI> getVisits();
+	String getKey();
 }

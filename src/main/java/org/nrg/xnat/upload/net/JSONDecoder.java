@@ -6,7 +6,7 @@ import org.json.JSONObject;
 /**
  * Provides an abstract interface for providing JSON deserialization.
  */
-interface JSONDecoder {
+public interface JSONDecoder {
     /**
      * Decode the indicated object. The meaning of "decode" depends on the implementation.
      *

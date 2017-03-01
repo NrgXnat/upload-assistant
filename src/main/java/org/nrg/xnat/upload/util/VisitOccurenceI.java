@@ -1,27 +1,27 @@
-package org.nrg.util;
+package org.nrg.xnat.upload.util;
 
 import java.util.Comparator;
 import java.util.List;
 
-import org.apache.commons.lang.StringUtils;
-import org.nrg.upload.data.Subject;
+import org.apache.commons.lang3.StringUtils;
+import org.nrg.xnat.upload.data.Subject;
 
 public interface VisitOccurenceI {
 
-	public abstract List<VisitModalityI> getModalities();
+	List<VisitModalityI> getModalities();
 
-	public abstract String getKey();
+	String getKey();
 
-	public abstract String getName();
+	String getName();
 
-	public abstract String getCode();
+	String getCode();
 	
-	public abstract void setSubject(Subject subject);
-	
-	public abstract Subject getSubject();
+	void setSubject(Subject subject);
+
+	Subject getSubject();
 	
 
-	public class VisitComparator  implements Comparator<VisitOccurenceI> {
+	class VisitComparator implements Comparator<VisitOccurenceI> {
         @Override
         public int compare(final VisitOccurenceI visit1, final VisitOccurenceI visit2) {
             if (visit1.equals(visit2)) {

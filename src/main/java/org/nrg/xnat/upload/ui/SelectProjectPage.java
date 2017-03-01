@@ -6,12 +6,12 @@
  *
  * Released under the Simplified BSD.
  */
-package org.nrg.upload.ui;
+package org.nrg.xnat.upload.ui;
 
 import org.json.JSONException;
 import org.netbeans.spi.wizard.WizardPage;
-import org.nrg.net.RestServer;
-import org.nrg.upload.data.Project;
+import org.nrg.xnat.upload.data.Project;
+import org.nrg.xnat.upload.net.RestServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,8 +33,8 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
 	private final Logger logger = LoggerFactory.getLogger(SelectProjectPage.class);
 
 	private transient final RestServer xnat;
-	private final JList list;
-	private final Dimension dimension;
+	private final           JList      list;
+	private final           Dimension  dimension;
 
 	public static String getDescription() {
 		return STEP_DESCRIPTION;

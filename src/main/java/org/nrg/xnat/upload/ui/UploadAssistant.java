@@ -254,7 +254,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                 } else {
                     Date date = UIUtils.parseDate(scanDate);
                     if (date == null) {
-                        pages.add(new ConfirmSessionDatePage());
+                        pages.add(new ConfirmSessionDatePage(_xnat));
                         _log.trace("confirm date");
                     } else {
                         params.put(ConfirmSessionDatePage.PRODUCT_NAME, date);
@@ -264,12 +264,12 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             pages.add(new SelectFilesPage());
             _log.trace("files");
             if (StringUtils.isBlank(projectName)) {
-                pages.add(new SelectSessionPage(_xnat));
+                pages.add(new SelectSessionPage(_xnat, params));
             } else {
-                pages.add(new SelectSessionPage(_xnat, projectName));
+                pages.add(new SelectSessionPage(_xnat, projectName, params));
             }
             _log.trace("session");
-            pages.add(new AssignSessionVariablesPage());
+            pages.add(new AssignSessionVariablesPage(_xnat));
             _log.trace("session variables");
             _log.trace("{} creating wizard", this);
             final Wizard wizard = WizardPage.createWizard(pages.toArray(new WizardPage[pages.size()]), new UploadWizardResultProducer(Executors.newCachedThreadPool()));
@@ -319,13 +319,13 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                 xnatUrl = _authenticator.getUrl();
             }
 
+            // TODO: I don't like this, it needs to be fixed. It's asking for trouble with timeouts and screw-ups with the JSESSIONID.
             _log.info("Starting with REST services at: " + xnatUrl);
-            String           jsessionid      = getParameter(JSESSIONID);
-            final RestServer xnat            = StringUtils.isBlank(jsessionid) ? new RestServer(xnatUrl, _authenticator) : new RestServer(xnatUrl, new JSESSIONIDCookie(jsessionid));
-            String           userAuthMessage = xnat.getUserAuthMessage();    // hit the server with a non-public REST call to sort out authentication
+            String jsessionid = getParameter(JSESSIONID);
+            RestServer xnat = StringUtils.isBlank(jsessionid) ? new RestServer(xnatUrl, _authenticator) : new RestServer(xnatUrl, new JSESSIONIDCookie(jsessionid));
+            String userAuthMessage = xnat.getUserAuthMessage();    // hit the server with a non-public REST call to sort out authentication
             
             if(StringUtils.isEmpty(jsessionid)){
-            	setParameter(JSESSIONID, userAuthMessage);
             	xnat=new RestServer(xnatUrl, new JSESSIONIDCookie(userAuthMessage));
             }
             

@@ -6,16 +6,15 @@
  *
  * Released under the Simplified BSD.
  */
-package org.nrg.upload.ui;
+package org.nrg.xnat.upload.ui;
 
 import com.google.common.base.Strings;
 import org.nrg.framework.ui.TraceableGridBagPanel;
-import org.nrg.net.RestServer;
-import org.nrg.upload.data.Project;
-import org.nrg.upload.data.Subject;
-import org.nrg.upload.data.SubjectInformation;
-import org.nrg.upload.data.SubjectInformation.UploadSubjectException;
 import org.nrg.xnat.Labels;
+import org.nrg.xnat.upload.data.Project;
+import org.nrg.xnat.upload.data.Subject;
+import org.nrg.xnat.upload.data.SubjectInformation;
+import org.nrg.xnat.upload.net.RestServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,8 +39,8 @@ public class NewSubjectDialog extends AssistantDialog {
 
     private final Logger _log = LoggerFactory.getLogger(NewSubjectDialog.class);
     private final SelectSubjectPage page;
-    private final RestServer xnat;
-    private final Project project;
+    private final RestServer        xnat;
+    private final Project           project;
     private JPanel contents = null;
 
 
@@ -57,7 +56,7 @@ public class NewSubjectDialog extends AssistantDialog {
 
     private void doCreateSubject(final String label) {
         final Callable<Subject> doCreate = new Callable<Subject>() {
-            public Subject call() throws UploadSubjectException {
+            public Subject call() throws SubjectInformation.UploadSubjectException {
                 final SubjectInformation subjectInfo = new SubjectInformation(xnat, project);
                 subjectInfo.setLabel(label);
                 try {
@@ -70,7 +69,7 @@ public class NewSubjectDialog extends AssistantDialog {
                         }
                     });
                     return subject;
-                } catch (UploadSubjectException e) {
+                } catch (SubjectInformation.UploadSubjectException e) {
                     _log.error("Unable to create subject " + label, e);
                     JOptionPane.showMessageDialog(NewSubjectDialog.this,
                             "There was a problem uploading the new subject " + label
