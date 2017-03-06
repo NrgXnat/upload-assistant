@@ -1,0 +1,578 @@
+package org.nrg.xnat.upload.ui;
+
+import com.google.common.base.Function;
+import com.google.common.base.Joiner;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+import org.apache.commons.lang3.StringUtils;
+import org.nrg.framework.pinto.*;
+import org.nrg.xnat.upload.net.XnatServer;
+import org.nrg.xnat.upload.net.XnatServerSaveInfo;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.*;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.nio.file.Paths;
+import java.util.*;
+import java.util.prefs.BackingStoreException;
+import java.util.prefs.Preferences;
+
+/**
+ * Contains command-line parameters and values.
+ */
+public class UploadAssistantSettings extends AbstractPintoBean {
+    public UploadAssistantSettings(final Object parent, String[] arguments) throws PintoException {
+        super(parent, arguments);
+
+        _preferences = Preferences.userNodeForPackage(UploadAssistant.class);
+
+        _properties.putAll(loadApplicationProperties());
+        _properties.putAll(loadPreferenceProperties());
+        _properties.putAll(getPropertiesFromFiles());
+
+        try {
+            _servers.putAll(getServers());
+        } catch (BackingStoreException e) {
+            _log.error("An error occurred trying to access the Java Preferences backing store", e);
+        }
+
+        _current = _preferences.get("current", null);
+    }
+
+    @Override
+    public void validate() throws PintoException {
+        if (StringUtils.isBlank(_project) && StringUtils.isNotBlank(_subject)) {
+            throw new PintoException(PintoExceptionType.SyntaxFormat, "You can't specify a subject without specifying a project.");
+        }
+        if (StringUtils.isNotBlank(_log4jUrl)) {
+            try {
+                new URI(_log4jUrl);
+            } catch (URISyntaxException e) {
+                throw new PintoException(PintoExceptionType.Configuration, "The specified URL for the log4j configuration is not a valid URL: " + _log4jUrl);
+            }
+        }
+    }
+
+    @Parameter(value = "j", longOption = "jsessionid", type = String.class, help = "Supplies a JSESSIONID cookie to allow the uploader to share an existing XNAT server session.")
+    public void setjSessionId(final String jSessionId) {
+        _jSessionId = jSessionId;
+    }
+
+    @Value("j")
+    public String getJSessionId() {
+        return _jSessionId;
+    }
+
+    @Parameter(value = "x", longOption = "server", type = String.class, help = "Supplies the name of an existing XNAT server definition to use as the default server.")
+    public void setServer(final String server) {
+        _server = server;
+    }
+
+    @Value("x")
+    public String getServer() {
+        return _server;
+    }
+
+    @Parameter(value = "a", longOption = "address", type = String.class, help = "Supplies the address of an existing XNAT server. If no username and password or JSESSIONID are specified, you'll need to specify these in the application.")
+    public void setAddress(final String address) {
+        _address = address;
+    }
+
+    @Value("a")
+    public String getAddress() {
+        return _address;
+    }
+
+    @Parameter(value = "u", longOption = "username", type = String.class, help = "Supplies the username for logging into an XNAT server. If no server address or password is specified, you'll need to specify these in the application.")
+    public void setUsername(final String username) {
+        _username = username;
+    }
+
+    @Value("u")
+    public String getUsername() {
+        return _username;
+    }
+
+    @Parameter(value = "pass", longOption = "password", type = String.class, help = "Supplies the password for logging into an XNAT server. If no server address or username is specified, you'll need to specify these in the application.")
+    public void setPassword(final String password) {
+        _password = password;
+    }
+
+    @Value("pass")
+    public String getPassword() {
+        return _password;
+    }
+
+    /**
+     * Indicates the project to which data should be uploaded.
+     *
+     * @param project The ID of the project to which you want to upload data.
+     */
+    @Parameter(value = "p", longOption = "project", type = String.class, help = "Indicates the project to which data should be uploaded.")
+    public void setProject(final String project) {
+        _project = project;
+    }
+
+    /**
+     * Returns the project specified for data upload.
+     *
+     * @return The project specified for data upload.
+     */
+    @Value("p")
+    public String getProject() {
+        return _project;
+    }
+
+    /**
+     * Indicates the subject to which data should be uploaded.
+     *
+     * @param subject The ID of the subject to which you want to upload data.
+     */
+    @Parameter(value = "s", longOption = "subject", type = String.class, help = "Indicates the subject to which data should be uploaded.")
+    public void setSubject(final String subject) {
+        _subject = subject;
+    }
+
+    /**
+     * Returns the subject specified for data upload.
+     *
+     * @return The subject specified for data upload.
+     */
+    @Value("s")
+    public String getSubject() {
+        return _subject;
+    }
+
+    @Parameter(value = "l", longOption = "label", type = String.class, help = "Specifies the session label to use for the uploaded session.")
+    public void setSessionLabel(final String sessionLabel) {
+        _sessionLabel = sessionLabel;
+    }
+
+    @Value("l")
+    public String getSessionLabel() {
+        return _sessionLabel;
+    }
+
+    @Parameter(value = "d", longOption = "date", type = Date.class, help = "Specifies the date to be used for the session validation.")
+    public void setScanDate(final Date scanDate) {
+        _scanDate = scanDate;
+    }
+
+    @Value("d")
+    public Date getScanDate() {
+        return _scanDate;
+    }
+
+    @Parameter(value = "vv", longOption = "visit", type = String.class, help = "Specifies the visit to use for the uploaded session.")
+    public void setVisit(final String visit) {
+        _visit = visit;
+    }
+
+    @Value("vv")
+    public String getVisit() {
+        return _visit;
+    }
+
+    @Parameter(value = "pr", longOption = "protocol", type = String.class, help = "Specifies the protocol to be validated for the uploaded session.")
+    public void setProtocol(final String protocol) {
+        _protocol = protocol;
+    }
+
+    @Value("pr")
+    public String getProtocol() {
+        return _protocol;
+    }
+
+    @Parameter(value = "m", longOption = "modality", type = String.class, help = "Specifies the modality expected for the session (note that this will restrict the sessions that you can locate and upload).")
+    public void setExpectedModality(final String expectedModality) {
+        _expectedModality = expectedModality;
+    }
+
+    @Value("m")
+    public String getExpectedModality() {
+        return _expectedModality;
+    }
+
+    @Parameter(value = "fss", longOption = "fixed-size-streaming", help = "Specifies whether fixed-size streaming should be used for upload. This is true by default.")
+    public void setUseFixedSizeStreaming(final boolean useFixedSizeStreaming) {
+        _useFixedSizeStreaming = useFixedSizeStreaming;
+    }
+
+    @Value("fss")
+    public boolean isUseFixedSizeStreaming() {
+        return _useFixedSizeStreaming;
+    }
+
+    @Parameter(value = "t", longOption = "n-upload-threads", type = Integer.class, help = "Specifies the number of upload threads to use. More threads can increase performance but also increase memory usage, which can cause the application to crash. The default value for this is 4.")
+    public void setUploadThreads(final int uploadThreads) {
+        _uploadThreads = uploadThreads;
+    }
+
+    @Value("t")
+    public int getUploadThreads() {
+        return _uploadThreads;
+    }
+
+    @Parameter(value = "lx", longOption = "use-logging-executor", argCount = ArgCount.StandAlone, help = "Specifies whether the logging executor service should be used. This is primarily for debugging and diagnostics purposes. By default, the standard non-logging executor service is used.")
+    public void setUseLoggingExecutor(final boolean useLoggingExecutor) {
+        _useLoggingExecutor = useLoggingExecutor;
+    }
+
+    @Value("lx")
+    public boolean isUseLoggingExecutor() {
+        return _useLoggingExecutor;
+    }
+
+    @Parameter(value = "l4j", longOption = "log4j-url", type = String.class, help = "Specifies a URL where the application can download an alternative version of the log4j configuration. This is primarily for debugging and diagnostics purposes. By default, the included logging configuration is used.")
+    public void setLog4jUrl(final String log4jUrl) {
+        _log4jUrl = log4jUrl;
+    }
+
+    @Value("l4j")
+    public String getLog4jUrl() {
+        return _log4jUrl;
+    }
+
+    @Parameter(value = "warn-on-dupes", longOption = "warn-on-dupe-session-labels", help = "Indicates whether the user should be warned when the specified session label already exists in the target project. This setting defaults to true.")
+    public void setWarnOnDupeSessionLabels(final boolean warnOnDupeSessionLabels) {
+        _warnOnDupeSessionLabels = warnOnDupeSessionLabels;
+    }
+
+    @Value("warn-on-dupes")
+    public boolean isWarnOnDupeSessionLabels() {
+        return _warnOnDupeSessionLabels;
+    }
+
+    @Parameter(value = "allow-dupe-overwrites", longOption = "allow-overwrite-on-dupe-session-labels", help = "Indicates whether uploads of sessions with duplicate labels should be uploaded with the overwrite flag turned on (this does not guarantee that the target XNAT server will allow the overwrite operation). This setting defaults to false.")
+    public void setAllowOverwriteOnDupeSessionLabels(final boolean allowOverwriteOnDupeSessionLabels) {
+        _allowOverwriteOnDupeSessionLabels = allowOverwriteOnDupeSessionLabels;
+    }
+
+    @Value("allow-dupe-overwrites")
+    public boolean isAllowOverwriteOnDupeSessionLabels() {
+        return _allowOverwriteOnDupeSessionLabels;
+    }
+
+    @Parameter(value = "allow-dupe-appends", longOption = "allow-append-on-dupe-session-labels", help = "Indicates whether uploads of sessions with duplicate labels should be uploaded with the append flag turned on (this does not guarantee that the target XNAT server will allow the append operation).")
+    public void setAllowAppendOnDupeSessionLabels(final boolean allowAppendOnDupeSessionLabels) {
+        _allowAppendOnDupeSessionLabels = allowAppendOnDupeSessionLabels;
+    }
+
+    @Value("allow-dupe-appends")
+    public boolean isAllowAppendOnDupeSessionLabels() {
+        return _allowAppendOnDupeSessionLabels;
+    }
+
+    /**
+     * Indicates a path to extended or override properties files.
+     *
+     * @param files Path(s) to one or more properties files.
+     */
+    @Parameter(value = "props", longOption = "properties", argCount = ArgCount.OneToN, help = "Indicates the location of one or more properties files that should be used to extend the available properties or override existing properties.")
+    public void setPropertiesFilePaths(final List<String> files) {
+        _fileSpecs.addAll(files);
+    }
+
+    /**
+     * Returns the paths specified for properties files. Call {@link #getPropertiesFiles()} to get the files referenced
+     * by these arguments or {@link #getPropertiesFromFiles()} to retrieve all of the properties from the specified
+     * files.
+     *
+     * @return The paths specified for properties files.
+     */
+    @Value("props")
+    public List<String> getPropertiesFilePaths() {
+        return _fileSpecs;
+    }
+
+    /**
+     * Gets file objects for each of the paths specified for the "-props" command-line parameter.
+     *
+     * @return A list of file objects.
+     */
+    public List<File> getPropertiesFiles() {
+        if (_fileSpecs.size() > 0 && _files.size() == 0) {
+            _files.addAll(Lists.transform(getPropertiesFilePaths(), new Function<String, File>() {
+                @Override
+                public File apply(final String path) {
+                    if (StringUtils.isBlank(path)) {
+                        return null;
+                    }
+                    return Paths.get(path).toFile();
+                }
+            }));
+        }
+        return _files;
+    }
+
+    /**
+     * Processes all of the {@link #getPropertiesFiles()} files specified for the "-props" command-line parameter} and
+     * loads them into a single properties object in the order specified. This means that properties in the the last
+     * properties file specified will override any values set for properties with the same name.
+     *
+     * @return The properties and values from any property files specified for the "-props" command-line parameter.
+     */
+    public Properties getPropertiesFromFiles() {
+        final Properties properties = new Properties();
+        for (final File file : getPropertiesFiles()) {
+            try (final FileReader reader = new FileReader(file)) {
+                properties.load(reader);
+            } catch (FileNotFoundException e) {
+                _missing.add(file.getPath());
+            } catch (IOException e) {
+                _log.warn("An error occurred trying to read the file " + file.getPath(), e);
+            }
+        }
+        return properties;
+    }
+
+    /**
+     * Returns the stored server names sorted alphabetically.
+     *
+     * @return The list of available server names.
+     */
+    public List<String> getServerNames() {
+        final List<String> serverNames = new ArrayList<>(_servers.keySet());
+        Collections.sort(serverNames);
+        return serverNames;
+    }
+
+    /**
+     * Gets the {@link XnatServer server definition} for the requested name.
+     *
+     * @param serverName The name of the server to be retrieved.
+     *
+     * @return The requested server definition if found, null otherwise.
+     */
+    public XnatServer getServer(final String serverName) {
+        if (StringUtils.isNotBlank(serverName) && _servers.containsKey(serverName)) {
+            updateCurrentServer(serverName);
+            return _servers.get(serverName);
+        }
+        return null;
+    }
+
+    /**
+     * Gets the {@link XnatServer server definition} with the specified URL if it exists in the stored definitions.
+     *
+     * @param url The URL of the server to be retrieved.
+     *
+     * @return The requested server definition if found, null otherwise.
+     */
+    public XnatServer getServerByUrl(final String url) {
+        if (StringUtils.isNotBlank(url)) {
+            for (final XnatServer server : _servers.values()) {
+                if (StringUtils.equals(url, server.getUrl())) {
+                    return server;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Gets the currently selected server definition.
+     *
+     * @return The currently selected server definition.
+     */
+    public XnatServer getCurrentServer() {
+        return getServer(getCurrentServerName());
+    }
+
+    /**
+     * Gets the name of the currently selected server. This is always the last server used. If no server is configured
+     * as the current server, the name of the first server in alphabetical order is returned by default.
+     *
+     * @return The name of the currently selected server or the first server in alphabetical order if none are selected.
+     */
+    public String getCurrentServerName() {
+        return StringUtils.defaultIfBlank(_current, getServerNames().isEmpty() ? "" : getServerNames().get(0));
+    }
+
+    /**
+     * Saves the submitted server in the Java Preferences store. If the server already exists, the existing definition
+     * is overwritten. If it doesn't exist, a new definition will be written out. The newly saved server is set as the
+     * {@link #getCurrentServer() currently selected server}.
+     *
+     * @param server The server definition to be saved.
+     */
+    public void saveServer(final XnatServer server) {
+        final String name = server.getName();
+        _servers.put(name, server);
+        if (server.getSaveInfo() != XnatServerSaveInfo.Nothing) {
+            final Preferences node = _preferences.node(name);
+            node.put("url", server.getUrl());
+            if (server.getSaveInfo() == XnatServerSaveInfo.UrlAndUsername) {
+                node.put("username", server.getUsername());
+            }
+        }
+        updateCurrentServer(name);
+    }
+
+    /**
+     * Deletes the server definition with the specified name.
+     *
+     * @param name The name of the server definition to delete.
+     *
+     * @throws BackingStoreException When a problem occurs accessing the Java Preferences service.
+     */
+    public void deleteServer(final String name) throws BackingStoreException {
+        if (_servers.containsKey(name)) {
+            _servers.remove(name);
+            if (_preferences.nodeExists(name)) {
+                _preferences.remove(name);
+            }
+            if (StringUtils.equals(_current, name)) {
+                updateCurrentServer(getCurrentServerName());
+            }
+        }
+    }
+
+    /**
+     * Returns the setting for the specified property. If there is no setting for the specific property, this method
+     * returns null.
+     *
+     * @param property The name of the property to get.
+     *
+     * @return The value set for the property, null if not found.
+     */
+    public String getProperty(final String property) {
+        return _properties.getProperty(property, null);
+    }
+
+    /**
+     * Returns the setting for the specified property. If there is no setting for the specific property, the value for
+     * the second parameter is returned instead.
+     *
+     * @param property     The name of the property to get.
+     * @param defaultValue The value to return if the property isn't found or is null.
+     *
+     * @return The value set for the property or the specified default value if not found.
+     */
+    public String getProperty(final String property, final String defaultValue) {
+        return _properties.getProperty(property, defaultValue);
+    }
+
+    /**
+     * Loads properties from the default <b>META-INF/application.properties</b> configuration and any overrides
+     * specified on the command line with the "-props" parameter.
+     *
+     * @return Returns the application properties.
+     */
+    private Properties loadApplicationProperties() {
+        final Properties properties = new Properties();
+        try (final InputStream input = getClass().getResourceAsStream("META-INF/application.properties")) {
+            if (input != null) {
+                properties.load(input);
+                _log.debug("Loaded {} properties from META-INF/application.properties");
+            } else {
+                _log.info("No resources found for META-INF/application.properties");
+            }
+        } catch (IOException exception) {
+            _log.warn("Unable to access META-INF/application.properties resource for initialization", exception);
+        }
+        return properties;
+    }
+
+    /**
+     * Loads properties from any stored Java preference settings. Note that this only looks at the top level of the
+     * preferences store for this application.
+     *
+     * @return Properties loaded from the Java preference store.
+     */
+    private Properties loadPreferenceProperties() {
+        final Properties properties = new Properties();
+        try {
+            if (_preferences.keys().length == 0) {
+                _log.debug("Zero-length preferences store found, initializing.");
+            } else {
+                for (final String key : _preferences.keys()) {
+                    final String value = _preferences.get(key, "");
+                    properties.setProperty(key, value);
+                }
+            }
+        } catch (BackingStoreException e) {
+            _log.error("Unable to access the user preference settings", e);
+        }
+        return properties;
+    }
+
+    /**
+     * Loads properties from override properties specified on the command line with the "-props" parameter. If no value
+     * was specified for this parameter, no properties are loaded.
+     *
+     * @param bean The application pinto bean from start-up.
+     *
+     * @return Properties loaded from the override properties specified on the command line.
+     */
+    private Properties loadOverrideProperties(final UploadAssistantSettings bean) {
+        return bean.getPropertiesFromFiles();
+    }
+
+    /**
+     * Converts stored server URLs and usernames to a map of server information stored by server name.
+     *
+     * @return The map of stored XNAT server addresses.
+     *
+     * @throws BackingStoreException When an error occurs accessing the Java Preferences store.
+     */
+    private Map<String, XnatServer> getServers() throws BackingStoreException {
+        final Map<String, XnatServer> servers = Maps.newHashMap();
+        for (final String name : _preferences.childrenNames()) {
+            final Preferences node   = _preferences.node(name);
+            final XnatServer  server = new XnatServer(name, node.get("url", ""), node.get("username", ""));
+            servers.put(name, server);
+        }
+        return servers;
+    }
+
+    /**
+     * Updates the current server name both in the field and in the preferences store.
+     *
+     * @param serverName The name of the server to set as current.
+     */
+    private void updateCurrentServer(final String serverName) {
+        if (!StringUtils.equals(_current, serverName)) {
+            _current = serverName;
+            if (getCurrentServer().getSaveInfo() != XnatServerSaveInfo.Nothing) {
+                _preferences.put("current", serverName);
+            }
+        }
+    }
+
+    private static final Logger _log = LoggerFactory.getLogger(UploadAssistantSettings.class);
+
+    private final Preferences _preferences;
+
+    private final Properties              _properties = new Properties();
+    private       Map<String, XnatServer> _servers    = Maps.newHashMap();
+
+    private final List<String> _fileSpecs = Lists.newArrayList();
+    private final List<File>   _files     = Lists.newArrayList();
+    private final Set<String>  _missing   = Sets.newHashSet();
+
+    private String _current;
+    private String _jSessionId;
+    private String _server;
+    private String _address;
+    private String _username;
+    private String _password;
+    private String _project;
+    private String _subject;
+    private String _sessionLabel;
+    private Date   _scanDate;
+    private String _visit;
+    private String _protocol;
+    private String _expectedModality;
+    private String _log4jUrl;
+
+    private boolean _warnOnDupeSessionLabels           = true;
+    private boolean _allowOverwriteOnDupeSessionLabels = false;
+    private boolean _allowAppendOnDupeSessionLabels    = true;
+    private boolean _useFixedSizeStreaming = true;
+    private int     _uploadThreads         = 4;
+    private boolean _useLoggingExecutor    = false;
+}

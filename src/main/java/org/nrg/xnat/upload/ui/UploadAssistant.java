@@ -1,5 +1,5 @@
 /*
- * upload-assistant: org.nrg.xnat.upload.ui.UploadAssistantApplication
+ * upload-assistant: org.nrg.xnat.upload.ui.UploadAssistant
  * XNAT http://www.xnat.org
  * Copyright (c) 2017, Washington University School of Medicine
  * All Rights Reserved
@@ -55,7 +55,7 @@ import static org.nrg.xnat.upload.data.SessionVariableNames.PREDEF_SESSION;
 @PintoApplication(value = "XNAT Upload Assistant", version = "property:version", copyright = "Copyright (c) 2017, Washington University School of Medicine")
 public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
-    private final UploadAssistantPintoBean _bean;
+    private final UploadAssistantSettings _bean;
 
     public static void main(final String[] args) {
         if (_log.isDebugEnabled()) {
@@ -78,6 +78,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
      * @param args Command-line arguments for the application.
      *
      * @throws IOException When something goes wrong reading data.
+     * @throws PintoException When an error occurs processing command-line parameters.
      */
     public UploadAssistant(final String[] args) throws IOException, PintoException {
         // TODO: Get the resource from a properties bundle.
@@ -90,7 +91,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         _preferences = Preferences.userNodeForPackage(UploadAssistant.class);
         _authenticator = new ApplicationAuthenticator(this, _preferences);
         _closeHandler = new ExitAction(this);
-        _bean = new UploadAssistantPintoBean(this, args);
+        _bean = new UploadAssistantSettings(this, args);
         if (!_bean.getShouldContinue()) {
             _log.error("There was a start-up error related to command-line parameters or arguments: {}", _bean.getHelp());
         }
@@ -368,7 +369,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
     /**
      * Loads logging resources, including loading logging properties from custom URLs specified by the
-     * {@link #LOG4J_PROPS_URL} applet parameter.
+     * {@link #LOG4J_PROPS_URL} parameter.
      */
     private void configureLogging() {
         final String log4jProps = getParameter(LOG4J_PROPS_URL);

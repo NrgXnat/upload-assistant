@@ -132,7 +132,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     //in the hours and minutes, we return true if both dates are within
     // a 61 minute window of each other.
     private boolean isSessionDateOk(Date d1, Date session, TimeZone sessionTimeZone) {
-        // if no date was passed into the applet, confirmedDate has already been set to equal sessionDate
+        // if no date was passed into the application, confirmedDate has already been set to equal sessionDate
         if (unsetDate) {
             return true;
         } else {
@@ -170,6 +170,8 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
 
     /**
      * Default constructor.
+     *
+     * @param xnat The REST server instance.
      */
     public AssignSessionVariablesPage(RestServer xnat) {
         this.xnat = xnat;
@@ -546,7 +548,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
      *
      * @return Returns the session variable built from the visit data.
      *
-     * @throws ExecutionException When an error occurs executing code calling the XNAT server.
+     * @throws ExecutionException   When an error occurs executing code calling the XNAT server.
      * @throws InterruptedException When the call to the XNAT server is interrupted for some reason.
      */
     private SessionVariable buildSessionVariableFromVisit() throws ExecutionException, InterruptedException {
