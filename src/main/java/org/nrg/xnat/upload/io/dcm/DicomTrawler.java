@@ -21,6 +21,7 @@ import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.ui.Constants;
 import org.nrg.xnat.upload.ui.SessionReviewPanel;
 import org.nrg.util.EditProgressMonitor;
+import org.nrg.xnat.upload.ui.UploadAssistantSettings;
 import org.nrg.xnat.upload.util.MapRegistry;
 import org.nrg.xnat.upload.util.Registry;
 import org.slf4j.Logger;
@@ -46,9 +47,9 @@ public final class DicomTrawler implements Trawler {
         add(ZipSeriesUploader.MAX_TAG);
     }});
 
-    private final Map<String,Object> params;
-    public DicomTrawler(final Map<String,Object> params){
-    	this.params=params;
+    private final UploadAssistantSettings _settings;
+    public DicomTrawler(final UploadAssistantSettings settings) {
+    	_settings =settings;
     }
 
     private SeriesImportFilterApplicatorRetriever _filters;
@@ -61,9 +62,9 @@ public final class DicomTrawler implements Trawler {
 		final Registry<Study> studies = new MapRegistry<>();
 
 		PETMRSplitter manualSplitter=null;
-		if(params.get(Constants.EXPECTED_MODALITY_LABEL) != null)
+		if(_settings.get(Constants.EXPECTED_MODALITY_LABEL) != null)
 		{
-			manualSplitter= new PETMRSplitter((String)params.get(Constants.EXPECTED_MODALITY_LABEL));
+			manualSplitter= new PETMRSplitter((String) _settings.get(Constants.EXPECTED_MODALITY_LABEL));
 		}
 
 		while (files.hasNext()) {

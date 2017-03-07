@@ -41,7 +41,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
     private static final String STEP_DESCRIPTION = "Verify selected session";
     private static final String LONG_DESCRIPTION = "Review and verify selected session information";
 
-    private final Map<String,Object> params;
+    private final UploadAssistantSettings _settings;
     
     private SessionReviewPanel _current;
     private RestServer _xnat;
@@ -55,11 +55,11 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
 
     private Future<List<Session>> sessionLister = null;
 
-    public SelectSessionPage(final RestServer xnat, final Map<String,Object> params) throws Exception {
-        this(xnat, null,params);
+    public SelectSessionPage(final RestServer xnat, final UploadAssistantSettings settings) throws Exception {
+        this(xnat, null, settings);
     }
 
-    public SelectSessionPage(final RestServer xnat, final String project, final Map<String,Object> params) throws Exception {
+    public SelectSessionPage(final RestServer xnat, final String project, final UploadAssistantSettings settings) throws Exception {
 
         setLayout(new BorderLayout());
         setLongDescription(LONG_DESCRIPTION);
@@ -67,7 +67,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
         if (StringUtils.isNotBlank(project)) {
             _filter = new SeriesImportFilterApplicatorRetriever(xnat, project);
         }
-        this.params=params;
+        _settings = settings;
     }
 
     /*
@@ -142,12 +142,12 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
             }
 
             if(getWizardData(Constants.EXPECTED_MODALITY_LABEL)!=null){
-            	params.put(Constants.EXPECTED_MODALITY_LABEL, getWizardData(Constants.EXPECTED_MODALITY_LABEL));
+            	_settings.put(Constants.EXPECTED_MODALITY_LABEL, getWizardData(Constants.EXPECTED_MODALITY_LABEL));
             }
 
             setBusy(true);
             final SwingProgressMonitor progress = new SwingProgressMonitor(container, "Finding data files", "searching", 0, files.size());
-            final List<Session> sessions = new MasterTrawler(progress, files, _filter, params).call();
+            final List<Session> sessions = new MasterTrawler(progress, files, _filter, _settings).call();
             try {
                 SwingUtilities.invokeAndWait(new Runnable() {
                     @Override

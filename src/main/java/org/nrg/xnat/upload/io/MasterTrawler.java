@@ -11,12 +11,13 @@ package org.nrg.xnat.upload.io;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import org.nrg.io.FileWalkIterator;
+import org.nrg.util.EditProgressMonitor;
+import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.io.dcm.DicomTrawler;
 import org.nrg.xnat.upload.io.ecat.EcatTrawler;
 import org.nrg.xnat.upload.net.xnat.SeriesImportFilterApplicatorRetriever;
-import org.nrg.xnat.upload.data.Session;
+import org.nrg.xnat.upload.ui.UploadAssistantSettings;
 import org.nrg.xnat.upload.util.ArrayIterator;
-import org.nrg.util.EditProgressMonitor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,26 +25,23 @@ import java.io.File;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.Callable;
 
 public class MasterTrawler implements Callable<List<Session>> {
     private final Logger logger = LoggerFactory.getLogger(MasterTrawler.class);
     // TODO: hard-coded? configurable?
-    private final Trawler[] trawlers;
-    private final Collection<File> roots;
-    private final EditProgressMonitor pm;
+    private final Trawler[]                             trawlers;
+    private final Collection<File>                      roots;
+    private final EditProgressMonitor                   pm;
     private final SeriesImportFilterApplicatorRetriever filters;
-    private final Map<String,Object> params;
 
     // TODO: add progress monitor
-    public MasterTrawler(final EditProgressMonitor monitor, final Iterable<File> files, final SeriesImportFilterApplicatorRetriever filters, final Map<String,Object> params) {
+    public MasterTrawler(final EditProgressMonitor monitor, final Iterable<File> files, final SeriesImportFilterApplicatorRetriever filters, final UploadAssistantSettings settings) {
         this.pm = monitor;
         this.roots = Lists.newArrayList(files);
         this.filters = filters;
-        this.params=params;
         trawlers = new Trawler[]{
-                new DicomTrawler(params),
+                new DicomTrawler(settings),
                 new EcatTrawler(),
         };
     }

@@ -30,6 +30,8 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
 	private static final String STEP_DESCRIPTION = "Select project";
 	private static final String LONG_DESCRIPTION = "Select the project to which you will upload a session";
 
+	private static final String PROJECTS_REST_PATH = "/data/projects?permissions=edit&dataType=xnat:subjectData";
+
 	private final Logger logger = LoggerFactory.getLogger(SelectProjectPage.class);
 
 	private transient final RestServer xnat;
@@ -46,8 +48,6 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
 
 		this.xnat = xnat;
 
-		final String path = "/data/projects?permissions=edit&dataType=xnat:subjectData";
-
 		// We could just load the JList with Project objects.  Instead, we load it with
 		// labels and create the Projects dynamically upon selection, because the Project
 		// constructor spins off threads to retrieve the contained subjects and sessions.
@@ -55,7 +55,7 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
 		// creating lots of Projects.
 		logger.trace("initializing SelectProjectPage; querying XNAT for project labels");
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-		list = new JList<>(new Vector<>(xnat.getValues(path, "id")));
+		list = new JList<>();
 		list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		list.addListSelectionListener(this);
 		list.addMouseListener(new DoubleClickListener(this));
@@ -65,8 +65,6 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
 		setOpaque(true);
 		setLongDescription(LONG_DESCRIPTION);
         setCursor(Cursor.getDefaultCursor());
-
-		logger.trace("SelectProjectPage ready with projects " + Arrays.toString(list.getComponents()));
 	}
 
 	/*
@@ -83,7 +81,14 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
 	 */
 	public void renderingPage() {
 		logger.trace("rendering SelectProjectPage");
-		final JScrollPane pane = new JScrollPane(list);
+        try {
+            //noinspection unchecked
+            list.setListData(new Vector<>(xnat.getValues(PROJECTS_REST_PATH, "id")));
+            logger.trace("SelectProjectPage ready with projects " + Arrays.toString(list.getComponents()));
+        } catch (IOException e) {
+            logger.error("An error occurred trying to retrieve the list of projects from the current server at " + xnat.getURL(), e);
+        }
+        final JScrollPane pane = new JScrollPane(list);
 		if (null != dimension) {
 			pane.setPreferredSize(dimension);
 		}

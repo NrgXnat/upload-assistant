@@ -18,79 +18,42 @@ import org.json.JSONTokener;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.nrg.IOUtils;
 import org.nrg.dicom.dicomedit.functions.utils.Base64;
-import org.nrg.framework.net.JSESSIONIDCookie;
+import org.nrg.xnat.upload.ui.UIUtils;
+import org.nrg.xnat.upload.ui.UploadAssistantSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
 import java.net.*;
-import java.text.MessageFormat;
+import java.net.HttpURLConnection;
 import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static java.net.HttpURLConnection.*;
 
 public class RestServer {
-    public RestServer(final String url, final ApplicationAuthenticator authenticator) throws MalformedURLException {
-        this(new URL(url), authenticator);
-    }
-
-    public RestServer(final String url, final JSESSIONIDCookie jsessionidCookie) throws MalformedURLException {
-        this(new URL(url), jsessionidCookie);
-    }
-
-    public RestServer(final URL url, final ApplicationAuthenticator authenticator) {
+    public RestServer(final UploadAssistantSettings settings) {
+        _settings = settings;
         _title = System.getProperty("application.name");
         _version = System.getProperty("application.version");
         _defaultHeaders = ImmutableMap.of("User-Agent", "XNATUploadAssistant/" + _version, "Accept", "*/*");
-
-        final StringBuilder sb = new StringBuilder(url.toString());
-        for (int i = sb.length() - 1; '/' == sb.charAt(i); i--) {
-            sb.deleteCharAt(i);
-        }
-        try {
-            _base = new URL(sb.toString());
-        } catch (MalformedURLException e) {
-            throw new RuntimeException(e);    // can't imagine how this would happen
-        }
-
-        final Service service = new Service(url);
-        final PasswordAuthentication auth = authenticator.getPasswordAuthentication();
-        passStore.put(service, auth);
-
-        _jsessionidCookie = new JSESSIONIDCookie("");
     }
 
-    public RestServer(final URL url, final JSESSIONIDCookie jsessionidCookie) {
-        _title = System.getProperty("application.name");
-        _version = System.getProperty("application.version");
-        _defaultHeaders = ImmutableMap.of("User-Agent", "XNATUploadAssistant/" + _version, "Accept", "*/*");
+    public void setXnatServer(final XnatServer server) {
+        _settings.saveServer(server);
+    }
 
-        final StringBuilder sb = new StringBuilder(url.toString());
-        for (int i = sb.length() - 1; '/' == sb.charAt(i); i--) {
-            sb.deleteCharAt(i);
-        }
-        try {
-            _base = new URL(sb.toString());
-        } catch (MalformedURLException e) {
-            throw new RuntimeException(e);    // can't imagine how this would happen
-        }
+    public void setBaseUrl(final URL url) {
+        _base = url;
+    }
 
-        final String userInfo = url.getUserInfo();
-        if (null != userInfo) {
-            final Matcher m = userInfoPattern.matcher(userInfo);
-            if (m.matches()) {
-                final Service service = new Service(url);
-                final PasswordAuthentication auth = new PasswordAuthentication(m.group(1), m.group(2).toCharArray());
-                passStore.put(service, auth);
-            }
-        }
-        _jsessionidCookie = jsessionidCookie;
+    public void addServiceAuthentication(final URL url, final String username, final char[] password) {
+        final XnatServer server = new XnatServer(url, username, password);
+        _settings.saveServer(server);
+        setBaseUrl(server.getUrl());
     }
 
     public Map<String, String> getConfigurationProperties(final String path, String... properties) throws IOException {
@@ -150,7 +113,10 @@ public class RestServer {
             doGet("/data/config/anon/script?format=json", extractor);
             boolean enabled = extractor.get("status").equals("enabled");
             if (enabled) {
-                _siteWideAnonScript = (String) extractor.get("contents");
+                final String siteWideAnonScript = (String) extractor.get("contents");
+                _settings.getXnatServer(_base.toString()).setSiteWideAnonScript(siteWideAnonScript);
+            } else {
+                _settings.getXnatServer(_base.toString()).setSiteWideAnonScript(null);
             }
             return enabled;
         } catch (HttpException e) {
@@ -162,10 +128,12 @@ public class RestServer {
     }
 
     public String getSiteWideAnonScript() {
-        if (_siteWideAnonScript == null) {
-            return "";
+        try {
+            isSiteWideAnonScriptEnabled();
+        } catch (IOException e) {
+            logger.error("An error occurred trying to check whether the site-wide anon script is enabled for " + _base, e);
         }
-        return _siteWideAnonScript;
+        return StringUtils.defaultIfBlank(_settings.getXnatServer(_base.toString()).getSiteWideAnonScript(), "");
     }
 
     public InputStream getSiteWideAnonScriptAsStream() {
@@ -198,11 +166,11 @@ public class RestServer {
         request(path, PUT, processor);
     }
 
-
     /**
      * Performs a POST request with empty entity.
      *
      * @param path Path to POST resource.
+     *
      * @throws IOException When error occurs during server I/O.
      */
     @SuppressWarnings("unused")
@@ -214,6 +182,7 @@ public class RestServer {
      * Performs a PUT request with empty entity.
      *
      * @param path Path to PUT resource.
+     *
      * @throws IOException When error occurs during server I/O.
      */
     @SuppressWarnings("unused")
@@ -243,21 +212,20 @@ public class RestServer {
         return _base;
     }
 
-    public JSESSIONIDCookie getJSESSIONIDCookie() {
-        return _jsessionidCookie;
-    }
-
     /**
      * Adds an authorization-equivalent header to the provided request: a JSESSION cookie if
      * that's available, or Authorization: Basic otherwise.
+     *
      * @param connection The connection to which basic authentication should be added.
+     *
      * @return connection The initialized connection.
      */
     public URLConnection addAuthorization(final URLConnection connection) {
-        if (StringUtils.isBlank(_jsessionidCookie.toString())) {
-            addBasicAuthorization(connection, getPasswordAuthentication(connection.getURL()));
+        final XnatServer server = _settings.getXnatServer(UIUtils.getCleanUrl(connection.getURL()).toString());
+        if (server.getSessionCookie() == null) {
+            addBasicAuthorization(connection, getPasswordAuthentication(server));
         } else {
-            _jsessionidCookie.setInRequestHeader(connection);
+            connection.addRequestProperty("Cookie", server.getSessionCookie().toString());
         }
         return connection;
     }
@@ -266,6 +234,7 @@ public class RestServer {
      * Get the logged in user from the server
      *
      * @return logged in user string
+     *
      * @throws IOException When error occurs during server I/O.
      */
     public String getUserAuthMessage() throws IOException {
@@ -302,58 +271,6 @@ public class RestServer {
         }
     }
 
-    private static final class Service {
-        private final String protocol;
-        private final String host;
-        private final int port;
-
-        Service(final String protocol, final String host, final int port) {
-            this.protocol = protocol;
-            this.host = host;
-            this.port = port;
-        }
-
-        Service(final URL url) {
-            this(url.getProtocol(), url.getHost(), url.getPort());
-        }
-
-        /*
-         * (non-Javadoc)
-         * @see java.lang.Object#hashCode()
-         */
-        public int hashCode() {
-            int result = 17;
-            result = 37 * result + protocol.hashCode();
-            result = 37 * result + host.hashCode();
-            result = 37 * result + port;
-            return result;
-        }
-
-        /*
-         * (non-Javadoc)
-         * @see java.lang.Object#equals(java.lang.Object)
-         */
-        public boolean equals(final Object o) {
-            if (!(o instanceof Service)) return false;
-            final Service other = (Service) o;
-            return protocol.equals(other.protocol) &&
-                   host.equals(other.host) &&
-                   port == other.port;
-        }
-
-        /*
-         * (non-Javadoc)
-         * @see java.lang.Object#toString()
-         */
-        public String toString() {
-            try {
-                return new URL(protocol, host, port, "").toString();
-            } catch (MalformedURLException e) {
-                return MessageFormat.format("{0}://{1}:{2}", protocol, host, port);
-            }
-        }
-    }
-
     private static String makeBasicAuthorization(final PasswordAuthentication auth) {
         return "Basic " + Base64.encode(auth.getUserName() + ":" + new String(auth.getPassword()));
     }
@@ -370,7 +287,9 @@ public class RestServer {
     /**
      * This method converts a value of an unknown type into a valid JSON string. This works around issues where
      * calling the <b>toString()</b> method on, e.g., a map object resulted in invalid JSON.
-     * @param value    The object to be converted to JSON.
+     *
+     * @param value The object to be converted to JSON.
+     *
      * @return A string representing a valid JSON serialization for the submitted object.
      */
     private static String convertObjectToJSON(final Object value) {
@@ -402,13 +321,7 @@ public class RestServer {
         return value.toString();
     }
 
-    public void setUrlCredentials() {
-        synchronized (passStore) {
-        }
-    }
-
     private void request(final String path, final String method, final HttpURLConnectionProcessor processor) throws Exception {
-
         final Map<String, String> headers = Maps.newLinkedHashMap(_defaultHeaders);
         final StringBuilder sb = new StringBuilder(_base.toString());
         if ('/' != path.charAt(0)) {
@@ -434,11 +347,10 @@ public class RestServer {
             }
         }
 
-        final Service service = new Service(url);
-        synchronized (passStore) {
-            if (passStore.containsKey(service)) {
-                addBasicAuthorizationToHeaderMap(headers, passStore.get(service));
-            }
+        final XnatServer server = new XnatServer(url);
+        final String serverName = server.getName();
+        if (_settings.hasServer(serverName)) {
+            addBasicAuthorizationToHeaderMap(headers, _settings.getXnatServer(serverName).getPasswordAuthentication());
         }
 
         logger.trace("opening connection to {}", url);
@@ -446,23 +358,23 @@ public class RestServer {
         HttpURLConnection connection = null;
         int attempts = 0;
         TRY_PUT:
-            for (; ; )
-                try {
-                    connection = (HttpURLConnection) url.openConnection();
-                    connection.setRequestMethod(method);
-                    connection.setDoInput(true);
-                    connection.setDoOutput(true);
-                    connection.setUseCaches(false);
-                    for (final Map.Entry<String, String> me : headers.entrySet()) {
-                        if (!connection.getRequestProperties().containsKey(me.getKey())) {
-                            connection.setRequestProperty(me.getKey(), me.getValue());
-                        }
+        for (; ; ) {
+            try {
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod(method);
+                connection.setDoInput(true);
+                connection.setDoOutput(true);
+                connection.setUseCaches(false);
+                for (final Map.Entry<String, String> me : headers.entrySet()) {
+                    if (!connection.getRequestProperties().containsKey(me.getKey())) {
+                        connection.setRequestProperty(me.getKey(), me.getValue());
                     }
-                    getJSESSIONIDCookie().setInRequestHeader(connection);
-                    processor.prepare(connection);
-                    final int responseCode = connection.getResponseCode();
+                }
+                connection.addRequestProperty("Cookie", server.getSessionCookie().toString());
+                processor.prepare(connection);
+                final int responseCode = connection.getResponseCode();
 
-                    switch (responseCode) {
+                switch (responseCode) {
                     case HTTP_ACCEPTED:
                     case HTTP_NOT_AUTHORITATIVE:
                     case HTTP_NO_CONTENT:
@@ -470,16 +382,16 @@ public class RestServer {
                     case HTTP_PARTIAL:
                     case HTTP_MOVED_PERM:
                         logger.trace(connection.getRequestMethod() + " to {} returned "
-                                + responseCode + " ({})",
-                                url, connection.getResponseMessage());
+                                     + responseCode + " ({})",
+                                     url, connection.getResponseMessage());
 
                     case HTTP_OK:
                     case HTTP_CREATED:
                         processor.process(connection);
                         return;
 
-                        // Handle 302, at least temporarily: Spring auth redirects to login page,
-                        // so assume that's what's happened when we see a redirect at this point.
+                    // Handle 302, at least temporarily: Spring auth redirects to login page,
+                    // so assume that's what's happened when we see a redirect at this point.
                     case HTTP_MOVED_TEMP:
                     case HTTP_UNAUTHORIZED:
                         if (logger.isDebugEnabled()) {
@@ -489,7 +401,7 @@ public class RestServer {
                             }
                             logger.debug("Will request credentials for {}", url);
                         }
-                        addBasicAuthorizationToHeaderMap(headers, getPasswordAuthentication(service, url));
+                        addBasicAuthorizationToHeaderMap(headers, getPasswordAuthentication(server));
 
                         if (attempts++ < 3) {
                             continue TRY_PUT;
@@ -512,12 +424,13 @@ public class RestServer {
                             message.append(" - ").append(t.getMessage());
                         }
                         throw new HttpException(responseCode, connection.getResponseMessage(), message.toString());
-                    }
-                } finally {
-                    if (connection != null) {
-                        connection.disconnect();
-                    }
                 }
+            } finally {
+                if (connection != null) {
+                    connection.disconnect();
+                }
+            }
+        }
     }
 
     private static String getErrorEntity(final HttpURLConnection connection) throws IOException {
@@ -554,9 +467,9 @@ public class RestServer {
     }
 
     private void request(final String path, final String method,
-            final InputStream in, final String mimeMediaType, final Integer contentLength,
-            final ResultProgressHandle progress)
-                    throws IOException {
+                         final InputStream in, final String mimeMediaType, final Integer contentLength,
+                         final ResultProgressHandle progress)
+            throws IOException {
         try {
             request(path, method, new StreamUploadProcessor(in, mimeMediaType, contentLength, progress));
         } catch (IOException | RuntimeException e) {
@@ -567,44 +480,33 @@ public class RestServer {
     }
 
     private void request(final String path, final String method,
-            final File f, final String mimeMediaType, final ResultProgressHandle progress)
-                    throws IOException {
+                         final File f, final String mimeMediaType, final ResultProgressHandle progress)
+            throws IOException {
         request(path, method, new FileInputStream(f),
                 mimeMediaType, Long.valueOf(f.length()).intValue(), progress);
     }
 
-    private PasswordAuthentication getPasswordAuthentication(final Service service, final URL url) {
-        synchronized (passStore) {
-            PasswordAuthentication auth = passStore.get(service);
-            if (null == auth) {
-                final String prompt = "Enter credentials for " +
-                        (descriptions.containsKey(service) ? descriptions.get(service) : service);
-                auth = Authenticator.requestPasswordAuthentication(url.getHost(),
-                        null, url.getPort(), url.getProtocol(),
-                        prompt, url.getProtocol());
-                passStore.put(service, auth);            
-            }
-            return auth;
+    private PasswordAuthentication getPasswordAuthentication(final XnatServer server) {
+        final PasswordAuthentication cached = server.getPasswordAuthentication();
+        if (cached != null) {
+            return cached;
         }
+        final URL url = server.getUrl();
+        final String prompt = "Enter credentials for the XNAT server at " + url;
+        final PasswordAuthentication collected = Authenticator.requestPasswordAuthentication(url.getHost(), null, url.getPort(), url.getProtocol(), prompt, url.getProtocol());
+        server.setUsername(collected.getUserName());
+        server.setPassword(collected.getPassword());
+        return collected;
     }
 
-    private PasswordAuthentication getPasswordAuthentication(final URL url) {
-        return getPasswordAuthentication(new Service(url), url);
-    }
-
-    private static final Logger  logger          = LoggerFactory.getLogger(RestServer.class);
-    private static final Pattern userInfoPattern = Pattern.compile("([^:@/]*):([^:@]*)");
-    private static final String  GET             = "GET", PUT = "PUT", POST = "POST";
+    private static final Logger logger = LoggerFactory.getLogger(RestServer.class);
+    private static final String GET    = "GET", PUT = "PUT", POST = "POST";
     private static final String AUTHORIZATION_HEADER = "Authorization";
 
-    private final String              _title;
-    private final String              _version;
-    private final Map<String, String> _defaultHeaders;
+    private final UploadAssistantSettings _settings;
+    private final String                  _title;
+    private final String                  _version;
+    private final Map<String, String>     _defaultHeaders;
 
-    private final URL              _base;
-    private final JSESSIONIDCookie _jsessionidCookie;
-    private String _siteWideAnonScript = null;
-
-    private final Map<Service, PasswordAuthentication> passStore = Maps.newHashMap();
-    private final Map<Service, String> descriptions = Maps.newHashMap();
+    private URL _base;
 }

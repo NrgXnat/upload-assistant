@@ -11,7 +11,13 @@
       <envVar name="JAVA_HOME" />
       <envVar name="JDK_HOME" />
     </searchSequence>
-    <variables />
+    <variables>
+      <variable name="winKeystore" value="/Users/rherrick/.ssh/nrg.p12" description="" category="" />
+      <variable name="macKeystore" value="/Users/rherrick/.ssh/jrh-radiologics.p12" description="" category="" />
+      <variable name="app.version" value="1.1.0" description="" category="" />
+      <variable name="app.mainClass" value="org.nrg.xnat.upload.ui.UploadAssistant" description="" category="" />
+      <variable name="app.updateRepo" value="https://bitbucket.org/rherrick/upload-assistant/downloads" description="" category="" />
+    </variables>
     <mergedProjects />
     <codeSigning macEnabled="true" macPkcs12File="${compiler:macKeystore}" windowsEnabled="true" windowsKeySource="pkcs12" windowsPvkFile="" windowsSpcFile="" windowsPkcs12File="${compiler:winKeystore}" />
   </application>
@@ -211,7 +217,7 @@
                   <java class="java.beans.XMLDecoder">
                     <object class="com.install4j.runtime.beans.actions.update.CheckForUpdateAction">
                       <void property="url">
-                        <string>${compiler:app.updateRepo}</string>
+                        <string>${compiler:app.updateRepo}/updates.xml</string>
                       </void>
                       <void property="variable">
                         <string>updateDescriptor</string>
@@ -1376,6 +1382,8 @@ return true;</string>
       </autoUpdate>
     </windows>
   </mediaSets>
-  <buildIds buildAll="true" />
+  <buildIds buildAll="false">
+    <mediaSet refId="27" />
+  </buildIds>
   <buildOptions verbose="true" faster="false" disableSigning="false" disableJreBundling="false" debug="false" />
 </install4j>

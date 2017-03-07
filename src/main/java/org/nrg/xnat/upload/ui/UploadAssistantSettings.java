@@ -1,20 +1,20 @@
 package org.nrg.xnat.upload.ui;
 
 import com.google.common.base.Function;
-import com.google.common.base.Joiner;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.framework.pinto.*;
 import org.nrg.xnat.upload.net.XnatServer;
-import org.nrg.xnat.upload.net.XnatServerSaveInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
+import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URL;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.prefs.BackingStoreException;
@@ -34,7 +34,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
         _properties.putAll(getPropertiesFromFiles());
 
         try {
-            _servers.putAll(getServers());
+            _servers.putAll(loadPersistedXnatServers());
         } catch (BackingStoreException e) {
             _log.error("An error occurred trying to access the Java Preferences backing store", e);
         }
@@ -54,6 +54,14 @@ public class UploadAssistantSettings extends AbstractPintoBean {
                 throw new PintoException(PintoExceptionType.Configuration, "The specified URL for the log4j configuration is not a valid URL: " + _log4jUrl);
             }
         }
+    }
+
+    public Object get(final String key) {
+        return _state.get(key);
+    }
+
+    public void put(final String key, final Object value) {
+        _state.put(key, value);
     }
 
     @Parameter(value = "j", longOption = "jsessionid", type = String.class, help = "Supplies a JSESSIONID cookie to allow the uploader to share an existing XNAT server session.")
@@ -334,10 +342,19 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      *
      * @return The list of available server names.
      */
-    public List<String> getServerNames() {
+    public List<String> getXnatServerNames() {
         final List<String> serverNames = new ArrayList<>(_servers.keySet());
         Collections.sort(serverNames);
         return serverNames;
+    }
+
+    /**
+     * Indicates whether a server definition with the indicated name exists in the current store.
+     *
+     * @param name The name of the server to test for.
+     */
+    public boolean hasServer(final String name) {
+        return _servers.containsKey(name);
     }
 
     /**
@@ -347,11 +364,18 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      *
      * @return The requested server definition if found, null otherwise.
      */
-    public XnatServer getServer(final String serverName) {
-        if (StringUtils.isNotBlank(serverName) && _servers.containsKey(serverName)) {
-            updateCurrentServer(serverName);
-            return _servers.get(serverName);
+    public XnatServer getXnatServer(final String serverName) {
+        if (StringUtils.isBlank(serverName)) {
+            return null;
         }
+
+        // TODO: Eventually the name should be readable, not URL.
+        final URL url = UIUtils.getCleanUrl(serverName);
+        if (_servers.containsKey(url.getHost())) {
+            updateCurrentServer(serverName);
+            return _servers.get(url.getHost());
+        }
+
         return null;
     }
 
@@ -362,10 +386,10 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      *
      * @return The requested server definition if found, null otherwise.
      */
-    public XnatServer getServerByUrl(final String url) {
+    public XnatServer getXnatServerByUrl(final String url) {
         if (StringUtils.isNotBlank(url)) {
             for (final XnatServer server : _servers.values()) {
-                if (StringUtils.equals(url, server.getUrl())) {
+                if (StringUtils.equals(url, server.getUrl().toString())) {
                     return server;
                 }
             }
@@ -378,8 +402,8 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      *
      * @return The currently selected server definition.
      */
-    public XnatServer getCurrentServer() {
-        return getServer(getCurrentServerName());
+    public XnatServer getCurrentXnatServer() {
+        return getXnatServer(getCurrentServerName());
     }
 
     /**
@@ -389,41 +413,46 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      * @return The name of the currently selected server or the first server in alphabetical order if none are selected.
      */
     public String getCurrentServerName() {
-        return StringUtils.defaultIfBlank(_current, getServerNames().isEmpty() ? "" : getServerNames().get(0));
+        return StringUtils.defaultIfBlank(_current, getXnatServerNames().isEmpty() ? "" : getXnatServerNames().get(0));
+    }
+
+    /**
+     * Sets the name of the currently selected server.
+     *
+     * @param server The name of the server to set as selected.
+     */
+    public void setCurrentServerName(final String server) {
+        if (_servers.containsKey(server)) {
+            _current = server;
+        }
     }
 
     /**
      * Saves the submitted server in the Java Preferences store. If the server already exists, the existing definition
      * is overwritten. If it doesn't exist, a new definition will be written out. The newly saved server is set as the
-     * {@link #getCurrentServer() currently selected server}.
+     * {@link #getCurrentXnatServer() currently selected server}.
      *
      * @param server The server definition to be saved.
      */
     public void saveServer(final XnatServer server) {
-        final String name = server.getName();
-        _servers.put(name, server);
-        if (server.getSaveInfo() != XnatServerSaveInfo.Nothing) {
-            final Preferences node = _preferences.node(name);
-            node.put("url", server.getUrl());
-            if (server.getSaveInfo() == XnatServerSaveInfo.UrlAndUsername) {
-                node.put("username", server.getUsername());
-            }
-        }
-        updateCurrentServer(name);
+        _servers.put(server.getName(), server);
+        server.persist(_preferences.node(server.getName()));
     }
 
     /**
      * Deletes the server definition with the specified name.
      *
      * @param name The name of the server definition to delete.
-     *
-     * @throws BackingStoreException When a problem occurs accessing the Java Preferences service.
      */
-    public void deleteServer(final String name) throws BackingStoreException {
+    public void deleteServer(final String name) {
         if (_servers.containsKey(name)) {
             _servers.remove(name);
-            if (_preferences.nodeExists(name)) {
-                _preferences.remove(name);
+            try {
+                if (_preferences.nodeExists(name)) {
+                    _preferences.remove(name);
+                }
+            } catch (BackingStoreException e) {
+                _log.error("An error occurred checking for the existence of preference node " + name, e);
             }
             if (StringUtils.equals(_current, name)) {
                 updateCurrentServer(getCurrentServerName());
@@ -519,12 +548,17 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      *
      * @throws BackingStoreException When an error occurs accessing the Java Preferences store.
      */
-    private Map<String, XnatServer> getServers() throws BackingStoreException {
+    private Map<String, XnatServer> loadPersistedXnatServers() throws BackingStoreException {
         final Map<String, XnatServer> servers = Maps.newHashMap();
         for (final String name : _preferences.childrenNames()) {
-            final Preferences node   = _preferences.node(name);
-            final XnatServer  server = new XnatServer(name, node.get("url", ""), node.get("username", ""));
-            servers.put(name, server);
+            final Preferences node = _preferences.node(name);
+            try {
+                // TODO: As in other places, URL here does double-duty as name. Change this.
+                final XnatServer server = new XnatServer(name, node.get("username", ""));
+                servers.put(server.getName(), server);
+            } catch (MalformedURLException e) {
+                _log.error("Couldn't load the server definition with the URL " + name);
+            }
         }
         return servers;
     }
@@ -537,9 +571,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     private void updateCurrentServer(final String serverName) {
         if (!StringUtils.equals(_current, serverName)) {
             _current = serverName;
-            if (getCurrentServer().getSaveInfo() != XnatServerSaveInfo.Nothing) {
-                _preferences.put("current", serverName);
-            }
+            _preferences.put("current", serverName);
         }
     }
 
@@ -547,8 +579,9 @@ public class UploadAssistantSettings extends AbstractPintoBean {
 
     private final Preferences _preferences;
 
-    private final Properties              _properties = new Properties();
+    private final Properties           _properties = new Properties();
     private       Map<String, XnatServer> _servers    = Maps.newHashMap();
+    private       Map<String, Object>  _state      = Maps.newHashMap();
 
     private final List<String> _fileSpecs = Lists.newArrayList();
     private final List<File>   _files     = Lists.newArrayList();
@@ -572,7 +605,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     private boolean _warnOnDupeSessionLabels           = true;
     private boolean _allowOverwriteOnDupeSessionLabels = false;
     private boolean _allowAppendOnDupeSessionLabels    = true;
-    private boolean _useFixedSizeStreaming = true;
-    private int     _uploadThreads         = 4;
-    private boolean _useLoggingExecutor    = false;
+    private boolean _useFixedSizeStreaming             = true;
+    private int     _uploadThreads                     = 4;
+    private boolean _useLoggingExecutor                = false;
 }

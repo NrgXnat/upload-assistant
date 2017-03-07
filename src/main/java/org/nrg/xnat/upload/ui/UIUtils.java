@@ -15,6 +15,8 @@ import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
 import java.awt.*;
+import java.net.MalformedURLException;
+import java.net.URL;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -36,6 +38,46 @@ public class UIUtils {
     }
 
     /**
+     * Returns a URL trimmed of trailing slashes.
+     *
+     * @param url The URL to create.
+     *
+     * @return A URL with no trailing slash.
+     */
+    public static URL getCleanUrl(final String url) {
+        try {
+            return getUrlExtrapolateProtocol(url.endsWith("/") ? StringUtils.removeEnd(url, "/") : url);
+        } catch (MalformedURLException e) {
+            throw new RuntimeException(e);    // can't imagine how this would happen
+        }
+    }
+
+    /**
+     * Returns a URL trimmed of trailing slashes.
+     *
+     * @param url The URL to create.
+     *
+     * @return A URL with no trailing slash.
+     */
+    public static URL getCleanUrl(final URL url) {
+        if (url.toString().endsWith("/")) {
+            return getCleanUrl(url.toString());
+        }
+        return url;
+    }
+
+    public static URL getUrlExtrapolateProtocol(final String url) throws MalformedURLException {
+        try {
+            return new URL(url);
+        } catch (MalformedURLException e) {
+            if (!url.matches("^http[s]?://")) {
+                return new URL("https://" + url);
+            }
+            throw e;
+        }
+    }
+
+    /**
      * Handles application errors in a consistent way.
      *
      * @param component The component from which the error was dispatched.
@@ -49,8 +91,9 @@ public class UIUtils {
 
     /**
      * Handles application errors in a consistent way.
+     *
      * @param component The component from which the error was dispatched.
-     * @param message A message indicating the error.
+     * @param message   A message indicating the error.
      */
     public static void handleApplicationError(Component component, String message) {
         handleApplicationError(component, message, "Error", JOptionPane.ERROR_MESSAGE);
@@ -58,9 +101,10 @@ public class UIUtils {
 
     /**
      * Handles application errors in a consistent way.
-     * @param component The component from which the error was dispatched.
-     * @param message A message indicating the error.
-     * @param title The title for the error message.
+     *
+     * @param component   The component from which the error was dispatched.
+     * @param message     A message indicating the error.
+     * @param title       The title for the error message.
      * @param messageType The type of error display.
      */
     public static void handleApplicationError(Component component, String message, String title, int messageType) {
@@ -80,15 +124,17 @@ public class UIUtils {
     /**
      * Displays a modal input box with the indicated message, title, and message type, which should be taken from the
      * <b>{@link JOptionPane}</b> class. The default value is set to the indicated value. Returns the input user value.
+     *
      * @param component    The component from which the input request was dispatched.
      * @param defaultValue The default value to be populated.
+     *
      * @return The value entered by the user.
      */
     public static String handleUrlClick(Component component, String defaultValue) {
         return (String) JOptionPane.showInputDialog(component,
-                Messages.getMessage(Messages.ERROR_MSG_NOURLSUPPORT),
-                Messages.getMessage(Messages.ERROR_TITLE_NOURLSUPPORT),
-                JOptionPane.ERROR_MESSAGE, null, null, defaultValue);
+                                                    Messages.getMessage(Messages.ERROR_MSG_NOURLSUPPORT),
+                                                    Messages.getMessage(Messages.ERROR_TITLE_NOURLSUPPORT),
+                                                    JOptionPane.ERROR_MESSAGE, null, null, defaultValue);
     }
 
     public static String formatStackTrace(StackTraceElement[] elements) {
@@ -120,8 +166,8 @@ public class UIUtils {
             }
         }
     }
-
     private static final DateFormat PARSER_SQL = new SimpleDateFormat("yyyy-MM-dd");
     private static final DateFormat PARSER_CAL = new SimpleDateFormat("MM/dd/yyyy HH:mm");
-    private static final Logger _log = LoggerFactory.getLogger(UIUtils.class);
+
+    private static final Logger     _log       = LoggerFactory.getLogger(UIUtils.class);
 }
