@@ -13,22 +13,21 @@ import com.google.common.collect.*;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.json.JSONException;
-import org.json.JSONObject;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
 import org.nrg.ecat.MatrixDataFile;
 import org.nrg.ecat.edit.ScriptApplicator;
 import org.nrg.ecat.edit.Variable;
+import org.nrg.xnat.upload.data.*;
+import org.nrg.xnat.upload.dcm.Study;
 import org.nrg.xnat.upload.net.HttpException;
 import org.nrg.xnat.upload.net.HttpURLConnectionProcessor;
 import org.nrg.xnat.upload.net.JSONRequestConnectionProcessor;
 import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.data.*;
-import org.nrg.xnat.upload.ui.AssignSessionVariablesPage;
 import org.nrg.xnat.upload.ui.SelectProjectPage;
 import org.nrg.xnat.upload.ui.SelectSubjectPage;
+import org.nrg.xnat.upload.ui.UploadAssistantSettings;
 import org.nrg.xnat.upload.ui.UploadResultPanel;
-import org.nrg.xnat.upload.dcm.Study;
 import org.nrg.xnat.upload.util.Utils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,8 +40,8 @@ import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-import static org.nrg.xnat.upload.ui.Constants.XNAT_ADMIN_EMAIL_WIZ_PARAM;
-import static org.nrg.xnat.upload.ui.Constants.XNAT_REST_API_WIZ_PARAM;
+import static org.nrg.xnat.upload.ui.Constants.*;
+import static org.nrg.xnat.upload.ui.UIUtils.buildCommitEntity;
 
 public final class EcatSession implements Session {
     private static final String LINE_SEPARATOR = System.getProperty("line.separator");
@@ -455,37 +454,13 @@ public final class EcatSession implements Session {
         return true;
     }
 
-    // TODO: this is duplicate of method in Study
-    private JSONObject buildCommitEntity(final Map<?, ?> params) {
-        final JSONObject entity = new JSONObject();
-        final Collection<?> vars = (Collection<?>) params.get(AssignSessionVariablesPage.PRODUCT_NAME);
-        if (null == vars) {
-            logger.error("session variables not assigned in {}", params);
-        } else {
-            for (final Object o : vars) {
-                if (o instanceof SessionVariable) {
-                    final SessionVariable v = (SessionVariable) o;
-                    final String path = v.getExportField();
-                    if (!Strings.isNullOrEmpty(path)) {
-                        try {
-                            entity.put(path, v.getValue());
-                        } catch (JSONException exception) {
-                            String message = "unable to assign session variable " + path;
-                            logger.error(message, exception);
-                        }
-                    }
-                }
-            }
-        }
-        logger.trace("Built commit entity: {}", entity);
-        return entity;
-    }
-
     // TODO: this is (almost) duplicate of method in Study
     private boolean closeSession(final String path, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {
         final String adminEmail = (String) params.get(XNAT_ADMIN_EMAIL_WIZ_PARAM);
         final String session = ((SessionVariable) params.get(SessionVariableNames.SESSION_LABEL)).getValue();
         final RestServer xnat = (RestServer) params.get(XNAT_REST_API_WIZ_PARAM);
+        final UploadAssistantSettings settings = (UploadAssistantSettings) params.get(UPLOAD_APP_SETTINGS_WIZ_PARAM);
+        final URL baseURL = settings.getCurrentXnatServer().getUrl();
 
         // Close session and return result
         try {
@@ -507,12 +482,11 @@ public final class EcatSession implements Session {
                 if(null != timeZone){
                 	queryParams += "&TIMEZONE=" + timeZone.getID();
                 }
+
                 xnat.doPost(path + queryParams, handler);
 
-                String response = handler.getResponseEntity();
-                String resultPath = Study.getWebAppRelativePath(xnat.getURL(), response);
-              
-                final URL result = new URL(xnat.getURL() + "/" + resultPath);
+                final String resultPath = Study.getWebAppRelativePath(baseURL, handler.getResponseEntity());
+                final URL result = new URL(baseURL + "/" + resultPath);
 
                 // TODO: build summary, notify user
                 final UploadResultPanel resultPanel = new UploadResultPanel(session, Study.buildSessionViewURL(result, resultPath));
@@ -531,7 +505,7 @@ public final class EcatSession implements Session {
                 case HttpURLConnection.HTTP_NOT_FOUND: {
                     final StringBuilder sb = new StringBuilder("<h3>Resource not found (404)</h3>");
                     sb.append("<p>The server at ");
-                    Study.appendServer(sb, xnat);
+                    Study.appendServer(sb, baseURL);
                 sb.append(" is accessible but reports that the session resource ");
                     sb.append(path);
                     sb.append(" does not exist.</p>");
@@ -545,7 +519,7 @@ public final class EcatSession implements Session {
                 case HttpURLConnection.HTTP_INTERNAL_ERROR: {
                     final StringBuilder sb = new StringBuilder("<h3>Internal Server Error (500)</h3>");
                     sb.append("<p>The server at ");
-                    Study.appendServer(sb, xnat);
+                    Study.appendServer(sb, baseURL);
                     sb.append(" is accessible but was unable to commit the requested session");
                     sb.append(" due to an internal error.</p>");
                     sb.append("<p>Please contact the administrator ");
@@ -560,7 +534,7 @@ public final class EcatSession implements Session {
                 case HttpURLConnection.HTTP_CONFLICT: {
                     final StringBuilder sb = new StringBuilder("<h3>Session data conflict</h3>");
                     sb.append("<p>The server at ");
-                    Study.appendServer(sb, xnat);
+                    Study.appendServer(sb, baseURL);
                     sb.append(" reports a conflict between the uploaded data and a session in the archive.</p>");
                     sb.append("<p>All or part of this session was previously uploaded. Go to the prearchive page ");
                     sb.append("to archive the data just uploaded as a new session, or to merge it into an existing session.");
@@ -577,7 +551,7 @@ public final class EcatSession implements Session {
             logger.error("Session commit failed", e);
             final StringBuilder sb = new StringBuilder("<h3>Communications error</h3>");
             sb.append("<p>The server at ");
-            Study.appendServer(sb, xnat);
+            Study.appendServer(sb, baseURL);
             sb.append(" is inaccessible (");
             sb.append(e.getMessage());
             sb.append("). Please contact your XNAT administrator ");

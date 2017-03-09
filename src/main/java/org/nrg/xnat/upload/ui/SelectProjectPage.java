@@ -34,6 +34,7 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
 
 	private final Logger logger = LoggerFactory.getLogger(SelectProjectPage.class);
 
+	private transient final UploadAssistantSettings _settings;
 	private transient final RestServer xnat;
 	private final           JList      list;
 	private final           Dimension  dimension;
@@ -42,10 +43,10 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
 		return STEP_DESCRIPTION;
 	}
 
-	public SelectProjectPage(final RestServer xnat, final Dimension dimension)
-	throws IOException,JSONException {
+	public SelectProjectPage(final UploadAssistantSettings settings, final RestServer xnat, final Dimension dimension) throws IOException,JSONException {
 		super();
 
+		_settings = settings;
 		this.xnat = xnat;
 
 		// We could just load the JList with Project objects.  Instead, we load it with
@@ -86,7 +87,7 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
             list.setListData(new Vector<>(xnat.getValues(PROJECTS_REST_PATH, "id")));
             logger.trace("SelectProjectPage ready with projects " + Arrays.toString(list.getComponents()));
         } catch (IOException e) {
-            logger.error("An error occurred trying to retrieve the list of projects from the current server at " + xnat.getURL(), e);
+            logger.error("An error occurred trying to retrieve the list of projects from the current server " + _settings.getCurrentXnatServer().getName(), e);
         }
         final JScrollPane pane = new JScrollPane(list);
 		if (null != dimension) {

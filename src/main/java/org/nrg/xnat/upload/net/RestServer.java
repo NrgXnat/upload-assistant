@@ -18,7 +18,6 @@ import org.json.JSONTokener;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.nrg.IOUtils;
 import org.nrg.dicom.dicomedit.functions.utils.Base64;
-import org.nrg.xnat.upload.ui.UIUtils;
 import org.nrg.xnat.upload.ui.UploadAssistantSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,18 +41,33 @@ public class RestServer {
         _defaultHeaders = ImmutableMap.of("User-Agent", "XNATUploadAssistant/" + _version, "Accept", "*/*");
     }
 
-    public void setXnatServer(final XnatServer server) {
-        _settings.saveServer(server);
-    }
+    public void addServiceAuthentication(final URL url, final boolean allowInsecureHttps, final String username, final char[] password) {
+        try {
+            final XnatServer server = new XnatServer(url, allowInsecureHttps, username, password);
+            _settings.saveServer(server);
+        } catch (MalformedURLException e) {
+            final String message = e.getMessage();
+            switch (message) {
+                case "host":
+                    logger.error("The submitted URL is not valid (no host specified): " + url.toString());
+                    return;
 
-    public void setBaseUrl(final URL url) {
-        _base = url;
-    }
+                case "query":
+                    logger.error("The submitted URL is not valid (query strings not permitted): " + url.toString());
+                    return;
 
-    public void addServiceAuthentication(final URL url, final String username, final char[] password) {
-        final XnatServer server = new XnatServer(url, username, password);
-        _settings.saveServer(server);
-        setBaseUrl(server.getUrl());
+                case "ref":
+                    logger.error("The submitted URL is not valid (page refs or anchors not permitted): " + url.toString());
+                    return;
+
+                case "path":
+                    logger.error("The submitted URL is not valid (only root or context URLs permitted, i.e. no path or only a single level of path): " + url.toString());
+                    return;
+
+                default:
+                    logger.error("There's something wrong with the URL submitted but I'm not sure what: " + url.toString(), e);
+            }
+        }
     }
 
     public Map<String, String> getConfigurationProperties(final String path, String... properties) throws IOException {
@@ -114,9 +128,9 @@ public class RestServer {
             boolean enabled = extractor.get("status").equals("enabled");
             if (enabled) {
                 final String siteWideAnonScript = (String) extractor.get("contents");
-                _settings.getXnatServer(_base.toString()).setSiteWideAnonScript(siteWideAnonScript);
+                _settings.getCurrentXnatServer().setSiteWideAnonScript(siteWideAnonScript);
             } else {
-                _settings.getXnatServer(_base.toString()).setSiteWideAnonScript(null);
+                _settings.getCurrentXnatServer().setSiteWideAnonScript(null);
             }
             return enabled;
         } catch (HttpException e) {
@@ -131,9 +145,9 @@ public class RestServer {
         try {
             isSiteWideAnonScriptEnabled();
         } catch (IOException e) {
-            logger.error("An error occurred trying to check whether the site-wide anon script is enabled for " + _base, e);
+            logger.error("An error occurred trying to check whether the site-wide anon script is enabled for " + _settings.getCurrentXnatServer().getName(), e);
         }
-        return StringUtils.defaultIfBlank(_settings.getXnatServer(_base.toString()).getSiteWideAnonScript(), "");
+        return StringUtils.defaultIfBlank(_settings.getCurrentXnatServer().getSiteWideAnonScript(), "");
     }
 
     public InputStream getSiteWideAnonScriptAsStream() {
@@ -208,10 +222,6 @@ public class RestServer {
         return extractor.getAliases();
     }
 
-    public URL getURL() {
-        return _base;
-    }
-
     /**
      * Adds an authorization-equivalent header to the provided request: a JSESSION cookie if
      * that's available, or Authorization: Basic otherwise.
@@ -221,7 +231,7 @@ public class RestServer {
      * @return connection The initialized connection.
      */
     public URLConnection addAuthorization(final URLConnection connection) {
-        final XnatServer server = _settings.getXnatServer(UIUtils.getCleanUrl(connection.getURL()).toString());
+        final XnatServer server = _settings.getCurrentXnatServer();
         if (server.getSessionCookie() == null) {
             addBasicAuthorization(connection, getPasswordAuthentication(server));
         } else {
@@ -322,8 +332,9 @@ public class RestServer {
     }
 
     private void request(final String path, final String method, final HttpURLConnectionProcessor processor) throws Exception {
+        final XnatServer server = _settings.getCurrentXnatServer();
         final Map<String, String> headers = Maps.newLinkedHashMap(_defaultHeaders);
-        final StringBuilder sb = new StringBuilder(_base.toString());
+        final StringBuilder sb = new StringBuilder(server.getUrl().toString());
         if ('/' != path.charAt(0)) {
             sb.append('/');
         }
@@ -347,11 +358,7 @@ public class RestServer {
             }
         }
 
-        final XnatServer server = new XnatServer(url);
-        final String serverName = server.getName();
-        if (_settings.hasServer(serverName)) {
-            addBasicAuthorizationToHeaderMap(headers, _settings.getXnatServer(serverName).getPasswordAuthentication());
-        }
+        addBasicAuthorizationToHeaderMap(headers, server.getPasswordAuthentication());
 
         logger.trace("opening connection to {}", url);
 
@@ -370,7 +377,10 @@ public class RestServer {
                         connection.setRequestProperty(me.getKey(), me.getValue());
                     }
                 }
-                connection.addRequestProperty("Cookie", server.getSessionCookie().toString());
+                final HttpCookie cookie = server.getSessionCookie();
+                if (cookie != null) {
+                    connection.addRequestProperty("Cookie", cookie.toString());
+                }
                 processor.prepare(connection);
                 final int responseCode = connection.getResponseCode();
 
@@ -494,7 +504,6 @@ public class RestServer {
         final URL url = server.getUrl();
         final String prompt = "Enter credentials for the XNAT server at " + url;
         final PasswordAuthentication collected = Authenticator.requestPasswordAuthentication(url.getHost(), null, url.getPort(), url.getProtocol(), prompt, url.getProtocol());
-        server.setUsername(collected.getUserName());
         server.setPassword(collected.getPassword());
         return collected;
     }
@@ -507,6 +516,4 @@ public class RestServer {
     private final String                  _title;
     private final String                  _version;
     private final Map<String, String>     _defaultHeaders;
-
-    private URL _base;
 }

@@ -72,6 +72,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
      * @param args Command-line arguments for the application.
      *
      * @throws IOException When something goes wrong reading data.
+     * @throws PintoException When an error occurs processing command-line arguments.
+     * @throws BackingStoreException When an error occurs accessing the Java Preferences store.
      */
     public UploadAssistant(final String[] args) throws IOException, PintoException, BackingStoreException {
         // TODO: Get the resource from a properties bundle.
@@ -139,7 +141,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             final Map<String, Object> params = buildParamsMap(_xnat);
 
             // First thing is to log into a server.
-            pages.add(new XnatServerAuthenticationPage(_settings));
+            pages.add(new XnatServerAuthenticationPage(_settings, _xnat));
 
             // TODO: Try to get rid of all these stored in the params map and just use the settings object where appropriate.
             final String  projectName    = _settings.getProject();
@@ -148,7 +150,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                 _log.trace("Using project: {}", projectName);
                 params.put(SelectProjectPage.PRODUCT_NAME, new Project(projectName, _xnat, params));
             } else {
-                pages.add(new SelectProjectPage(_xnat, dimension));
+                pages.add(new SelectProjectPage(_settings, _xnat, dimension));
                 _log.trace("project");
             }
 
@@ -353,9 +355,6 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         final Map<String, Object> params = Maps.newLinkedHashMap();
         params.put(Constants.UPLOAD_APP_SETTINGS_WIZ_PARAM, _settings);
         params.put(Constants.XNAT_REST_API_WIZ_PARAM, xnat);
-        params.put(Constants.XNAT_URL_WIZ_PARAM, xnat.getURL());
-        params.put(Constants.FIXED_SIZE_STREAMING_WIZ_PARAM, _settings.isUseFixedSizeStreaming());
-        params.put(Constants.N_UPLOAD_THREADS_WIZ_PARAM, _settings.getUploadThreads());
         return params;
     }
 

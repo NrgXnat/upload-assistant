@@ -45,6 +45,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 import static org.nrg.xnat.upload.ui.Constants.*;
+import static org.nrg.xnat.upload.ui.UIUtils.buildCommitEntity;
 
 public class Study extends MapEntity implements Entity, Session {
 
@@ -330,7 +331,8 @@ public class Study extends MapEntity implements Entity, Session {
 
             // Build the URL for POSTing zips
             final String adminEmail = (String) params.get(XNAT_ADMIN_EMAIL_WIZ_PARAM);
-            final URL baseURL = (URL) params.get(XNAT_URL_WIZ_PARAM);
+            final UploadAssistantSettings settings = (UploadAssistantSettings) params.get(UPLOAD_APP_SETTINGS_WIZ_PARAM);
+            final URL baseURL = settings.getCurrentXnatServer().getUrl();
             final URL dataPostURL;
             try {
                 final StringBuilder buffer = new StringBuilder(baseURL.toString());
@@ -353,10 +355,9 @@ public class Study extends MapEntity implements Entity, Session {
             } catch (MalformedURLException e) {
                 throw new RuntimeException(e);
             }
-            final boolean useFixedSize = (Boolean) params.get(FIXED_SIZE_STREAMING_WIZ_PARAM);
-            final int nThreads = (Integer) params.get(N_UPLOAD_THREADS_WIZ_PARAM);
 
-            // enterUploadAnalytics(project, subject, session, fileCount, dataPostURL, useFixedSize, nThreads);
+            final boolean useFixedSize = settings.isUseFixedSizeStreaming();
+            final int nThreads = settings.getUploadThreads();
 
             progress.setBusy("Preparing upload...");
             logger.trace("creating thread pool and executors");
@@ -439,31 +440,6 @@ public class Study extends MapEntity implements Entity, Session {
         }
     }
 
-    private JSONObject buildCommitEntity(final Map<?, ?> params) {
-        final JSONObject entity = new JSONObject();
-        final Collection<?> vars = (Collection<?>) params.get(AssignSessionVariablesPage.PRODUCT_NAME);
-        if (null == vars) {
-            logger.error("session variables not assigned in {}", params);
-        } else {
-            for (final Object o : vars) {
-                if (o instanceof SessionVariable) {
-                    final SessionVariable v = (SessionVariable) o;
-                    final String path = v.getExportField();
-                    if (!Strings.isNullOrEmpty(path)) {
-                        try {
-                            entity.put(path, v.getValue());
-                        } catch (JSONException exception) {
-                            String message = "unable to assign session variable " + path;
-                            logger.error(message, exception);
-                        }
-                    }
-                }
-            }
-        }
-        logger.trace("Built commit entity: {}", entity);
-        return entity;
-    }
-
     /**
      * The RestServer URL includes the web application part of the path.
      * If the given path starts with the web application path, returns the path
@@ -536,12 +512,14 @@ public class Study extends MapEntity implements Entity, Session {
                 if (null != params.get(SessionVariableNames.PROTOCOL_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue())) {
                     queryParams += "&PROTOCOL=" + ((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue();
                 }
-                xnat.doPost(getWebAppRelativePath(xnat.getURL(), url.getPath()) + queryParams, handler);
+                final UploadAssistantSettings settings = (UploadAssistantSettings) params.get(UPLOAD_APP_SETTINGS_WIZ_PARAM);
+                final URL baseURL = settings.getCurrentXnatServer().getUrl();
+                xnat.doPost(getWebAppRelativePath(baseURL, url.getPath()) + queryParams, handler);
 
                 String response = handler.getResponseEntity();
-                String resultPath = getWebAppRelativePath(xnat.getURL(), response);
+                String resultPath = getWebAppRelativePath(baseURL, response);
 
-                final URL result = new URL(xnat.getURL() + "/" + resultPath);
+                final URL result = new URL(baseURL + "/" + resultPath);
 
                 // TODO: build summary, notify user
                 final UploadResultPanel resultPanel = new UploadResultPanel(session, buildSessionViewURL(result, resultPath));
@@ -629,10 +607,6 @@ public class Study extends MapEntity implements Entity, Session {
             sb.append(":").append(httpPort);
         }
         return sb;
-    }
-
-    public static StringBuilder appendServer(final StringBuilder sb, final RestServer xnat) {
-        return appendServer(sb, xnat.getURL());
     }
 
     private static <T> StringBuilder buildHTMLFailureMessage(final StringBuilder sb, final Map<?, T> failures) {
