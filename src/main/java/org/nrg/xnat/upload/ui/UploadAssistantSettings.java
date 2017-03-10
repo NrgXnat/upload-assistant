@@ -11,6 +11,7 @@ import com.google.common.collect.Sets;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.framework.pinto.*;
 import org.nrg.xnat.upload.net.XnatServer;
+import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,6 +27,7 @@ import java.util.prefs.Preferences;
  * Contains command-line parameters and values.
  */
 public class UploadAssistantSettings extends AbstractPintoBean {
+
     public UploadAssistantSettings(final Object parent, String[] arguments) throws PintoException {
         super(parent, arguments);
 
@@ -44,6 +46,9 @@ public class UploadAssistantSettings extends AbstractPintoBean {
 
         final String current = _preferences.get("current", null);
         _current = StringUtils.isNotBlank(current) ? _servers.get(current) : null;
+
+        final String locale = _preferences.get("locale", null);
+        Messages.setLocale(StringUtils.isNotBlank(locale) ? Locale.forLanguageTag(locale) : Locale.getDefault());
     }
 
     @Override
@@ -418,7 +423,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
             if (StringUtils.isNotBlank(_serverStore.get(name, null))) {
                 _serverStore.remove(name);
             }
-            if (StringUtils.equals(_current.getName(), name)) {
+            if (_current != null && StringUtils.equals(_current.getName(), name)) {
                 _current = null;
             }
         }
@@ -433,7 +438,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      * @return The value set for the property, null if not found.
      */
     public String getProperty(final String property) {
-        return _properties.getProperty(property, null);
+        return getProperty(property, null);
     }
 
     /**
@@ -457,7 +462,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      */
     private Properties loadApplicationProperties() {
         final Properties properties = new Properties();
-        try (final InputStream input = getClass().getResourceAsStream("META-INF/application.properties")) {
+        try (final InputStream input = getClass().getResourceAsStream("/META-INF/application.properties")) {
             if (input != null) {
                 properties.load(input);
                 _log.debug("Loaded {} properties from META-INF/application.properties");
@@ -491,18 +496,6 @@ public class UploadAssistantSettings extends AbstractPintoBean {
             _log.error("Unable to access the user preference settings", e);
         }
         return properties;
-    }
-
-    /**
-     * Loads properties from override properties specified on the command line with the "-props" parameter. If no value
-     * was specified for this parameter, no properties are loaded.
-     *
-     * @param bean The application pinto bean from start-up.
-     *
-     * @return Properties loaded from the override properties specified on the command line.
-     */
-    private Properties loadOverrideProperties(final UploadAssistantSettings bean) {
-        return bean.getPropertiesFromFiles();
     }
 
     /**
@@ -558,6 +551,13 @@ public class UploadAssistantSettings extends AbstractPintoBean {
         _current = server;
     }
 
+    /**
+     *
+     */
+    public void unsetCurrentXnatServer() {
+        _current = null;
+    }
+
     private static final Logger _log = LoggerFactory.getLogger(UploadAssistantSettings.class);
 
     private final Preferences _preferences;
@@ -587,10 +587,10 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     private String     _expectedModality;
     private String     _log4jUrl;
 
-    private boolean _warnOnDupeSessionLabels           = true;
-    private boolean _allowOverwriteOnDupeSessionLabels = false;
-    private boolean _allowAppendOnDupeSessionLabels    = true;
-    private boolean _useFixedSizeStreaming             = true;
-    private int     _uploadThreads                     = 4;
-    private boolean _useLoggingExecutor                = false;
+    private boolean _warnOnDupeSessionLabels;
+    private boolean _allowOverwriteOnDupeSessionLabels;
+    private boolean _allowAppendOnDupeSessionLabels;
+    private boolean _useFixedSizeStreaming;
+    private int     _uploadThreads;
+    private boolean _useLoggingExecutor;
 }

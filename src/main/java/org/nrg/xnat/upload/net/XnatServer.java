@@ -3,14 +3,20 @@ package org.nrg.xnat.upload.net;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.nrg.xnat.upload.ui.UIUtils;
 
 import java.net.HttpCookie;
 import java.net.MalformedURLException;
 import java.net.PasswordAuthentication;
 import java.net.URL;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -41,7 +47,11 @@ public class XnatServer {
 
     public XnatServer(final URL url, final boolean allowInsecureHttps, final String username, final char[] password) throws MalformedURLException {
         _url = UIUtils.validateXnatServerUrl(url);
-        _allowInsecureHttps = allowInsecureHttps;
+        if (StringUtils.equals(url.getProtocol(), "https")) {
+            _allowInsecureHttps = allowInsecureHttps;
+        } else {
+            _allowInsecureHttps = null;
+        }
 
         if (StringUtils.isNotBlank(username)) {
             _username = username;
@@ -78,12 +88,35 @@ public class XnatServer {
         return _username;
     }
 
-    public boolean isAllowInsecureHttps() {
+    /**
+     * Gets the "allow insecure HTTPS" flag. This lets transactions ignore warnings about expired, self-signed, or
+     * untrusted certificates when calling secure connections. This should only be used in development environments or
+     * in circumstances where you are certain that the security certificate has not been compromised.
+     *
+     * If the {@link #getUrl() URL for the server instance} uses HTTP rather than HTTPS, this method will always return
+     * null.
+     *
+     * @return Returns <b>true</b> for servers using the HTTPS protocol if insecure HTTPS transactions are allowed and
+     * <b>false</b> if not. Returns null if the URL is configured to use HTTP.
+     */
+    public Boolean isAllowInsecureHttps() {
         return _allowInsecureHttps;
     }
 
-    public void setAllowInsecureHttps(final boolean allowInsecureHttps) {
-        _allowInsecureHttps = allowInsecureHttps;
+    /**
+     * Sets the "allow insecure HTTPS" flag. This lets transactions ignore warnings about expired, self-signed, or
+     * untrusted certificates when calling secure connections. This should only be used in development environments or
+     * in circumstances where you are certain that the security certificate has not been compromised.
+     *
+     * If the {@link #getUrl() URL for the server instance} uses HTTP rather than HTTPS, the value set for this is
+     * ignored.
+     *
+     * @param allowInsecureHttps Whether to allow insecure transactions.
+     */
+    public void setAllowInsecureHttps(final Boolean allowInsecureHttps) {
+        if (_allowInsecureHttps != null) {
+            _allowInsecureHttps = allowInsecureHttps;
+        }
     }
 
     @JsonIgnore
@@ -104,15 +137,30 @@ public class XnatServer {
     }
 
     @JsonIgnore
-    public HttpCookie getSessionCookie() {
-        if (StringUtils.isNotBlank(_jSessionId)) {
-            return new HttpCookie("JSESSIONID", _jSessionId);
+    public List<HttpCookie> getSessionCookies() {
+        return Lists.newArrayList(_cookies.values());
+    }
+
+    public void setSessionCookies(final String... cookies) {
+        final List<HttpCookie> parsed = Lists.newArrayList();
+        for (final String cookie : cookies) {
+            parsed.addAll(HttpCookie.parse(cookie));
         }
-        return null;
+        setSessionCookies(parsed);
+    }
+
+    public void setSessionCookies(final List<HttpCookie> cookies) {
+        for (final HttpCookie cookie : cookies) {
+            _cookies.put(cookie.getName(), cookie);
+        }
+    }
+
+    public boolean hasSessionId() {
+        return _cookies.containsKey("JSESSIONID");
     }
 
     public void setSessionId(final String jSessionId) {
-        _jSessionId = jSessionId;
+        setJSessionIdCookie(jSessionId);
     }
 
     @JsonIgnore
@@ -125,17 +173,53 @@ public class XnatServer {
     }
 
     @Override
+    public boolean equals(final Object o) {
+        if (this == o) {
+            return true;
+        }
+
+        if (!(o instanceof XnatServer)) {
+            return false;
+        }
+
+        final XnatServer server = (XnatServer) o;
+
+        return new EqualsBuilder()
+                .append(isAllowInsecureHttps(), server.isAllowInsecureHttps())
+                .append(getUrl(), server.getUrl())
+                .append(getUsername(), server.getUsername())
+                .append(getName(), server.getName())
+                .isEquals();
+    }
+
+    @Override
+    public int hashCode() {
+        return new HashCodeBuilder(17, 37)
+                .append(getUrl())
+                .append(isAllowInsecureHttps())
+                .append(getUsername())
+                .append(getName())
+                .toHashCode();
+    }
+
+    @Override
+
     public String toString() {
         return getName();
+    }
+
+    private void setJSessionIdCookie(final String jSessionId) {
+        _cookies.put("JSESSIONID", new HttpCookie("JSESSIONID", jSessionId));
     }
 
     private static final Pattern USER_INFO_PATTERN = Pattern.compile("(?<username>[^:@/]*):(?<password>[^:@]*)");
 
     private final URL     _url;
-    private       boolean _allowInsecureHttps;
+    private       Boolean _allowInsecureHttps;
     private final String  _username;
     private final String  _name;
     private       char[]  _password;
-    private       String  _jSessionId;
     private       String  _siteWideAnonScript;
+
+    private final Map<String, HttpCookie> _cookies = Maps.newHashMap();
 }

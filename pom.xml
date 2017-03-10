@@ -208,6 +208,10 @@
             </exclusions>
         </dependency>
         <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-web</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
@@ -320,12 +324,12 @@
         </dependency>
 
         <!-- Provided required for compilation, but provided by run-time environment -->
-        <!-- dependency>
+        <dependency>
             <groupId>org.sonatype.install4j</groupId>
             <artifactId>i4jruntime</artifactId>
             <version>6.1.5</version>
             <scope>provided</scope>
-        </dependency -->
+        </dependency>
 
         <!-- Test dependencies -->
         <dependency>
@@ -374,6 +378,11 @@
             <snapshots>
                 <enabled>true</enabled>
             </snapshots>
+        </repository>
+        <repository>
+            <name>EJ Technologies Install4j Repository</name>
+            <id>ej-technologies</id>
+            <url>http://maven.ej-technologies.com/repository</url>
         </repository>
         <repository>
             <name>XNAT Release Maven Repo</name>

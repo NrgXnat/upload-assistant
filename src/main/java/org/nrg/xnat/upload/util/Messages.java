@@ -11,6 +11,7 @@ package org.nrg.xnat.upload.util;
 
 import org.apache.commons.lang3.StringUtils;
 
+import java.text.MessageFormat;
 import java.util.Locale;
 import java.util.ResourceBundle;
 
@@ -57,7 +58,7 @@ public class Messages {
      * @return The requested resource formatted with the submitted arguments.
      */
     public static String getMessage(final String key, final Object... args) {
-        return String.format(getResourceBundle().getString(key), args);
+        return MessageFormat.format(getResourceBundle().getString(key), args);
     }
 
     /**

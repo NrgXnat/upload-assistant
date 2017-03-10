@@ -137,7 +137,7 @@ public class SelectSubjectPage extends WizardPage {
                         if (cause instanceof IOException) {
                             final Object[] options = {"Retry", "Cancel"};
                             final int n = JOptionPane.showOptionDialog(SelectSubjectPage.this,
-                                    "Unable to contact " + xnat,
+                                    "Unable to contact " + xnat + ": " + cause.getMessage(),
                                     "Network error",
                                     JOptionPane.YES_NO_OPTION,
                                     JOptionPane.ERROR_MESSAGE,

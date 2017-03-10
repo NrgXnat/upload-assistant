@@ -24,6 +24,7 @@ import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.SessionVariableNames;
 import org.nrg.xnat.upload.data.Subject;
 import org.nrg.xnat.upload.net.RestServer;
+import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,6 +32,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -88,7 +90,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.error("There was a start-up error related to command-line parameters or arguments: {}", _settings.getHelp());
         }
 
-        _closeHandler = new ExitAction(this);
+        _closeHandler = new ExitAction(this, _settings.getProperty(AboutAction.APPLICATION_NAME));
 
         setDefaultLookAndFeelDecorated(true);
 
@@ -99,8 +101,14 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
         // We need an alias for this to use inside the object initialization blocks below.
         setJMenuBar(new JMenuBar() {{
-            add(new JMenu("File") {{
-                add(new JMenuItem("Exit") {{
+            add(new JMenu(Messages.getMessage("menu.info.title")) {{
+                setMnemonic(KeyEvent.VK_I);
+                add(new JMenuItem(Messages.getMessage("menu.about.title")) {{
+                    setMnemonic(KeyEvent.VK_A);
+                    addActionListener(new AboutAction(this, _settings));
+                }});
+                add(new JMenuItem(Messages.getMessage("menu.exit.title")) {{
+                    setMnemonic(KeyEvent.VK_X);
                     addActionListener(_closeHandler);
                 }});
             }});

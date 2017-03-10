@@ -8,7 +8,9 @@
  */
 package org.nrg.xnat.upload.net;
 
+import com.google.common.base.Joiner;
 import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
@@ -18,6 +20,7 @@ import org.json.JSONTokener;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.nrg.IOUtils;
 import org.nrg.dicom.dicomedit.functions.utils.Base64;
+import org.nrg.xnat.upload.ui.AboutAction;
 import org.nrg.xnat.upload.ui.UploadAssistantSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,38 +39,9 @@ import static java.net.HttpURLConnection.*;
 public class RestServer {
     public RestServer(final UploadAssistantSettings settings) {
         _settings = settings;
-        _title = System.getProperty("application.name");
-        _version = System.getProperty("application.version");
+        _title = _settings.getProperty(AboutAction.APPLICATION_NAME);
+        _version = _settings.getProperty(AboutAction.APPLICATION_VERSION);
         _defaultHeaders = ImmutableMap.of("User-Agent", "XNATUploadAssistant/" + _version, "Accept", "*/*");
-    }
-
-    public void addServiceAuthentication(final URL url, final boolean allowInsecureHttps, final String username, final char[] password) {
-        try {
-            final XnatServer server = new XnatServer(url, allowInsecureHttps, username, password);
-            _settings.saveServer(server);
-        } catch (MalformedURLException e) {
-            final String message = e.getMessage();
-            switch (message) {
-                case "host":
-                    logger.error("The submitted URL is not valid (no host specified): " + url.toString());
-                    return;
-
-                case "query":
-                    logger.error("The submitted URL is not valid (query strings not permitted): " + url.toString());
-                    return;
-
-                case "ref":
-                    logger.error("The submitted URL is not valid (page refs or anchors not permitted): " + url.toString());
-                    return;
-
-                case "path":
-                    logger.error("The submitted URL is not valid (only root or context URLs permitted, i.e. no path or only a single level of path): " + url.toString());
-                    return;
-
-                default:
-                    logger.error("There's something wrong with the URL submitted but I'm not sure what: " + url.toString(), e);
-            }
-        }
     }
 
     public Map<String, String> getConfigurationProperties(final String path, String... properties) throws IOException {
@@ -230,14 +204,29 @@ public class RestServer {
      *
      * @return connection The initialized connection.
      */
-    public URLConnection addAuthorization(final URLConnection connection) {
+    public HttpURLConnection addAuthorization(final HttpURLConnection connection) {
         final XnatServer server = _settings.getCurrentXnatServer();
-        if (server.getSessionCookie() == null) {
-            addBasicAuthorization(connection, getPasswordAuthentication(server));
+        if (server.hasSessionId()) {
+            updateSessionCookies(connection);
         } else {
-            connection.addRequestProperty("Cookie", server.getSessionCookie().toString());
+            addBasicAuthorization(connection, getPasswordAuthentication(server));
         }
         return connection;
+    }
+
+    private void updateSessionCookies(final HttpURLConnection connection) {
+        final XnatServer server = _settings.getCurrentXnatServer();
+        final Map<String, List<String>> fields = connection.getHeaderFields();
+        final List<String> cookies = Lists.newArrayList();
+        if (fields.containsKey("Cookie")) {
+            cookies.addAll(fields.get("Cookie"));
+        }
+        if (fields.containsKey("Set-Cookie")) {
+            cookies.addAll(fields.get("Set-Cookie"));
+        }
+        if (cookies.size() > 0) {
+            server.setSessionCookies(cookies.toArray(new String[cookies.size()]));
+        }
     }
 
     /**
@@ -285,13 +274,21 @@ public class RestServer {
         return "Basic " + Base64.encode(auth.getUserName() + ":" + new String(auth.getPassword()));
     }
 
-    private static void addBasicAuthorizationToHeaderMap(final Map<String, String> m,
-                                                         final PasswordAuthentication auth) {
-        m.put(AUTHORIZATION_HEADER, makeBasicAuthorization(auth));
+    private static void addBasicAuthorizationToHeaderMap(final Map<String, String> headers, final PasswordAuthentication authentication) {
+        headers.put(AUTHORIZATION_HEADER, makeBasicAuthorization(authentication));
     }
 
-    private static void addBasicAuthorization(final URLConnection conn, final PasswordAuthentication auth) {
-        conn.addRequestProperty(AUTHORIZATION_HEADER, makeBasicAuthorization(auth));
+    private static void addBasicAuthorization(final URLConnection connection, final PasswordAuthentication authentication) {
+        final String value = makeBasicAuthorization(authentication);
+        final String header = connection.getRequestProperty(AUTHORIZATION_HEADER);
+        if (StringUtils.isNotBlank(header)) {
+            if (StringUtils.equals(value, header)) {
+                return;
+            }
+            connection.setRequestProperty(AUTHORIZATION_HEADER, value);
+        } else {
+            connection.addRequestProperty(AUTHORIZATION_HEADER, value);
+        }
     }
 
     /**
@@ -358,7 +355,11 @@ public class RestServer {
             }
         }
 
-        addBasicAuthorizationToHeaderMap(headers, server.getPasswordAuthentication());
+        if (server.hasSessionId()) {
+            headers.put("Cookie", Joiner.on("; ").join(server.getSessionCookies()));
+        } else {
+            addBasicAuthorizationToHeaderMap(headers, server.getPasswordAuthentication());
+        }
 
         logger.trace("opening connection to {}", url);
 
@@ -377,12 +378,10 @@ public class RestServer {
                         connection.setRequestProperty(me.getKey(), me.getValue());
                     }
                 }
-                final HttpCookie cookie = server.getSessionCookie();
-                if (cookie != null) {
-                    connection.addRequestProperty("Cookie", cookie.toString());
-                }
+
                 processor.prepare(connection);
                 final int responseCode = connection.getResponseCode();
+                updateSessionCookies(connection);
 
                 switch (responseCode) {
                     case HTTP_ACCEPTED:
