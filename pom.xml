@@ -77,7 +77,7 @@
         <signing.winKeystore>${basedir}/keystore.p12</signing.winKeystore>
         <signing.macKeystore>${basedir}/keystore.p12</signing.macKeystore>
         <app.version>${project.version}</app.version>
-        <app.updateRepo>https://bitbucket.org/xnatdev/upload-assistant/downloads/updates.xml</app.updateRepo>
+        <app.updateRepo>https://bitbucket.org/xnatdev/upload-assistant/downloads</app.updateRepo>
     </properties>
 
     <build>
@@ -118,7 +118,7 @@
                     <archive>
                         <manifest>
                             <addClasspath>true</addClasspath>
-                            <mainClass>${application.main.package}.${application.main.class}</mainClass>
+                            <mainClass>org.nrg.xnat.upload.ui.UploadAssistant</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
