@@ -22,8 +22,6 @@ import org.slf4j.LoggerFactory;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -49,8 +47,6 @@ public final class XnatServerAuthenticationPage extends WizardPage {
 
         _serverList = new JComboBox<String>() {{
             addItemListener(new ItemListener() {
-                boolean _isInitialized = false;
-
                 @Override
                 public void itemStateChanged(final ItemEvent event) {
                     switch (event.getStateChange()) {
@@ -61,22 +57,23 @@ public final class XnatServerAuthenticationPage extends WizardPage {
                             break;
 
                         case ItemEvent.SELECTED:
-                            if (_isInitialized) {
-                                _settings.setCurrentXnatServer((String) event.getItem());
-                            } else {
+                            final String selected = (String) event.getItem();
+                            final XnatServer server = _settings.setCurrentXnatServer(selected);
+                            if (server != null) {
                                 setSelectedItem(_settings.getCurrentXnatServer());
-                                _isInitialized = true;
-                            }
-                            final URL url = _settings.getCurrentXnatServer().getUrl();
-                            _url.setText(url.toString());
-                            if (_settings.getCurrentXnatServer().isAllowInsecureHttps() != null) {
-                                _allowInsecureHttps.setSelected(_settings.getCurrentXnatServer().isAllowInsecureHttps());
+                                final URL url = _settings.getCurrentXnatServer().getUrl();
+                                _url.setText(url.toString());
+                                if (_settings.getCurrentXnatServer().isAllowInsecureHttps() != null) {
+                                    _allowInsecureHttps.setSelected(_settings.getCurrentXnatServer().isAllowInsecureHttps());
+                                } else {
+                                    _allowInsecureHttps.setEnabled(false);
+                                }
+                                _username.setText(_settings.getCurrentXnatServer().getUsername());
+                                _delete.setEnabled(true);
                             } else {
-                                _allowInsecureHttps.setEnabled(false);
+                                _delete.setEnabled(false);
                             }
-                            _username.setText(_settings.getCurrentXnatServer().getUsername());
                             _save.setEnabled(false);
-                            _delete.setEnabled(true);
                             break;
                     }
                 }

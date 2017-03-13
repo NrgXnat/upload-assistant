@@ -229,7 +229,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                     params.put(ConfirmSessionDatePage.PRODUCT_NAME, scanDate);
                 }
             }
-            pages.add(new SelectFilesPage());
+            pages.add(new SelectFilesPage(_settings));
             _log.trace("files");
             if (StringUtils.isBlank(projectName)) {
                 pages.add(new SelectSessionPage(_xnat, _settings));

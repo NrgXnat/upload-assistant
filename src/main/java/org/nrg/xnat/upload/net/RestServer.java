@@ -205,12 +205,7 @@ public class RestServer {
      * @return connection The initialized connection.
      */
     public HttpURLConnection addAuthorization(final HttpURLConnection connection) {
-        final XnatServer server = _settings.getCurrentXnatServer();
-        if (server.hasSessionId()) {
-            updateSessionCookies(connection);
-        } else {
-            addBasicAuthorization(connection, getPasswordAuthentication(server));
-        }
+        setConnectionHeaders(connection, getConnectionHeaders());
         return connection;
     }
 
@@ -330,7 +325,6 @@ public class RestServer {
 
     private void request(final String path, final String method, final HttpURLConnectionProcessor processor) throws Exception {
         final XnatServer server = _settings.getCurrentXnatServer();
-        final Map<String, String> headers = Maps.newLinkedHashMap(_defaultHeaders);
         final StringBuilder sb = new StringBuilder(server.getUrl().toString());
         if ('/' != path.charAt(0)) {
             sb.append('/');
@@ -355,11 +349,7 @@ public class RestServer {
             }
         }
 
-        if (server.hasSessionId()) {
-            headers.put("Cookie", Joiner.on("; ").join(server.getSessionCookies()));
-        } else {
-            addBasicAuthorizationToHeaderMap(headers, server.getPasswordAuthentication());
-        }
+        final Map<String, String> headers = getConnectionHeaders();
 
         logger.trace("opening connection to {}", url);
 
@@ -373,11 +363,7 @@ public class RestServer {
                 connection.setDoInput(true);
                 connection.setDoOutput(true);
                 connection.setUseCaches(false);
-                for (final Map.Entry<String, String> me : headers.entrySet()) {
-                    if (!connection.getRequestProperties().containsKey(me.getKey())) {
-                        connection.setRequestProperty(me.getKey(), me.getValue());
-                    }
-                }
+                setConnectionHeaders(connection, headers);
 
                 processor.prepare(connection);
                 final int responseCode = connection.getResponseCode();
@@ -438,6 +424,25 @@ public class RestServer {
                 if (connection != null) {
                     connection.disconnect();
                 }
+            }
+        }
+    }
+
+    private Map<String, String> getConnectionHeaders() {
+        final XnatServer server = _settings.getCurrentXnatServer();
+        final Map<String, String> headers = Maps.newLinkedHashMap(_defaultHeaders);
+        if (server.hasSessionId()) {
+            headers.put("Cookie", Joiner.on("; ").join(server.getSessionCookies()));
+        } else {
+            addBasicAuthorizationToHeaderMap(headers, server.getPasswordAuthentication());
+        }
+        return headers;
+    }
+
+    private void setConnectionHeaders(final HttpURLConnection connection, final Map<String, String> headers) {
+        for (final Map.Entry<String, String> header : headers.entrySet()) {
+            if (!connection.getRequestProperties().containsKey(header.getKey())) {
+                connection.setRequestProperty(header.getKey(), header.getValue());
             }
         }
     }

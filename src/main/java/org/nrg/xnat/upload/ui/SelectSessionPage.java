@@ -60,7 +60,6 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
     }
 
     public SelectSessionPage(final RestServer xnat, final String project, final UploadAssistantSettings settings) throws Exception {
-
         setLayout(new BorderLayout());
         setLongDescription(LONG_DESCRIPTION);
         _xnat = xnat;

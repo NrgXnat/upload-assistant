@@ -28,6 +28,9 @@ import java.util.prefs.Preferences;
  */
 public class UploadAssistantSettings extends AbstractPintoBean {
 
+    public static final String CURRENT_XNAT_SERVER = "currentXnatServer";
+    public static final String CURRENT_DIRECTORY = "currentDirectory";
+
     public UploadAssistantSettings(final Object parent, String[] arguments) throws PintoException {
         super(parent, arguments);
 
@@ -44,8 +47,16 @@ public class UploadAssistantSettings extends AbstractPintoBean {
             _log.error("An error occurred trying to access the Java Preferences backing store", e);
         }
 
-        final String current = _preferences.get("current", null);
-        _current = StringUtils.isNotBlank(current) ? _servers.get(current) : null;
+        final String currentXnatServer = _preferences.get(CURRENT_XNAT_SERVER, null);
+        _currentXnatServer = StringUtils.isNotBlank(currentXnatServer) ? _servers.get(currentXnatServer) : null;
+
+        final String currentFolder = _preferences.get(CURRENT_DIRECTORY, null);
+        if (StringUtils.isNotBlank(currentFolder)) {
+            _currentDirectory = new File(currentFolder);
+            if (!_currentDirectory.exists()) {
+                _currentDirectory = null;
+            }
+        }
 
         final String locale = _preferences.get("locale", null);
         Messages.setLocale(StringUtils.isNotBlank(locale) ? Locale.forLanguageTag(locale) : Locale.getDefault());
@@ -213,7 +224,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
         return _expectedModality;
     }
 
-    @Parameter(value = "fss", longOption = "fixed-size-streaming", help = "Specifies whether fixed-size streaming should be used for upload. This is true by default.")
+    @Parameter(value = "fss", longOption = "fixed-size-streaming", defaultValue = "true", help = "Specifies whether fixed-size streaming should be used for upload. This is true by default.")
     public void setUseFixedSizeStreaming(final boolean useFixedSizeStreaming) {
         _useFixedSizeStreaming = useFixedSizeStreaming;
     }
@@ -223,7 +234,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
         return _useFixedSizeStreaming;
     }
 
-    @Parameter(value = "t", longOption = "n-upload-threads", type = Integer.class, help = "Specifies the number of upload threads to use. More threads can increase performance but also increase memory usage, which can cause the application to crash. The default value for this is 4.")
+    @Parameter(value = "t", longOption = "n-upload-threads", defaultValue = "4", help = "Specifies the number of upload threads to use. More threads can increase performance but also increase memory usage, which can cause the application to crash. The default value for this is 4.")
     public void setUploadThreads(final int uploadThreads) {
         _uploadThreads = uploadThreads;
     }
@@ -253,7 +264,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
         return _log4jUrl;
     }
 
-    @Parameter(value = "warn-on-dupes", longOption = "warn-on-dupe-session-labels", help = "Indicates whether the user should be warned when the specified session label already exists in the target project. This setting defaults to true.")
+    @Parameter(value = "warn-on-dupes", longOption = "warn-on-dupe-session-labels", defaultValue = "true", help = "Indicates whether the user should be warned when the specified session label already exists in the target project. This setting defaults to true.")
     public void setWarnOnDupeSessionLabels(final boolean warnOnDupeSessionLabels) {
         _warnOnDupeSessionLabels = warnOnDupeSessionLabels;
     }
@@ -263,7 +274,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
         return _warnOnDupeSessionLabels;
     }
 
-    @Parameter(value = "allow-dupe-overwrites", longOption = "allow-overwrite-on-dupe-session-labels", help = "Indicates whether uploads of sessions with duplicate labels should be uploaded with the overwrite flag turned on (this does not guarantee that the target XNAT server will allow the overwrite operation). This setting defaults to false.")
+    @Parameter(value = "allow-dupe-overwrites", longOption = "allow-overwrite-on-dupe-session-labels", defaultValue = "false", help = "Indicates whether uploads of sessions with duplicate labels should be uploaded with the overwrite flag turned on (this does not guarantee that the target XNAT server will allow the overwrite operation). This setting defaults to false.")
     public void setAllowOverwriteOnDupeSessionLabels(final boolean allowOverwriteOnDupeSessionLabels) {
         _allowOverwriteOnDupeSessionLabels = allowOverwriteOnDupeSessionLabels;
     }
@@ -273,7 +284,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
         return _allowOverwriteOnDupeSessionLabels;
     }
 
-    @Parameter(value = "allow-dupe-appends", longOption = "allow-append-on-dupe-session-labels", help = "Indicates whether uploads of sessions with duplicate labels should be uploaded with the append flag turned on (this does not guarantee that the target XNAT server will allow the append operation).")
+    @Parameter(value = "allow-dupe-appends", longOption = "allow-append-on-dupe-session-labels", defaultValue = "true", help = "Indicates whether uploads of sessions with duplicate labels should be uploaded with the append flag turned on (this does not guarantee that the target XNAT server will allow the append operation).")
     public void setAllowAppendOnDupeSessionLabels(final boolean allowAppendOnDupeSessionLabels) {
         _allowAppendOnDupeSessionLabels = allowAppendOnDupeSessionLabels;
     }
@@ -393,7 +404,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      * @return The currently selected server definition.
      */
     public XnatServer getCurrentXnatServer() {
-        return _current;
+        return _currentXnatServer;
     }
 
     /**
@@ -423,8 +434,8 @@ public class UploadAssistantSettings extends AbstractPintoBean {
             if (StringUtils.isNotBlank(_serverStore.get(name, null))) {
                 _serverStore.remove(name);
             }
-            if (_current != null && StringUtils.equals(_current.getName(), name)) {
-                _current = null;
+            if (_currentXnatServer != null && StringUtils.equals(_currentXnatServer.getName(), name)) {
+                _currentXnatServer = null;
             }
         }
     }
@@ -532,12 +543,12 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      * @return The {@link XnatServer server instance} that was retrieved from the submitted name and set as current.
      */
     public XnatServer setCurrentXnatServer(final String name) {
-        if ((_current == null || !StringUtils.equals(_current.getName(), name)) && _servers.containsKey(name)) {
-            _current = _servers.get(name);
-            _preferences.put("current", name);
+        if ((_currentXnatServer == null || !StringUtils.equals(_currentXnatServer.getName(), name)) && _servers.containsKey(name)) {
+            _currentXnatServer = _servers.get(name);
+            _preferences.put(CURRENT_XNAT_SERVER, name);
         }
 
-        return _current;
+        return _currentXnatServer;
     }
 
     /**
@@ -548,14 +559,23 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      * @param server The server to set as current.
      */
     public void setCurrentXnatServer(final XnatServer server) {
-        _current = server;
+        _currentXnatServer = server;
     }
 
     /**
      *
      */
     public void unsetCurrentXnatServer() {
-        _current = null;
+        _currentXnatServer = null;
+    }
+
+    public File getCurrentDirectory() {
+        return _currentDirectory;
+    }
+
+    public void setCurrentDirectory(final File currentDirectory) {
+        _currentDirectory = currentDirectory;
+        _preferences.put(CURRENT_DIRECTORY, currentDirectory.getAbsolutePath());
     }
 
     private static final Logger _log = LoggerFactory.getLogger(UploadAssistantSettings.class);
@@ -572,7 +592,8 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     private final List<File>   _files     = Lists.newArrayList();
     private final Set<String>  _missing   = Sets.newHashSet();
 
-    private XnatServer _current;
+    private XnatServer _currentXnatServer;
+    private File       _currentDirectory;
     private String     _jSessionId;
     private String     _server;
     private String     _address;
