@@ -10,7 +10,6 @@ package org.nrg.xnat.upload.net;
 
 import com.google.common.base.Joiner;
 import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
@@ -25,9 +24,14 @@ import org.nrg.xnat.upload.ui.UploadAssistantSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.net.ssl.*;
 import java.io.*;
 import java.net.*;
 import java.net.HttpURLConnection;
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -209,42 +213,41 @@ public class RestServer {
         return connection;
     }
 
-    private void updateSessionCookies(final HttpURLConnection connection) {
-        final XnatServer server = _settings.getCurrentXnatServer();
-        final Map<String, List<String>> fields = connection.getHeaderFields();
-        final List<String> cookies = Lists.newArrayList();
-        if (fields.containsKey("Cookie")) {
-            cookies.addAll(fields.get("Cookie"));
+    public void updateSessionCookies(final HttpURLConnection connection) {
+        _settings.getCurrentXnatServer().setSessionCookies(connection);
+    }
+
+    public HttpURLConnection verifyServer(final String address, final boolean allowInsecureHttps, final String username, final char[] password) throws IOException {
+        if (StringUtils.isBlank(address)) {
+            return null;
         }
-        if (fields.containsKey("Set-Cookie")) {
-            cookies.addAll(fields.get("Set-Cookie"));
-        }
-        if (cookies.size() > 0) {
-            server.setSessionCookies(cookies.toArray(new String[cookies.size()]));
+
+        final PasswordAuthentication authentication = new PasswordAuthentication(username, password);
+        if (address.matches("http[s]?://")) {
+            return getConnection(new URL(address), authentication, allowInsecureHttps);
+        } else {
+            try {
+                return getConnection(new URL("https://" + address), authentication, allowInsecureHttps);
+            } catch (ConnectException e) {
+                return getConnection(new URL("http://" + address), authentication, allowInsecureHttps);
+            }
         }
     }
 
-    /**
-     * Get the logged in user from the server
-     *
-     * @return logged in user string
-     *
-     * @throws IOException When error occurs during server I/O.
-     */
-    public String getUserAuthMessage() throws IOException {
-        final StringResponseProcessor rp = new StringResponseProcessor();
-        try {
-            request("/data/auth", "GET", rp);
-            return rp.toString();
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            final IOException ioe = new IOException();
-            ioe.initCause(e);
-            throw ioe;
-        }
-    }
+    private HttpURLConnection getConnection(final URL url, final PasswordAuthentication authentication, final boolean allowInsecureHttps) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        connection.setRequestMethod("GET");
+        connection.setDoInput(true);
+        connection.setDoOutput(true);
+        connection.setUseCaches(false);
+        final Map<String, String> headers = Maps.newLinkedHashMap(_defaultHeaders);
+        addBasicAuthorizationToHeaderMap(headers, authentication);
+        setConnectionHeaders(connection, getConnectionHeaders());
+        final int response = connection.getResponseCode();
+        logger.debug("Got response {} authenticating against {} with username {}", response, url.toString(), authentication.getUserName());
+        return connection;
 
+    }
     static JSONObject extractJSONEntity(final InputStream in)
             throws IOException, JSONException {
         return new JSONObject(new JSONTokener(new InputStreamReader(in)));
@@ -439,7 +442,7 @@ public class RestServer {
         return headers;
     }
 
-    private void setConnectionHeaders(final HttpURLConnection connection, final Map<String, String> headers) {
+    private static void setConnectionHeaders(final HttpURLConnection connection, final Map<String, String> headers) {
         for (final Map.Entry<String, String> header : headers.entrySet()) {
             if (!connection.getRequestProperties().containsKey(header.getKey())) {
                 connection.setRequestProperty(header.getKey(), header.getValue());
@@ -511,6 +514,43 @@ public class RestServer {
         server.setPassword(collected.getPassword());
         return collected;
     }
+
+    private static void makeInsecure() throws KeyManagementException, NoSuchAlgorithmException {
+        // Install the all-trusting socket factory and host verifier
+        final SSLContext context = SSLContext.getInstance("SSL");
+        context.init(null, TRUSTING_MANAGER, new SecureRandom());
+
+        HttpsURLConnection.setDefaultSSLSocketFactory(context.getSocketFactory());
+        HttpsURLConnection.setDefaultHostnameVerifier(TRUSTING_VERIFIER);
+    }
+
+    private static void makeSecure() throws KeyManagementException, NoSuchAlgorithmException {
+        // Install the all-trusting socket factory and host verifier
+        HttpsURLConnection.setDefaultSSLSocketFactory(DEFAULT_SOCKET_FACTORY);
+        HttpsURLConnection.setDefaultHostnameVerifier(DEFAULT_VERIFIER);
+    }
+
+    private static final HostnameVerifier DEFAULT_VERIFIER       = HttpsURLConnection.getDefaultHostnameVerifier();
+    private static final SSLSocketFactory DEFAULT_SOCKET_FACTORY = HttpsURLConnection.getDefaultSSLSocketFactory();
+
+    private static final TrustManager[] TRUSTING_MANAGER = new TrustManager[]{new X509TrustManager() {
+        public X509Certificate[] getAcceptedIssuers() {
+            return null;
+        }
+
+        public void checkClientTrusted(final X509Certificate[] certs, final String authType) {
+        }
+
+        public void checkServerTrusted(final X509Certificate[] certs, final String authType) {
+        }
+    }};
+
+    // Create all-trusting host name verifier
+    private static final HostnameVerifier TRUSTING_VERIFIER = new HostnameVerifier() {
+        public boolean verify(String hostname, SSLSession session) {
+            return true;
+        }
+    };
 
     private static final Logger logger = LoggerFactory.getLogger(RestServer.class);
     private static final String GET    = "GET", PUT = "PUT", POST = "POST";

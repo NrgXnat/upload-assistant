@@ -55,7 +55,7 @@ public class UIUtils {
      */
     public static URL getCleanUrl(final String url) {
         try {
-            return getUrlExtrapolateProtocol(url.endsWith("/") ? StringUtils.removeEnd(url, "/") : url);
+            return new URL(url.endsWith("/") ? StringUtils.removeEnd(url, "/") : url);
         } catch (MalformedURLException e) {
             throw new RuntimeException(e);    // can't imagine how this would happen
         }
@@ -73,30 +73,6 @@ public class UIUtils {
             return getCleanUrl(url.toString());
         }
         return url;
-    }
-
-    public static URL getUrlExtrapolateProtocol(final URL url) {
-        if (StringUtils.isNotBlank(url.getProtocol())) {
-            return url;
-        }
-        try {
-            return url.getPort() == -1 ? new URL("https", url.getHost(), url.getPath()) : new URL("https", url.getHost(), url.getPort(), url.getPath());
-        } catch (MalformedURLException e) {
-            // This should never happen because we already know that the URL is well formed.
-            _log.error("Something that shouldn't have happened happened: a previously well-formed URL created a malformed URL: " + url.toString(), e);
-            return null;
-        }
-    }
-
-    public static URL getUrlExtrapolateProtocol(final String url) throws MalformedURLException {
-        try {
-            return new URL(url);
-        } catch (MalformedURLException e) {
-            if (!url.matches("^http[s]?://")) {
-                return new URL("https://" + url);
-            }
-            throw e;
-        }
     }
 
     /**
@@ -258,10 +234,6 @@ public class UIUtils {
         return entity;
     }
 
-    public static URL validateXnatServerUrl(final String url) throws MalformedURLException {
-        return validateXnatServerUrl(getUrlExtrapolateProtocol(url));
-    }
-
     public static URL validateXnatServerUrl(final URL url) throws MalformedURLException {
         if (StringUtils.isBlank(url.getHost())) {
             throw new MalformedURLException("host");
@@ -275,7 +247,7 @@ public class UIUtils {
         if (getXnatServerPathElements(url) > 1) {
             throw new MalformedURLException("path");
         }
-        return getCleanUrl(getUrlExtrapolateProtocol(url));
+        return getCleanUrl(url);
     }
 
     public static int getXnatServerPathElements(final URL url) {
@@ -284,7 +256,7 @@ public class UIUtils {
 
     public static String formatXnatServerName(final String url, final String username) {
         try {
-            return formatXnatServerName(validateXnatServerUrl(url), username);
+            return formatXnatServerName(validateXnatServerUrl(new URL(url)), username);
         } catch (MalformedURLException e) {
             _log.error("The URL " + url + " is not valid, please try again.");
             return null;

@@ -11,10 +11,7 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.nrg.xnat.upload.ui.UIUtils;
 
-import java.net.HttpCookie;
-import java.net.MalformedURLException;
-import java.net.PasswordAuthentication;
-import java.net.URL;
+import java.net.*;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -34,15 +31,7 @@ public class XnatServer {
     }
 
     public XnatServer(final String url, final boolean allowInsecureHttps, final String username, final char[] password) throws MalformedURLException {
-        this(UIUtils.getUrlExtrapolateProtocol(url), allowInsecureHttps, username, password);
-    }
-
-    public XnatServer(final URL url) throws MalformedURLException {
-        this(url, false, null, null);
-    }
-
-    public XnatServer(final URL url, final boolean allowInsecureHttps, final String username) throws MalformedURLException {
-        this(url, allowInsecureHttps, username, null);
+        this(new URL(url), allowInsecureHttps, username, password);
     }
 
     public XnatServer(final URL url, final boolean allowInsecureHttps, final String username, final char[] password) throws MalformedURLException {
@@ -155,6 +144,20 @@ public class XnatServer {
         }
     }
 
+    public void setSessionCookies(final HttpURLConnection connection) {
+        final Map<String, List<String>> fields = connection.getHeaderFields();
+        final List<String> cookies = Lists.newArrayList();
+        if (fields.containsKey("Cookie")) {
+            cookies.addAll(fields.get("Cookie"));
+        }
+        if (fields.containsKey("Set-Cookie")) {
+            cookies.addAll(fields.get("Set-Cookie"));
+        }
+        if (cookies.size() > 0) {
+            setSessionCookies(cookies.toArray(new String[cookies.size()]));
+        }
+    }
+
     public boolean hasSessionId() {
         return _cookies.containsKey("JSESSIONID");
     }
@@ -203,9 +206,12 @@ public class XnatServer {
     }
 
     @Override
-
     public String toString() {
         return getName();
+    }
+
+    public boolean matches(final String url, final Boolean allowInsecureHttps, final String username) {
+        return new EqualsBuilder().append(_url.toString(), url).append(_allowInsecureHttps, allowInsecureHttps).append(_username, username).isEquals();
     }
 
     private void setJSessionIdCookie(final String jSessionId) {

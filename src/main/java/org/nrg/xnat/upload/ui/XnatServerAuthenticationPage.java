@@ -8,6 +8,7 @@
  */
 package org.nrg.xnat.upload.ui;
 
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
@@ -23,7 +24,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.IOException;
-import java.net.MalformedURLException;
+import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Collections;
 import java.util.List;
@@ -122,20 +123,26 @@ public final class XnatServerAuthenticationPage extends WizardPage {
         _save = new JButton(Messages.getMessage("xnatserverauthenticationpage.controls.save")) {{
             addActionListener(new ActionListener() {
                 @Override
-                public void actionPerformed(final ActionEvent e) {
-                    final XnatServer server = getXnatServerFromControls();
-                    if (server == null) {
-                        final String url = _url.getText();
-                        UIUtils.handleUserError(parent, Messages.getMessage("xnatserverauthenticationpage.invalidurl.message", url), Messages.getMessage("xnatserverauthenticationpage.invalidurl.title", url), JOptionPane.INFORMATION_MESSAGE);
-                    } else {
-                        if (_settings.hasServer(server.getName())) {
-                            _settings.saveServer(server);
+                public void actionPerformed(final ActionEvent event) {
+                    try {
+                        final XnatServer server = getXnatServerFromControls();
+                        if (server == null) {
+                            final String url = _url.getText();
+                            UIUtils.handleUserError(parent, Messages.getMessage("xnatserverauthenticationpage.invalidserver.message", url), Messages.getMessage("xnatserverauthenticationpage.invalidserver.title", url), JOptionPane.INFORMATION_MESSAGE);
                         } else {
-                            _settings.saveServer(server);
-                            populateServerList();
+                            if (_settings.hasServer(server.getName())) {
+                                _settings.saveServer(server);
+                            } else {
+                                _settings.saveServer(server);
+                                populateServerList();
+                            }
+                            _settings.setCurrentXnatServer(server);
+                            _serverList.setSelectedItem(server.getName());
                         }
-                        _settings.setCurrentXnatServer(server);
-                        _serverList.setSelectedItem(server.getName());
+                    } catch (IOException e) {
+                        final String errorMessage = Messages.getMessage("xnatserverauthenticationpage.ioerror.message", e.getMessage());
+                        UIUtils.handleApplicationError(parent, errorMessage);
+                        _log.error(errorMessage, e);
                     }
                 }
             });
@@ -221,31 +228,24 @@ public final class XnatServerAuthenticationPage extends WizardPage {
     public WizardPanelNavResult allowNext(final String stepName, final Map settings, final Wizard wizard) {
         final String message = validateContents(this, null);
         if (message != null) {
-            UIUtils.handleUserError(this, message, Messages.getMessage("xnatserverauthenticationpage.entercredentials.title"));
+            UIUtils.handleUserError(this, message, Messages.getMessage("xnatserverauthenticationpage.invalidserver.title"));
             return WizardPanelNavResult.REMAIN_ON_PAGE;
         }
-
-        final XnatServer server = getXnatServerFromControls();
-        if (server == null) {
-            UIUtils.handleUserError(this, Messages.getMessage("xnatserverauthenticationpage.entercredentials.message"), Messages.getMessage("xnatserverauthenticationpage.entercredentials.title"));
-            return WizardPanelNavResult.REMAIN_ON_PAGE;
-        }
-
-        _settings.setCurrentXnatServer(server);
 
         try {
-            final String authentication = _xnat.getUserAuthMessage();
-            if (StringUtils.isNotBlank(authentication)) {
+            final XnatServer server = getXnatServerFromControls();
+            if (server != null) {
+                _settings.setCurrentXnatServer(server);
                 return WizardPanelNavResult.PROCEED;
             } else {
-                UIUtils.handleUserError(this, Messages.getMessage("xnatserverauthenticationpage.entercredentials.message"), Messages.getMessage("xnatserverauthenticationpage.entercredentials.title"));
+                return WizardPanelNavResult.REMAIN_ON_PAGE;
             }
         } catch (IOException e) {
-            UIUtils.handleApplicationError(this, Messages.getMessage("xnatserverauthenticationpage.ioerror.message", server.getName()));
-            _log.error("An unknown I/O error occurred", e);
+            final String errorMessage = Messages.getMessage("xnatserverauthenticationpage.ioerror.message", e.getMessage());
+            UIUtils.handleApplicationError(this, errorMessage);
+            _log.error(errorMessage, e);
+            return WizardPanelNavResult.REMAIN_ON_PAGE;
         }
-
-        return WizardPanelNavResult.REMAIN_ON_PAGE;
     }
 
     /**
@@ -253,7 +253,7 @@ public final class XnatServerAuthenticationPage extends WizardPage {
      */
     @Override
     protected String validateContents(final Component component, final Object event) {
-        return hasAllAuthValues() ? null : Messages.getMessage("xnatserverauthenticationpage.entercredentials.message");
+        return hasAllAuthValues() ? null : Messages.getMessage("xnatserverauthenticationpage.invalidserver.message");
     }
 
     /**
@@ -262,16 +262,20 @@ public final class XnatServerAuthenticationPage extends WizardPage {
      *
      * @return A transient instance of {@link XnatServer} if valid values are specified, null otherwise.
      */
-    private XnatServer getXnatServerFromControls() {
+    private XnatServer getXnatServerFromControls() throws IOException {
         final String url = _url.getText();
         final Boolean allowInsecureHttps = _allowInsecureHttps.isEnabled() && _allowInsecureHttps.isSelected();
         final String username = _username.getText();
         final char[] password = _password.getPassword();
-        try {
-            return new XnatServer(url, allowInsecureHttps, username, password);
-        } catch (MalformedURLException e) {
+
+        final HttpURLConnection connection = _xnat.verifyServer(url, allowInsecureHttps, username, password);
+        if (connection == null) {
             return null;
         }
+
+        final XnatServer server = new XnatServer(connection.getURL(), allowInsecureHttps, username, password);
+        server.setSessionCookies(connection);
+        return server;
     }
 
     /**
@@ -283,8 +287,16 @@ public final class XnatServerAuthenticationPage extends WizardPage {
      * @return Returns <b>true</b> if the server can be saved, <b>false</b> otherwise.
      */
     private boolean canSaveXnatServer() {
-        final XnatServer current = getXnatServerFromControls();
-        return current != null && !current.equals(_settings.getCurrentXnatServer());
+        final String  url                = _url.getText();
+        final Boolean allowInsecureHttps = _allowInsecureHttps.isEnabled() && _allowInsecureHttps.isSelected();
+        final String  username           = _username.getText();
+        final char[]  password           = _password.getPassword();
+        final boolean isComplete         = StringUtils.isNoneBlank(url, username) && ArrayUtils.isNotEmpty(password);
+        if (!isComplete) {
+            return false;
+        }
+        final XnatServer current = _settings.getCurrentXnatServer();
+        return current == null || !current.matches(url, allowInsecureHttps, username);
     }
 
     /**
