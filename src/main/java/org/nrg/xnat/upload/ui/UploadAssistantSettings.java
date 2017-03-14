@@ -466,6 +466,13 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     }
 
     /**
+     * Clears all currently saved preferences in the user's preference store.
+     */
+    public void clearUserPreferences() throws BackingStoreException {
+        _preferences.clear();
+    }
+
+    /**
      * Loads properties from the default <b>META-INF/application.properties</b> configuration and any overrides
      * specified on the command line with the "-props" parameter.
      *

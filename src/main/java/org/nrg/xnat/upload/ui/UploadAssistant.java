@@ -16,7 +16,6 @@ import org.netbeans.api.wizard.WizardDisplayer;
 import org.netbeans.api.wizard.WizardResultReceiver;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
-import org.nrg.framework.net.JSESSIONIDCookie;
 import org.nrg.framework.pinto.PintoApplication;
 import org.nrg.framework.pinto.PintoException;
 import org.nrg.xnat.upload.data.AssignedSessionVariable;
@@ -107,6 +106,10 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                     setMnemonic(KeyEvent.VK_A);
                     addActionListener(new AboutAction(this, _settings));
                 }});
+                add(new JMenuItem(Messages.getMessage("menu.clear.title")) {{
+                    setMnemonic(KeyEvent.VK_A);
+                    addActionListener(new ClearPreferencesAction(this, _settings));
+                }});
                 add(new JMenuItem(Messages.getMessage("menu.exit.title")) {{
                     setMnemonic(KeyEvent.VK_X);
                     addActionListener(_closeHandler);
@@ -143,22 +146,22 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.trace("{} initializing pages", this);
             LoggingThreadPoolExecutor.setUseLoggingExecutor(_settings.isUseLoggingExecutor());
 
-            _xnat = new RestServer(_settings);
+            final RestServer xnat = new RestServer(_settings);
 
             final List<WizardPage>    pages  = Lists.newArrayList();
-            final Map<String, Object> params = buildParamsMap(_xnat);
+            final Map<String, Object> params = buildParamsMap(xnat);
 
             // First thing is to log into a server.
-            pages.add(new XnatServerAuthenticationPage(_settings, _xnat));
+            pages.add(new XnatServerAuthenticationPage(_settings, xnat));
 
             // TODO: Try to get rid of all these stored in the params map and just use the settings object where appropriate.
             final String  projectName    = _settings.getProject();
             final boolean hasProjectName = StringUtils.isNotBlank(projectName);
             if (hasProjectName) {
                 _log.trace("Using project: {}", projectName);
-                params.put(SelectProjectPage.PRODUCT_NAME, new Project(projectName, _xnat, params));
+                params.put(SelectProjectPage.PRODUCT_NAME, new Project(projectName, xnat, params));
             } else {
-                pages.add(new SelectProjectPage(_settings, _xnat, dimension));
+                pages.add(new SelectProjectPage(_settings, xnat, dimension));
                 _log.trace("project");
             }
 
@@ -180,7 +183,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             }
 
             if (params.get(SelectSubjectPage.PRODUCT_NAME) == null) {
-                pages.add(new SelectSubjectPage(_xnat, dimension));
+                pages.add(new SelectSubjectPage(xnat, dimension));
                 _log.trace("Added select subject page");
             }
 
@@ -224,7 +227,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             if (UIUtils.getConfirmSessionDatePage()) {
                 if (scanDate == null) {
                     params.put(ConfirmSessionDatePage.PRODUCT_NAME, "no_session_date");
-                    pages.add(new ConfirmSessionDatePage(_xnat));
+                    pages.add(new ConfirmSessionDatePage(xnat));
                 } else if (scanDate.getTime() == 0) {
                     params.put(ConfirmSessionDatePage.PRODUCT_NAME, scanDate);
                 }
@@ -232,12 +235,12 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             pages.add(new SelectFilesPage(_settings));
             _log.trace("files");
             if (StringUtils.isBlank(projectName)) {
-                pages.add(new SelectSessionPage(_xnat, _settings));
+                pages.add(new SelectSessionPage(xnat, _settings));
             } else {
-                pages.add(new SelectSessionPage(_xnat, projectName, _settings));
+                pages.add(new SelectSessionPage(xnat, projectName, _settings));
             }
             _log.trace("session");
-            pages.add(new AssignSessionVariablesPage(_xnat));
+            pages.add(new AssignSessionVariablesPage(xnat));
             _log.trace("session variables");
             _log.trace("{} creating wizard", this);
             final Wizard wizard = WizardPage.createWizard(pages.toArray(new WizardPage[pages.size()]), new UploadWizardResultProducer(Executors.newCachedThreadPool()));
@@ -249,45 +252,6 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         }
 
         _log.trace("{} ready", this);
-    }
-
-    /**
-     * Tests all the various scenarios where the user may have specified enough information to interact with an XNAT
-     * server without requiring them to enter authentication information. This would include:
-     *
-     * <ul>
-     * <li>
-     * A server address through the {@link UploadAssistantSettings#getAddress()} parameter, along with a
-     * username and password or JSESSIONID token
-     * </li>
-     * <li>
-     * A server definition stored in the preferences service through the {@link UploadAssistantSettings#getServer()}
-     * parameter, along with a username and password (or just password if the username is included in the server
-     * definition) or JSESSIONID token
-     * </li>
-     * </ul>
-     *
-     * If these conditions aren't met, the user will need to authenticate, although a specified address, server
-     * definition, or other attributes may still be used to populate the authentication information.
-     *
-     * If these conditions are met, this method tests the validity of the specified options by attempting a basic query
-     * to the specified server. If a username and password were specified, this method will return the resulting
-     * JSESSIONID token in an instance of the {@link JSESSIONIDCookie} class.
-     *
-     * In any case where authentication can't be achieved, whether the conditions aren't met or the credentials are
-     * invalid or expired, this method returns null.
-     *
-     * @return Returns a valid JSESSIONID token if sufficient information exists to attempt to authenticate and the
-     * authentication information is valid, null otherwise.
-     */
-    private JSESSIONIDCookie hasValidAuthentication() {
-        // TODO: Implement checking the various attributes for authentication. This below is obviously silly.
-        if (StringUtils.isNotBlank(_settings.getAddress()) &&
-            StringUtils.isNotBlank(_settings.getUsername()) &&
-            StringUtils.isNotBlank(_settings.getPassword())) {
-            return new JSESSIONIDCookie("XXXXXXXXXXXX");
-        }
-        return null;
     }
 
     /**
@@ -373,6 +337,5 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
     private static final Logger _log = LoggerFactory.getLogger(UploadAssistant.class);
 
-    private       RestServer               _xnat;
     private final UploadAssistantSettings  _settings;
 }
