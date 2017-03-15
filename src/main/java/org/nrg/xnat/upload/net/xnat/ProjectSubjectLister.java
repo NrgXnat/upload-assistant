@@ -34,6 +34,6 @@ public final class ProjectSubjectLister implements Callable<Map<String,String>> 
 	 * @see java.util.concurrent.Callable#call()
 	 */
 	public Map<String,String> call() throws IOException, JSONException {
-		return xnat.getAliases(uri, "label", "ID");
+		return xnat.getAliases(uri);
 	}
 }

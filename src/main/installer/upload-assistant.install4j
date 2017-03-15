@@ -11,7 +11,7 @@
       <envVar name="JAVA_HOME" />
       <envVar name="JDK_HOME" />
     </searchSequence>
-    <variables/>
+    <variables />
     <mergedProjects />
     <codeSigning macEnabled="true" macPkcs12File="${compiler:macKeystore}" windowsEnabled="true" windowsKeySource="pkcs12" windowsPvkFile="" windowsSpcFile="" windowsPkcs12File="${compiler:winKeystore}" />
   </application>
@@ -46,10 +46,10 @@
       <executable name="upload-assistant" type="1" iconSet="true" iconFile="" executableDir="bin" redirectStderr="true" stderrFile="error.log" stderrMode="overwrite" redirectStdout="false" stdoutFile="output.log" stdoutMode="overwrite" failOnStderrOutput="true" executableMode="1" changeWorkingDirectory="true" workingDirectory="." singleInstance="false" serviceStartType="2" serviceDependencies="" serviceDescription="" jreLocation="" executionLevel="asInvoker" checkConsoleParameter="false" globalSingleInstance="false" singleInstanceActivate="true" dpiAware="false">
         <versionInfo include="false" fileVersion="" fileDescription="" legalCopyright="" internalName="" productName="" />
       </executable>
-      <splashScreen show="true" width="419" height="164" bitmapFile="./xnat-splash.png" windowsNative="true" textOverlay="true">
+      <splashScreen show="true" width="640" height="420" bitmapFile="./xnat-splash.png" windowsNative="true" textOverlay="true">
         <text>
-          <statusLine x="156" y="-3" text="XNAT Upload Assistant by the Neuroinformatics Research Group" fontSize="8" fontColor="0,0,0" bold="false" />
-          <versionLine x="155" y="23" text="version ${compiler:sys.version}" fontSize="8" fontColor="0,0,0" bold="false" />
+          <statusLine x="305" y="55" text="XNAT Upload Assistant by the Neuroinformatics Research Group" fontSize="8" fontColor="0,0,0" bold="false" />
+          <versionLine x="411" y="92" text="version ${compiler:sys.version}" fontSize="8" fontColor="0,0,0" bold="false" />
         </text>
       </splashScreen>
       <java mainClass="${compiler:app.mainClass}" vmParameters="-Xmx512m" arguments="" allowVMPassthroughParameters="true" preferredVM="" bundleRuntime="true">

@@ -384,25 +384,6 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     }
 
     /**
-     * Gets the {@link XnatServer server definition} for the requested name.
-     *
-     * @param name The name of the server to be retrieved.
-     *
-     * @return The requested server definition if found, null otherwise.
-     */
-    public XnatServer getXnatServer(final String name) {
-        if (StringUtils.isBlank(name)) {
-            return null;
-        }
-
-        if (_servers.containsKey(name)) {
-            return setCurrentXnatServer(name);
-        }
-
-        return null;
-    }
-
-    /**
      * Gets the currently selected server definition.
      *
      * @return The currently selected server definition.
@@ -446,6 +427,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
 
     /**
      * Sets the current locale for the application.
+     *
      * @param locale The code for the locale to set.
      */
     public void setLocale(final Locale locale) {
