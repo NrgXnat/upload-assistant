@@ -28,14 +28,18 @@ import java.util.prefs.Preferences;
  */
 public class UploadAssistantSettings extends AbstractPintoBean {
 
+    public static final String SERVERS             = "server";
+    public static final String SETTINGS            = "settings";
     public static final String CURRENT_XNAT_SERVER = "currentXnatServer";
-    public static final String CURRENT_DIRECTORY = "currentDirectory";
+    public static final String CURRENT_DIRECTORY   = "currentDirectory";
+    public static final String CURRENT_LOCALE      = "locale";
 
     public UploadAssistantSettings(final Object parent, String[] arguments) throws PintoException {
         super(parent, arguments);
 
-        _preferences = Preferences.userNodeForPackage(UploadAssistant.class);
-        _serverStore = _preferences.node("servers");
+        final Preferences preferenceStore = Preferences.userNodeForPackage(UploadAssistant.class);
+        _preferences = preferenceStore.node(SETTINGS);
+        _serverStore = preferenceStore.node(SERVERS);
 
         _properties.putAll(loadApplicationProperties());
         _properties.putAll(loadPreferenceProperties());
@@ -58,8 +62,8 @@ public class UploadAssistantSettings extends AbstractPintoBean {
             }
         }
 
-        final String locale = _preferences.get("locale", null);
-        Messages.setLocale(StringUtils.isNotBlank(locale) ? Locale.forLanguageTag(locale) : Locale.getDefault());
+        final String locale = _preferences.get(CURRENT_LOCALE, null);
+        Messages.setLocale(locale);
     }
 
     @Override
@@ -441,6 +445,15 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     }
 
     /**
+     * Sets the current locale for the application.
+     * @param locale The code for the locale to set.
+     */
+    public void setLocale(final Locale locale) {
+        _preferences.put(CURRENT_LOCALE, locale.toLanguageTag());
+        Messages.setLocale(locale);
+    }
+
+    /**
      * Returns the setting for the specified property. If there is no setting for the specific property, this method
      * returns null.
      *
@@ -467,8 +480,14 @@ public class UploadAssistantSettings extends AbstractPintoBean {
 
     /**
      * Clears all currently saved preferences in the user's preference store.
+     *
+     * @throws BackingStoreException When an error occurs accessing the Java Preferences store.
      */
     public void clearUserPreferences() throws BackingStoreException {
+        for (final String childName : _preferences.childrenNames()) {
+            final Preferences child = _preferences.node(childName);
+            child.removeNode();
+        }
         _preferences.clear();
     }
 

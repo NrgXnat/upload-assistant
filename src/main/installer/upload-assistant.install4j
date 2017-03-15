@@ -11,13 +11,7 @@
       <envVar name="JAVA_HOME" />
       <envVar name="JDK_HOME" />
     </searchSequence>
-    <variables>
-      <variable name="winKeystore" value="/Users/rherrick/.ssh/nrg.p12" description="" category="" />
-      <variable name="macKeystore" value="/Users/rherrick/.ssh/jrh-radiologics.p12" description="" category="" />
-      <variable name="app.version" value="1.1.0" description="" category="" />
-      <variable name="app.mainClass" value="org.nrg.xnat.upload.ui.UploadAssistant" description="" category="" />
-      <variable name="app.updateRepo" value="https://bitbucket.org/rherrick/upload-assistant/downloads" description="" category="" />
-    </variables>
+    <variables/>
     <mergedProjects />
     <codeSigning macEnabled="true" macPkcs12File="${compiler:macKeystore}" windowsEnabled="true" windowsKeySource="pkcs12" windowsPvkFile="" windowsSpcFile="" windowsPkcs12File="${compiler:winKeystore}" />
   </application>

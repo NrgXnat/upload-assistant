@@ -72,13 +72,13 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
      *
      * @param args Command-line arguments for the application.
      *
-     * @throws IOException When something goes wrong reading data.
-     * @throws PintoException When an error occurs processing command-line arguments.
+     * @throws IOException           When something goes wrong reading data.
+     * @throws PintoException        When an error occurs processing command-line arguments.
      * @throws BackingStoreException When an error occurs accessing the Java Preferences store.
      */
     public UploadAssistant(final String[] args) throws IOException, PintoException, BackingStoreException {
         // TODO: Get the resource from a properties bundle.
-        super("XNAT Upload Assistant");
+        super(Messages.getMessage("application.title"));
 
         if (_log.isDebugEnabled()) {
             _log.debug("I have entered the constructor for the UploadAssistant class.");
@@ -98,17 +98,25 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         setSize(900, 600);
         setResizable(false);
 
+        final JFrame component = this;
+
         // We need an alias for this to use inside the object initialization blocks below.
         setJMenuBar(new JMenuBar() {{
             add(new JMenu(Messages.getMessage("menu.info.title")) {{
                 setMnemonic(KeyEvent.VK_I);
-                add(new JMenuItem(Messages.getMessage("menu.about.title")) {{
+                add(new JMenuItem(Messages.getMessage("menu.about.title", _settings.getProperty(AboutAction.APPLICATION_NAME, "XNAT Upload Assistant"))) {{
                     setMnemonic(KeyEvent.VK_A);
-                    addActionListener(new AboutAction(this, _settings));
+                    addActionListener(new AboutAction(component, _settings));
                 }});
+                if (Messages.getSupportedLocales().size() > 1) {
+                    add(new JMenuItem(Messages.getMessage("menu.locale.title")) {{
+                        setMnemonic(KeyEvent.VK_L);
+                        addActionListener(new ChooseLocaleAction(component, _settings));
+                    }});
+                }
                 add(new JMenuItem(Messages.getMessage("menu.clear.title")) {{
                     setMnemonic(KeyEvent.VK_A);
-                    addActionListener(new ClearPreferencesAction(this, _settings));
+                    addActionListener(new ClearPreferencesAction(component, _settings));
                 }});
                 add(new JMenuItem(Messages.getMessage("menu.exit.title")) {{
                     setMnemonic(KeyEvent.VK_X);
@@ -148,14 +156,14 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
             final RestServer xnat = new RestServer(_settings);
 
-            final List<WizardPage>    pages  = Lists.newArrayList();
+            final List<WizardPage> pages = Lists.newArrayList();
             final Map<String, Object> params = buildParamsMap(xnat);
 
             // First thing is to log into a server.
             pages.add(new XnatServerAuthenticationPage(_settings, xnat));
 
             // TODO: Try to get rid of all these stored in the params map and just use the settings object where appropriate.
-            final String  projectName    = _settings.getProject();
+            final String projectName = _settings.getProject();
             final boolean hasProjectName = StringUtils.isNotBlank(projectName);
             if (hasProjectName) {
                 _log.trace("Using project: {}", projectName);
@@ -277,8 +285,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
     private void displayError(final Throwable t) {
         _log.error("Application startup failed", t);
-        final StringWriter sw     = new StringWriter();
-        final PrintWriter  writer = new PrintWriter(sw);
+        final StringWriter sw = new StringWriter();
+        final PrintWriter writer = new PrintWriter(sw);
         writer.println("Application startup failed; please contact your XNAT administrator for help.");
         writer.println("Error details: " + t.getMessage());
         t.printStackTrace(writer);
@@ -337,5 +345,5 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
     private static final Logger _log = LoggerFactory.getLogger(UploadAssistant.class);
 
-    private final UploadAssistantSettings  _settings;
+    private final UploadAssistantSettings _settings;
 }

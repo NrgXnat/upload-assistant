@@ -39,13 +39,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static java.net.HttpURLConnection.*;
+import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.InsecureHttps;
+import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.InvalidAddress;
 
 public class RestServer {
     public RestServer(final UploadAssistantSettings settings) {
         _settings = settings;
-        _title = _settings.getProperty(AboutAction.APPLICATION_NAME);
-        _version = _settings.getProperty(AboutAction.APPLICATION_VERSION);
-        _defaultHeaders = ImmutableMap.of("User-Agent", "XNATUploadAssistant/" + _version, "Accept", "*/*");
+        _defaultHeaders = ImmutableMap.of("User-Agent", StringUtils.remove(_settings.getProperty(AboutAction.APPLICATION_NAME), " ") + "/" + _settings.getProperty(AboutAction.APPLICATION_VERSION), "Accept", "*/*");
     }
 
     public Map<String, String> getConfigurationProperties(final String path, String... properties) throws IOException {
@@ -217,37 +217,66 @@ public class RestServer {
         _settings.getCurrentXnatServer().setSessionCookies(connection);
     }
 
-    public HttpURLConnection verifyServer(final String address, final boolean allowInsecureHttps, final String username, final char[] password) throws IOException {
+    public HttpURLConnection verifyServer(final String address, final boolean allowInsecureHttps, final String username, final char[] password) throws XnatConnectionException {
         if (StringUtils.isBlank(address)) {
-            return null;
+            throw new XnatConnectionException(XnatConnectionException.Failure.EmptyAddress);
         }
 
         final PasswordAuthentication authentication = new PasswordAuthentication(username, password);
-        if (address.matches("http[s]?://")) {
-            return getConnection(new URL(address), authentication, allowInsecureHttps);
-        } else {
-            try {
-                return getConnection(new URL("https://" + address), authentication, allowInsecureHttps);
-            } catch (ConnectException e) {
-                return getConnection(new URL("http://" + address), authentication, allowInsecureHttps);
+        try {
+            if (address.matches("http[s]?://")) {
+                return getConnection(new URL(address), authentication, allowInsecureHttps);
+            } else {
+                try {
+                    return getConnection(new URL("https://" + address), authentication, allowInsecureHttps);
+                } catch (ConnectException e) {
+                    return getConnection(new URL("http://" + address), authentication, allowInsecureHttps);
+                }
             }
+        } catch (MalformedURLException e) {
+            throw new XnatConnectionException(InvalidAddress, address);
+        } catch (ConnectException e) {
+            throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, address, e);
         }
     }
 
-    private HttpURLConnection getConnection(final URL url, final PasswordAuthentication authentication, final boolean allowInsecureHttps) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setRequestMethod("GET");
-        connection.setDoInput(true);
-        connection.setDoOutput(true);
-        connection.setUseCaches(false);
-        final Map<String, String> headers = Maps.newLinkedHashMap(_defaultHeaders);
-        addBasicAuthorizationToHeaderMap(headers, authentication);
-        setConnectionHeaders(connection, getConnectionHeaders());
-        final int response = connection.getResponseCode();
-        logger.debug("Got response {} authenticating against {} with username {}", response, url.toString(), authentication.getUserName());
-        return connection;
-
+    private HttpURLConnection getConnection(final URL url, final PasswordAuthentication authentication, final boolean allowInsecureHttps) throws XnatConnectionException, ConnectException {
+        try {
+            try {
+                final HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setDoInput(true);
+                connection.setDoOutput(true);
+                connection.setUseCaches(false);
+                final Map<String, String> headers = Maps.newLinkedHashMap(_defaultHeaders);
+                addBasicAuthorizationToHeaderMap(headers, authentication);
+                setConnectionHeaders(connection, getConnectionHeaders());
+                final int response = connection.getResponseCode();
+                logger.debug("Got response {} authenticating against {} with username {}", response, url.toString(), authentication.getUserName());
+                return connection;
+            } catch (SSLHandshakeException e) {
+                if (allowInsecureHttps) {
+                    try {
+                        makeInsecure();
+                        return getConnection(url, authentication, true);
+                    } finally {
+                        makeSecure();
+                    }
+                } else {
+                    throw new XnatConnectionException(InsecureHttps, url);
+                }
+            } catch (ProtocolException e) {
+                throw new XnatConnectionException(InvalidAddress, url, e);
+            } catch (ConnectException e) {
+                throw e;
+            } catch (IOException e) {
+                throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, url, e);
+            }
+        } catch (NoSuchAlgorithmException | KeyManagementException e) {
+            throw new XnatConnectionException(XnatConnectionException.Failure.Unsupported, url, e);
+        }
     }
+
     static JSONObject extractJSONEntity(final InputStream in)
             throws IOException, JSONException {
         return new JSONObject(new JSONTokener(new InputStreamReader(in)));
@@ -434,10 +463,12 @@ public class RestServer {
     private Map<String, String> getConnectionHeaders() {
         final XnatServer server = _settings.getCurrentXnatServer();
         final Map<String, String> headers = Maps.newLinkedHashMap(_defaultHeaders);
-        if (server.hasSessionId()) {
-            headers.put("Cookie", Joiner.on("; ").join(server.getSessionCookies()));
-        } else {
-            addBasicAuthorizationToHeaderMap(headers, server.getPasswordAuthentication());
+        if (server != null) {
+            if (server.hasSessionId()) {
+                headers.put("Cookie", Joiner.on("; ").join(server.getSessionCookies()));
+            } else {
+                addBasicAuthorizationToHeaderMap(headers, server.getPasswordAuthentication());
+            }
         }
         return headers;
     }
@@ -557,7 +588,5 @@ public class RestServer {
     private static final String AUTHORIZATION_HEADER = "Authorization";
 
     private final UploadAssistantSettings _settings;
-    private final String                  _title;
-    private final String                  _version;
     private final Map<String, String>     _defaultHeaders;
 }
