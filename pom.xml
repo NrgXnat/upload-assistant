@@ -18,7 +18,7 @@
 
     <groupId>org.nrg.xnat</groupId>
     <artifactId>upload-assistant</artifactId>
-    <version>1.1.0-SNAPSHOT</version>
+    <version>1.1.0-B1</version>
 
     <name>XNAT Upload Assistant</name>
     <description>
@@ -34,7 +34,7 @@
     </scm>
 
     <organization>
-        <name>Washington University Neuroinformatics Research Group</name>
+        <name>Washington University School of Medicine, Neuroinformatics Research Group</name>
         <url>http://nrg.wustl.edu</url>
     </organization>
 

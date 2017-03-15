@@ -8,23 +8,23 @@
  */
 package org.nrg.xnat.upload.dcm;
 
-import com.google.common.base.*;
+import com.google.common.base.Predicate;
+import com.google.common.base.Strings;
 import com.google.common.collect.*;
 import org.dcm4che2.data.DicomObject;
 import org.dcm4che2.data.Tag;
 import org.json.JSONException;
-import org.json.JSONObject;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
 import org.nrg.dcm.edit.ScriptApplicator;
 import org.nrg.dcm.edit.Variable;
+import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.io.HttpUploadException;
 import org.nrg.xnat.upload.io.UploadStatisticsReporter;
 import org.nrg.xnat.upload.io.dcm.ZipSeriesUploader;
 import org.nrg.xnat.upload.net.HttpException;
 import org.nrg.xnat.upload.net.JSONRequestConnectionProcessor;
 import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.ui.*;
 import org.nrg.xnat.upload.util.AutoArchive;
 import org.nrg.xnat.upload.util.MapRegistry;
@@ -356,7 +356,6 @@ public class Study extends MapEntity implements Entity, Session {
                 throw new RuntimeException(e);
             }
 
-            final boolean useFixedSize = settings.isUseFixedSizeStreaming();
             final int nThreads = settings.getUploadThreads();
 
             progress.setBusy("Preparing upload...");
@@ -366,10 +365,9 @@ public class Study extends MapEntity implements Entity, Session {
             final Map<Future<Set<String>>, ZipSeriesUploader> uploaders = Maps.newHashMap();
             logger.trace("submitting uploaders for {}", uploads);
             final UploadStatisticsReporter stats = new UploadStatisticsReporter(progress);
-            for (final Series s : uploads) {
-                stats.addToSend(s.getSize());
-                final ZipSeriesUploader uploader = new ZipSeriesUploader(dataPostURL, useFixedSize, s, applicators, stats,
-                        (RestServer) params.get(XNAT_REST_API_WIZ_PARAM));
+            for (final Series series : uploads) {
+                stats.addToSend(series.getSize());
+                final ZipSeriesUploader uploader = new ZipSeriesUploader(dataPostURL, series, applicators, stats, (RestServer) params.get(XNAT_REST_API_WIZ_PARAM), settings);
                 uploaders.put(completionService.submit(uploader), uploader);
             }
 

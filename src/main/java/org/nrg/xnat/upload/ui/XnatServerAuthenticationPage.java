@@ -25,11 +25,12 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.IOException;
-import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class XnatServerAuthenticationPage extends WizardPage {
     public static final String PRODUCT_NAME = "*authentication*";
@@ -44,6 +45,7 @@ public final class XnatServerAuthenticationPage extends WizardPage {
 
         _settings = settings;
         _xnat = xnat;
+        _unsavedTemplate = Pattern.compile("^" + Messages.getMessage("xnatserverauthenticationpage.unsavedsite", "(?<server>.*)") + "$");
 
         final JPanel container = new TraceableGridBagPanel(false);
 
@@ -60,9 +62,10 @@ public final class XnatServerAuthenticationPage extends WizardPage {
 
                         case ItemEvent.SELECTED:
                             final String selected = (String) event.getItem();
-                            final XnatServer server = _settings.setCurrentXnatServer(selected);
+                            final Matcher matcher = _unsavedTemplate.matcher(selected);
+                            final String stripped = matcher.matches() ? matcher.group("server") : selected;
+                            final XnatServer server = _settings.setCurrentXnatServer(stripped);
                             if (server != null) {
-                                setSelectedItem(_settings.getCurrentXnatServer());
                                 final URL url = _settings.getCurrentXnatServer().getUrl();
                                 _url.setText(url.toString());
                                 if (_settings.getCurrentXnatServer().isAllowInsecureHttps() != null) {
@@ -214,12 +217,6 @@ public final class XnatServerAuthenticationPage extends WizardPage {
      */
     @Override
     public WizardPanelNavResult allowNext(final String stepName, final Map settings, final Wizard wizard) {
-        final String message = validateContents(this, null);
-        if (message != null) {
-            UIUtils.handleUserError(this, message, Messages.getMessage("xnatserverauthenticationpage.invalidserver.title"));
-            return WizardPanelNavResult.REMAIN_ON_PAGE;
-        }
-
         try {
             final XnatServer server = getXnatServerFromControls();
             if (server != null) {
@@ -262,13 +259,26 @@ public final class XnatServerAuthenticationPage extends WizardPage {
     }
 
     /**
-     * Validates the contents of the page controls.
+     * Validates the contents of the page controls. This checks to see if all authentication values have been provided.
+     *
+     * @param component The component that triggered the validation check.
+     * @param event     The event that triggered the validation check.
+     *
+     * @return Returns <b>null</b> if the contents are valid, otherwise returns a message indicating that the user needs
+     * to provide complete authentication information.
      */
     @Override
     protected String validateContents(final Component component, final Object event) {
         return hasAllAuthValues() ? null : Messages.getMessage("xnatserverauthenticationpage.incomplete.message");
     }
 
+    /**
+     * This is required to propagate input events to the wizard framework on controls where we've added our own
+     * listeners.
+     *
+     * @param component The component that the user interacted with (if it can be determined from the event) or null
+     * @param event     The event that occurred.
+     */
     private void alertThePosse(final Component component, final Object event) {
         userInputReceived(component, event);
     }
@@ -286,11 +296,15 @@ public final class XnatServerAuthenticationPage extends WizardPage {
         final char[] password = _password.getPassword();
 
         try {
-            final HttpURLConnection connection = _xnat.verifyServer(url, allowInsecureHttps, username, password);
-
-            final XnatServer server = new XnatServer(connection.getURL(), allowInsecureHttps, username, password);
-            server.setSessionCookies(connection);
-            return server;
+            final XnatServer configuredXnatServer = _xnat.verifyServer(url, allowInsecureHttps, username, password);
+            if (configuredXnatServer.equals(_settings.getCurrentXnatServer())) {
+                _settings.getCurrentXnatServer().setPassword(password);
+            } else if (_settings.getXnatServerNames().contains(configuredXnatServer.getName())) {
+                _serverList.setSelectedItem(configuredXnatServer.getName());
+            } else {
+                populateServerList(configuredXnatServer.getName());
+            }
+            return configuredXnatServer;
         } catch (XnatConnectionException e) {
             switch (e.getFailure()) {
                 case InsecureHttps:
@@ -331,11 +345,11 @@ public final class XnatServerAuthenticationPage extends WizardPage {
      * @return Returns <b>true</b> if the server can be saved, <b>false</b> otherwise.
      */
     private boolean canSaveXnatServer() {
-        final String  url                = _url.getText();
+        final String url = _url.getText();
         final Boolean allowInsecureHttps = _allowInsecureHttps.isEnabled() && _allowInsecureHttps.isSelected();
-        final String  username           = _username.getText();
-        final char[]  password           = _password.getPassword();
-        final boolean isComplete         = StringUtils.isNoneBlank(url, username) && ArrayUtils.isNotEmpty(password);
+        final String username = _username.getText();
+        final char[] password = _password.getPassword();
+        final boolean isComplete = StringUtils.isNoneBlank(url, username) && ArrayUtils.isNotEmpty(password);
         if (!isComplete) {
             return false;
         }
@@ -347,19 +361,35 @@ public final class XnatServerAuthenticationPage extends WizardPage {
      * Clears the server list of all items, then re-populates from the list of stored servers.
      */
     private void populateServerList() {
+        populateServerList(null);
+    }
+
+    /**
+     * Clears the server list of all items, adds the unsaved server name to the top of the list, then re-populates from
+     * the list of stored servers.
+     *
+     * @param unsaved The name of the current unsaved server.
+     */
+    private void populateServerList(final String unsaved) {
         _serverList.removeAllItems();
+
         final List<String> servers = _settings.getXnatServerNames();
+        Collections.sort(servers);
+
+        final boolean addedUnsaved = StringUtils.isNotBlank(unsaved);
+        if (addedUnsaved) {
+            servers.add(0, Messages.getMessage("xnatserverauthenticationpage.unsavedsite", unsaved));
+        }
         if (servers.size() > 0) {
             _serverList.setEnabled(servers.size() > 1);
-            Collections.sort(servers);
             for (final String server : servers) {
                 _serverList.addItem(server);
             }
-            if (_settings.getCurrentXnatServer() != null) {
+            if (!addedUnsaved && _settings.getCurrentXnatServer() != null) {
                 _serverList.setSelectedItem(_settings.getCurrentXnatServer().getName());
             } else {
                 _serverList.setSelectedIndex(0);
-                _settings.setCurrentXnatServer(_serverList.getItemAt(0));
+                _settings.setCurrentXnatServer(addedUnsaved ? unsaved : _serverList.getItemAt(0));
             }
         } else {
             _serverList.addItem(Messages.getMessage("xnatserverauthenticationpage.nosavedsites"));
@@ -397,13 +427,14 @@ public final class XnatServerAuthenticationPage extends WizardPage {
 
     private final UploadAssistantSettings _settings;
     private final RestServer              _xnat;
+    private final Pattern                 _unsavedTemplate;
 
     private final JComboBox<String> _serverList;
     private final JTextField        _url;
     private final JCheckBox         _allowInsecureHttps;
     private final JTextField        _username;
     private final JPasswordField    _password;
-    private final JButton _save;
-    private final JButton _delete;
+    private final JButton           _save;
+    private final JButton           _delete;
 
 }
