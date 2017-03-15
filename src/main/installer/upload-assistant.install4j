@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <install4j version="6.1.5" transformSequenceNumber="5">
   <directoryPresets config="" />
-  <application name="XNAT Upload Assistant" distributionSourceDir="" applicationId="8684-8833-1064-3998" mediaDir="../../../target/installer" mediaFilePattern="${compiler:sys.shortName}_${compiler:sys.platform}_${compiler:sys.version}" compression="6" lzmaCompression="false" pack200Compression="true" excludeSignedFromPacking="true" commonExternalFiles="false" createMd5Sums="true" shrinkRuntime="true" shortName="upload-assistant" publisher="Neuroinformatics Research Group" publisherWeb="http://www.xnat.org" version="${compiler:app.version}" allPathsRelative="true" backupOnSave="false" autoSave="false" convertDotsToUnderscores="true" macSignature="????" macVolumeId="72888388a61ef048" javaMinVersion="1.7" javaMaxVersion="" allowBetaVM="false" jdkMode="runtimeJre" jdkName="">
+  <application name="XNAT Upload Assistant" distributionSourceDir="" applicationId="8684-8833-1064-3998" mediaDir="../../../target/installer" mediaFilePattern="${compiler:sys.shortName}_${compiler:sys.platform}_${compiler:app.version}" compression="6" lzmaCompression="false" pack200Compression="true" excludeSignedFromPacking="true" commonExternalFiles="false" createMd5Sums="true" shrinkRuntime="true" shortName="upload-assistant" publisher="Neuroinformatics Research Group" publisherWeb="http://www.xnat.org" version="${compiler:app.version}" allPathsRelative="true" backupOnSave="false" autoSave="false" convertDotsToUnderscores="true" macSignature="????" macVolumeId="72888388a61ef048" javaMinVersion="1.7" javaMaxVersion="" allowBetaVM="false" jdkMode="runtimeJre" jdkName="">
     <languages skipLanguageSelection="false" languageSelectionInPrincipalLanguage="false">
       <principalLanguage id="en" customLocalizationFile="" />
       <additionalLanguages />
@@ -37,7 +37,7 @@
           <entry location="mockito-all-1.8.5.jar" fileType="regular" />
         </exclude>
       </dirEntry>
-      <fileEntry mountPoint="23" file="../../../target/upload-assistant-${compiler:app.version}.jar" overwriteMode="3" shared="false" fileMode="644" uninstallMode="0" overrideFileMode="true" overrideOverwriteMode="true" overrideUninstallMode="true" />
+      <fileEntry mountPoint="23" file="../../../target/upload-assistant-${compiler:sys.version}.jar" overwriteMode="3" shared="false" fileMode="644" uninstallMode="0" overrideFileMode="true" overrideOverwriteMode="true" overrideUninstallMode="true" />
     </entries>
     <components />
   </files>
@@ -49,7 +49,7 @@
       <splashScreen show="true" width="640" height="420" bitmapFile="./xnat-splash.png" windowsNative="true" textOverlay="true">
         <text>
           <statusLine x="305" y="55" text="XNAT Upload Assistant by the Neuroinformatics Research Group" fontSize="8" fontColor="0,0,0" bold="false" />
-          <versionLine x="411" y="92" text="version ${compiler:sys.version}" fontSize="8" fontColor="0,0,0" bold="false" />
+          <versionLine x="411" y="92" text="version ${compiler:app.version}" fontSize="8" fontColor="0,0,0" bold="false" />
         </text>
       </splashScreen>
       <java mainClass="${compiler:app.mainClass}" vmParameters="-Xmx512m" arguments="" allowVMPassthroughParameters="true" preferredVM="" bundleRuntime="true">
@@ -277,7 +277,7 @@
                   <java class="java.beans.XMLDecoder">
                     <object class="com.install4j.runtime.beans.actions.desktop.RegisterAddRemoveAction">
                       <void property="itemName">
-                        <string>${compiler:sys.fullName} ${compiler:sys.version}</string>
+                        <string>${compiler:sys.fullName} ${compiler:app.version}</string>
                       </void>
                     </object>
                   </java>
@@ -1332,7 +1332,7 @@ return true;</string>
       </autoUpdate>
       <topLevelFiles />
     </macos>
-    <windows name="Windows x86" id="28" customizedId="" mediaFileName="${compiler:sys.shortName}_${compiler:sys.platform}-x86_${compiler:sys.version}" installDir="${compiler:sys.shortName}" overridePrincipalLanguage="false" jreBitType="32" runPostProcessor="false" postProcessor="" failOnPostProcessorError="false" useLegacyMediaFileIds="false" legacyMediaFileIds="" downloadURL="" includeAllDownloadableComponents="false" includedJRE="windows-x86-1.8.0_121" manualJREEntry="false" bundleType="2" jreURL="${compiler:app.updateRepo}/windows-x86-1.8.0_121.tar.gz" jreShared="true" directDownload="false" installOnlyIfNecessary="true" customInstallBaseDir="" contentFilesType="1" verifyIntegrity="true">
+    <windows name="Windows x86" id="28" customizedId="" mediaFileName="${compiler:sys.shortName}_${compiler:sys.platform}-x86_${compiler:app.version}" installDir="${compiler:sys.shortName}" overridePrincipalLanguage="false" jreBitType="32" runPostProcessor="false" postProcessor="" failOnPostProcessorError="false" useLegacyMediaFileIds="false" legacyMediaFileIds="" downloadURL="" includeAllDownloadableComponents="false" includedJRE="windows-x86-1.8.0_121" manualJREEntry="false" bundleType="2" jreURL="${compiler:app.updateRepo}/windows-x86-1.8.0_121.tar.gz" jreShared="true" directDownload="false" installOnlyIfNecessary="true" customInstallBaseDir="" contentFilesType="1" verifyIntegrity="true">
       <excludedComponents />
       <includedDownloadableComponents />
       <excludedLaunchers />
