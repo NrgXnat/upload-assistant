@@ -20,6 +20,7 @@ import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.nrg.IOUtils;
 import org.nrg.dicom.dicomedit.functions.utils.Base64;
 import org.nrg.xnat.upload.ui.AboutAction;
+import org.nrg.xnat.upload.ui.UIUtils;
 import org.nrg.xnat.upload.ui.UploadAssistantSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -208,33 +209,33 @@ public class RestServer {
         _settings.getCurrentXnatServer().setSessionCookies(connection);
     }
 
-    public XnatServer verifyServer(final String address, final boolean allowInsecureHttps, final String username, final char[] password) throws XnatConnectionException {
-        if (StringUtils.isBlank(address)) {
+    public void verifyServer(final XnatServer server) throws XnatConnectionException {
+        if (server == null || StringUtils.isBlank(server.getAddress())) {
             throw new XnatConnectionException(XnatConnectionException.Failure.EmptyAddress);
         }
 
         try {
-            final HttpURLConnection connection = getConnectionWithProtocolFailover(address, allowInsecureHttps, new PasswordAuthentication(username, password));
-            if (connection == null) {
-                return null;
-            }
-            if (_settings.getCurrentXnatServer().matches(address, allowInsecureHttps, username)) {
-                final XnatServer server = _settings.getCurrentXnatServer();
+            final HttpURLConnection connection = getConnectionWithProtocolFailover(server);
+            if (connection != null) {
+                server.setValidatedUrl(connection.getURL());
                 server.setSessionCookies(connection);
                 server.setUsingInsecureHttps(connection);
-                return server;
-            } else {
-                return new XnatServer(connection, allowInsecureHttps, username, password);
             }
         } catch (MalformedURLException e) {
-            throw new XnatConnectionException(InvalidAddress, address);
+            throw new XnatConnectionException(InvalidAddress, server.getAddress());
         } catch (ConnectException e) {
-            throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, address, e);
+            throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, server.getAddress(), e);
         }
     }
 
-    private HttpURLConnection getConnectionWithProtocolFailover(final String address, final boolean allowInsecureHttps, final PasswordAuthentication authentication) throws MalformedURLException, XnatConnectionException, ConnectException {
-        final boolean isProtocolSpecified = address.matches("^http[s]://.*$");
+    private HttpURLConnection getConnectionWithProtocolFailover(final XnatServer server) throws MalformedURLException, XnatConnectionException, ConnectException {
+        final String address = server.getAddress();
+        if (StringUtils.isBlank(address)) {
+            return null;
+        }
+        final PasswordAuthentication authentication = server.getPasswordAuthentication();
+        final Boolean allowInsecureHttps = server.isAllowInsecureHttps();
+        final boolean isProtocolSpecified = UIUtils.hasProtocol(address);
         final URL url = isProtocolSpecified ? new URL(address) : new URL("https://" + address);
         try {
             return getConnectionWithInsecureFailover(url, authentication, allowInsecureHttps);
@@ -246,7 +247,7 @@ public class RestServer {
         }
     }
 
-    private HttpURLConnection getConnectionWithInsecureFailover(final URL url, final PasswordAuthentication authentication, final boolean allowInsecureHttps) throws XnatConnectionException, ConnectException {
+    private HttpURLConnection getConnectionWithInsecureFailover(final URL url, final PasswordAuthentication authentication, final Boolean allowInsecureHttps) throws XnatConnectionException, ConnectException {
         try {
             try {
                 final HttpURLConnection connection = getNewConnection(url, "GET", false, getConnectionHeaders(authentication));
@@ -363,7 +364,7 @@ public class RestServer {
 
     private void request(final String path, final String method, final HttpURLConnectionProcessor processor) throws Exception {
         final XnatServer server = _settings.getCurrentXnatServer();
-        final StringBuilder sb = new StringBuilder(server.getUrl().toString());
+        final StringBuilder sb = new StringBuilder(server.getValidatedUrl().toString());
         if ('/' != path.charAt(0)) {
             sb.append('/');
         }
@@ -428,7 +429,7 @@ public class RestServer {
                             }
                             logger.debug("Will request credentials for {}", url);
                         }
-                        addBasicAuthorizationToHeaderMap(headers, getPasswordAuthentication(server));
+                        addBasicAuthorizationToHeaderMap(headers, server.getPasswordAuthentication());
 
                         if (attempts++ < 3) {
                             continue TRY_PUT;
@@ -554,18 +555,6 @@ public class RestServer {
             throws IOException {
         request(path, method, new FileInputStream(f),
                 mimeMediaType, Long.valueOf(f.length()).intValue(), progress);
-    }
-
-    private PasswordAuthentication getPasswordAuthentication(final XnatServer server) {
-        final PasswordAuthentication cached = server.getPasswordAuthentication();
-        if (cached != null) {
-            return cached;
-        }
-        final URL url = server.getUrl();
-        final String prompt = "Enter credentials for the XNAT server at " + url;
-        final PasswordAuthentication collected = Authenticator.requestPasswordAuthentication(url.getHost(), null, url.getPort(), url.getProtocol(), prompt, url.getProtocol());
-        server.setPassword(collected.getPassword());
-        return collected;
     }
 
     private static final TrustManager[] TRUSTING_MANAGER = new TrustManager[]{new X509TrustManager() {

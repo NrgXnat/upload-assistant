@@ -32,7 +32,6 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
-import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -98,33 +97,6 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         setSize(900, 600);
         setResizable(false);
 
-        final JFrame component = this;
-
-        // We need an alias for this to use inside the object initialization blocks below.
-        setJMenuBar(new JMenuBar() {{
-            add(new JMenu(Messages.getMessage("menu.info.title")) {{
-                setMnemonic(KeyEvent.VK_I);
-                add(new JMenuItem(Messages.getMessage("menu.about.title", _settings.getProperty(AboutAction.APPLICATION_NAME, "XNAT Upload Assistant"))) {{
-                    setMnemonic(KeyEvent.VK_A);
-                    addActionListener(new AboutAction(component, _settings));
-                }});
-                if (Messages.getSupportedLocales().size() > 1) {
-                    add(new JMenuItem(Messages.getMessage("menu.locale.title")) {{
-                        setMnemonic(KeyEvent.VK_L);
-                        addActionListener(new ChooseLocaleAction(component, _settings));
-                    }});
-                }
-                add(new JMenuItem(Messages.getMessage("menu.clear.title")) {{
-                    setMnemonic(KeyEvent.VK_A);
-                    addActionListener(new ClearPreferencesAction(component, _settings));
-                }});
-                add(new JMenuItem(Messages.getMessage("menu.exit.title")) {{
-                    setMnemonic(KeyEvent.VK_X);
-                    addActionListener(_closeHandler);
-                }});
-            }});
-        }});
-
         HttpURLConnection.setFollowRedirects(false);
 
         configureLookAndFeel();
@@ -133,14 +105,6 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         if (_log.isDebugEnabled()) {
             _log.debug("The upload assistant has been constructed and can now start up.");
         }
-    }
-
-    private void terminate(final String message) {
-        if (StringUtils.isNotBlank(message)) {
-            JOptionPane.showMessageDialog(this, message);
-        }
-        WindowEvent windowClosing = new WindowEvent(this, WindowEvent.WINDOW_CLOSING);
-        dispatchEvent(windowClosing);
     }
 
     /**
@@ -154,13 +118,40 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.trace("{} initializing pages", this);
             LoggingThreadPoolExecutor.setUseLoggingExecutor(_settings.isUseLoggingExecutor());
 
+            final JFrame component = this;
             final RestServer xnat = new RestServer(_settings);
+            final XnatServerAuthenticationPage authenticationPage = new XnatServerAuthenticationPage(_settings, xnat);
+
+            // We need an alias for this to use inside the object initialization blocks below.
+            setJMenuBar(new JMenuBar() {{
+                add(new JMenu(Messages.getMessage("menu.info.title")) {{
+                    setMnemonic(KeyEvent.VK_I);
+                    add(new JMenuItem(Messages.getMessage("menu.about.title", _settings.getProperty(AboutAction.APPLICATION_NAME, "XNAT Upload Assistant"))) {{
+                        setMnemonic(KeyEvent.VK_A);
+                        addActionListener(new AboutAction(component, _settings));
+                    }});
+                    if (Messages.getSupportedLocales().size() > 1) {
+                        add(new JMenuItem(Messages.getMessage("menu.locale.title")) {{
+                            setMnemonic(KeyEvent.VK_L);
+                            addActionListener(new ChooseLocaleAction(component, _settings));
+                        }});
+                    }
+                    add(new JMenuItem(Messages.getMessage("menu.clear.title")) {{
+                        setMnemonic(KeyEvent.VK_A);
+                        addActionListener(new ClearPreferencesAction(component, authenticationPage, _settings));
+                    }});
+                    add(new JMenuItem(Messages.getMessage("menu.exit.title")) {{
+                        setMnemonic(KeyEvent.VK_X);
+                        addActionListener(_closeHandler);
+                    }});
+                }});
+            }});
 
             final List<WizardPage> pages = Lists.newArrayList();
             final Map<String, Object> params = buildParamsMap(xnat);
 
             // First thing is to log into a server.
-            pages.add(new XnatServerAuthenticationPage(_settings, xnat));
+            pages.add(authenticationPage);
 
             // TODO: Try to get rid of all these stored in the params map and just use the settings object where appropriate.
             final String projectName = _settings.getProject();

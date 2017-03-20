@@ -87,7 +87,7 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
             list.setListData(new Vector<>(xnat.getValues(PROJECTS_REST_PATH, "id")));
             logger.trace("SelectProjectPage ready with projects " + Arrays.toString(list.getComponents()));
         } catch (IOException e) {
-            logger.error("An error occurred trying to retrieve the list of projects from the current server at " + _settings.getCurrentXnatServer().getUrl(), e);
+            logger.error("An error occurred trying to retrieve the list of projects from the current server at " + _settings.getCurrentXnatServer().getAddress(), e);
         }
         final JScrollPane pane = new JScrollPane(list);
 		if (null != dimension) {

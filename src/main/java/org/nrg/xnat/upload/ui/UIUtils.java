@@ -23,12 +23,8 @@ import javax.swing.*;
 import java.awt.*;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.text.DateFormat;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Date;
 import java.util.Map;
 
 public class UIUtils {
@@ -85,29 +81,6 @@ public class UIUtils {
         String message = throwable.getMessage();
         String formattedMessage = StringUtils.isBlank(message) ? "" : message + "\n";
         handleApplicationError(component, "Found exception of type: " + throwable.getClass().getName() + "\n" + formattedMessage + formatStackTrace(throwable.getStackTrace()));
-    }
-
-    /**
-     * Handles user errors in a consistent way. This is similar to the {@link #handleApplicationError(Component, String)}
-     * method, but doesn't log the error since there's no need to debug it.
-     *
-     * @param component The component from which the error was dispatched.
-     * @param message   A message indicating the error.
-     */
-    public static void handleUserError(Component component, String message) {
-        handleUserError(component, message, "error", JOptionPane.ERROR_MESSAGE);
-    }
-
-    /**
-     * Handles user errors in a consistent way. This is similar to the {@link #handleApplicationError(Component, String, String, int)}
-     * method, but doesn't log the error since there's no need to debug it.
-     *
-     * @param component   The component from which the error was dispatched.
-     * @param message     A message indicating the error.
-     * @param title       The title for the error message.
-     */
-    public static void handleUserError(final Component component, final String message, final String title) {
-        handleUserError(component, message, title, JOptionPane.ERROR_MESSAGE);
     }
 
     /**
@@ -188,24 +161,6 @@ public class UIUtils {
         return Boolean.parseBoolean(System.getProperty("verification.date.display", "true"));
     }
 
-    public static Date parseDate(final String scanDate) {
-        if (StringUtils.isBlank(scanDate)) {
-            return null;
-        }
-        try {
-            return PARSER_CAL.parse(scanDate);
-        } catch (ParseException e) {
-            try {
-                return PARSER_SQL.parse(scanDate);
-            } catch (ParseException e1) {
-                return null;
-            }
-        }
-    }
-
-    private static final DateFormat PARSER_SQL = new SimpleDateFormat("yyyy-MM-dd");
-    private static final DateFormat PARSER_CAL = new SimpleDateFormat("MM/dd/yyyy HH:mm");
-
     private static final Logger _log = LoggerFactory.getLogger(UIUtils.class);
 
     // TODO: this is duplicate of method in Study
@@ -254,13 +209,20 @@ public class UIUtils {
         return Collections2.filter(Arrays.asList(url.getPath().split("/")), Predicates.not(Predicates.equalTo(""))).size();
     }
 
-    public static String formatXnatServerName(final String url, final String username) {
+    public static String formatXnatServerName(final String address, final String username) {
         try {
-            return formatXnatServerName(validateXnatServerUrl(new URL(url)), username);
+            // If the address has a protocol specified, we'll use that, otherwise we'll use http:// since it doesn't
+            // really matter for our purposes here.
+            final URL url = hasProtocol(address) ? new URL(address) : new URL("http://" + address);
+            return formatXnatServerName(validateXnatServerUrl(url), username);
         } catch (MalformedURLException e) {
-            _log.error("The URL " + url + " is not valid, please try again.");
+            _log.error("The URL " + address + " is not valid, please try again.");
             return null;
         }
+    }
+
+    public static boolean hasProtocol(final String address) {
+        return address.matches("^http[s]?://.*$");
     }
 
     public static String formatXnatServerName(final URL url, final String username) {

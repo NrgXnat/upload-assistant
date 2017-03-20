@@ -28,7 +28,7 @@ import java.util.prefs.Preferences;
  */
 public class UploadAssistantSettings extends AbstractPintoBean {
 
-    public static final String SERVERS             = "server";
+    public static final String SERVERS             = "servers";
     public static final String SETTINGS            = "settings";
     public static final String CURRENT_XNAT_SERVER = "currentXnatServer";
     public static final String CURRENT_DIRECTORY   = "currentDirectory";
@@ -39,7 +39,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
 
         final Preferences preferenceStore = Preferences.userNodeForPackage(UploadAssistant.class);
         _preferences = preferenceStore.node(SETTINGS);
-        _serverStore = preferenceStore.node(SERVERS);
+        _serverStore = _preferences.node(SERVERS);
 
         _properties.putAll(loadApplicationProperties());
         _properties.putAll(loadPreferenceProperties());
@@ -362,6 +362,15 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     }
 
     /**
+     * Gets the currently selected server definition.
+     *
+     * @return The currently selected server definition.
+     */
+    public XnatServer getCurrentXnatServer() {
+        return _currentXnatServer;
+    }
+
+    /**
      * Returns the stored server names sorted alphabetically.
      *
      * @return The list of available server names.
@@ -384,12 +393,15 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     }
 
     /**
-     * Gets the currently selected server definition.
+     * Gets the server definition with the specified name.
      *
-     * @return The currently selected server definition.
+     * @return The specified server definition.
      */
-    public XnatServer getCurrentXnatServer() {
-        return _currentXnatServer;
+    public XnatServer getXnatServer(final String name) {
+        if (!hasServer(name)) {
+            return null;
+        }
+        return _servers.get(name);
     }
 
     /**
@@ -465,12 +477,13 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      *
      * @throws BackingStoreException When an error occurs accessing the Java Preferences store.
      */
-    public void clearUserPreferences() throws BackingStoreException {
+    public void clearSavedSettings() throws BackingStoreException {
         for (final String childName : _preferences.childrenNames()) {
             final Preferences child = _preferences.node(childName);
-            child.removeNode();
+            child.clear();
         }
         _preferences.clear();
+        _servers.clear();
     }
 
     /**

@@ -332,7 +332,7 @@ public class Study extends MapEntity implements Entity, Session {
             // Build the URL for POSTing zips
             final String adminEmail = (String) params.get(XNAT_ADMIN_EMAIL_WIZ_PARAM);
             final UploadAssistantSettings settings = (UploadAssistantSettings) params.get(UPLOAD_APP_SETTINGS_WIZ_PARAM);
-            final URL baseURL = settings.getCurrentXnatServer().getUrl();
+            final URL baseURL = settings.getCurrentXnatServer().getValidatedUrl();
             final URL dataPostURL;
             try {
                 final StringBuilder buffer = new StringBuilder(baseURL.toString());
@@ -511,7 +511,7 @@ public class Study extends MapEntity implements Entity, Session {
                     queryParams += "&PROTOCOL=" + ((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue();
                 }
                 final UploadAssistantSettings settings = (UploadAssistantSettings) params.get(UPLOAD_APP_SETTINGS_WIZ_PARAM);
-                final URL baseURL = settings.getCurrentXnatServer().getUrl();
+                final URL baseURL = settings.getCurrentXnatServer().getValidatedUrl();
                 xnat.doPost(getWebAppRelativePath(baseURL, url.getPath()) + queryParams, handler);
 
                 String response = handler.getResponseEntity();

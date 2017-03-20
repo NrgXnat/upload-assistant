@@ -460,7 +460,7 @@ public final class EcatSession implements Session {
         final String session = ((SessionVariable) params.get(SessionVariableNames.SESSION_LABEL)).getValue();
         final RestServer xnat = (RestServer) params.get(XNAT_REST_API_WIZ_PARAM);
         final UploadAssistantSettings settings = (UploadAssistantSettings) params.get(UPLOAD_APP_SETTINGS_WIZ_PARAM);
-        final URL baseURL = settings.getCurrentXnatServer().getUrl();
+        final URL baseURL = settings.getCurrentXnatServer().getValidatedUrl();
 
         // Close session and return result
         try {

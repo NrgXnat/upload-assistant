@@ -11,7 +11,6 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.nrg.xnat.upload.ui.UIUtils;
 
-import javax.net.ssl.HttpsURLConnection;
 import java.net.*;
 import java.util.List;
 import java.util.Map;
@@ -23,17 +22,13 @@ import java.util.regex.Pattern;
  */
 public class XnatServer {
     @JsonCreator
-    public XnatServer(@JsonProperty("url") final String url, @JsonProperty("allowInsecureHttps") final boolean allowInsecureHttps, @JsonProperty("username") final String username) throws MalformedURLException {
-        this(url, allowInsecureHttps, username, null);
+    public XnatServer(@JsonProperty("address") final String address, @JsonProperty("allowInsecureHttps") final boolean allowInsecureHttps, @JsonProperty("username") final String username) {
+        this(address, allowInsecureHttps, username, null);
     }
 
-    public XnatServer(final String url, final boolean allowInsecureHttps, final String username, final char[] password) throws MalformedURLException {
-        this(new URL(url), allowInsecureHttps, username, password);
-    }
-
-    public XnatServer(final URL url, final boolean allowInsecureHttps, final String username, final char[] password) throws MalformedURLException {
-        _url = UIUtils.validateXnatServerUrl(url);
-        if (StringUtils.equals(url.getProtocol(), "https")) {
+    public XnatServer(final String address, final boolean allowInsecureHttps, final String username, final char[] password) {
+        _address = address;
+        if (!isExplicitlyNonSsl(address)) {
             _allowInsecureHttps = allowInsecureHttps;
         } else {
             _allowInsecureHttps = null;
@@ -43,28 +38,16 @@ public class XnatServer {
             _username = username;
             _password = password;
         } else {
-            final String userInfo = url.getUserInfo();
-            if (StringUtils.isBlank(userInfo)) {
+            final PasswordAuthentication userInfo = getUserInfo(address);
+            if (userInfo == null) {
                 _username = null;
                 _password = null;
             } else {
-                final Matcher matcher = USER_INFO_PATTERN.matcher(userInfo);
-                if (matcher.matches()) {
-                    _username = matcher.group(1);
-                    _password = matcher.group(2).toCharArray();
-                } else {
-                    _username = null;
-                    _password = null;
-                }
+                _username = userInfo.getUserName();
+                _password = userInfo.getPassword();
             }
         }
-        _name = UIUtils.formatXnatServerName(_url, _username);
-    }
-
-    public XnatServer(final HttpURLConnection connection, final boolean allowInsecureHttps, final String username, final char[] password) throws MalformedURLException {
-        this(connection.getURL(), allowInsecureHttps, username, password);
-        setSessionCookies(connection);
-        setUsingInsecureHttps(connection);
+        _name = UIUtils.formatXnatServerName(_address, _username);
     }
 
     /**
@@ -84,8 +67,28 @@ public class XnatServer {
      *
      * @return Returns the URL for the server.
      */
-    public URL getUrl() {
-        return _url;
+    public String getAddress() {
+        return _address;
+    }
+
+    /**
+     * Gets the validated URL for the configured server address. This takes the value set for {@link #getAddress()} and
+     * tests for protocol and response.
+     *
+     * @return Returns the validated URL for the server.
+     */
+    @JsonIgnore
+    public URL getValidatedUrl() {
+        return _validatedUrl;
+    }
+
+    /**
+     * Sets the validated URL for the configured server address.
+     *
+     * @param validatedUrl Sets the validated URL for the server.
+     */
+    public void setValidatedUrl(final URL validatedUrl) {
+        _validatedUrl = validatedUrl;
     }
 
     /**
@@ -102,8 +105,8 @@ public class XnatServer {
      * untrusted certificates when calling secure connections. This should only be used in development environments or
      * in circumstances where you are certain that the security certificate has not been compromised.
      *
-     * If the {@link #getUrl() URL for the server instance} uses HTTP rather than HTTPS, this method will always return
-     * null.
+     * If the {@link #getAddress()} address for the server instance} uses HTTP rather than HTTPS, this method always
+     * returns null.
      *
      * @return Returns <b>true</b> for servers using the HTTPS protocol if insecure HTTPS transactions are allowed and
      * <b>false</b> if not. Returns null if the URL is configured to use HTTP.
@@ -209,6 +212,7 @@ public class XnatServer {
      *
      * @param jSessionId The session ID to set.
      */
+    @SuppressWarnings("unused")
     public void setSessionId(final String jSessionId) {
         _cookies.put("JSESSIONID", new HttpCookie("JSESSIONID", jSessionId));
     }
@@ -244,10 +248,16 @@ public class XnatServer {
      * configuration.
      */
     public boolean matches(final String url, final Boolean allowInsecureHttps, final String username) {
+        // We always test address and username.
+        final EqualsBuilder builder = new EqualsBuilder().append(_address, url).append(_username, username);
+
         // Only test the allowInsecureHttps flag if the URL is secure.
-        return _url.getProtocol().equals("https")
-               ? new EqualsBuilder().append(_url.toString(), url).append(_allowInsecureHttps, allowInsecureHttps).append(_username, username).isEquals()
-               : new EqualsBuilder().append(_url.toString(), url).append(_username, username).isEquals();
+        if (!isExplicitlyNonSsl(_address)) {
+            builder.append(_allowInsecureHttps, allowInsecureHttps);
+        }
+
+        // Now evaluate the equals.
+        return builder.isEquals();
     }
 
     /**
@@ -255,6 +265,10 @@ public class XnatServer {
      */
     @Override
     public boolean equals(final Object object) {
+        if (object == null) {
+            return false;
+        }
+
         if (this == object) {
             return true;
         }
@@ -264,13 +278,7 @@ public class XnatServer {
         }
 
         final XnatServer other = (XnatServer) object;
-
-        return new EqualsBuilder()
-                .append(isAllowInsecureHttps(), other.isAllowInsecureHttps())
-                .append(getUrl(), other.getUrl())
-                .append(getUsername(), other.getUsername())
-                .append(getName(), other.getName())
-                .isEquals();
+        return matches(other.getAddress(), other.isAllowInsecureHttps(), other.getUsername());
     }
 
     /**
@@ -279,7 +287,7 @@ public class XnatServer {
     @Override
     public int hashCode() {
         return new HashCodeBuilder(17, 37)
-                .append(getUrl())
+                .append(getAddress())
                 .append(isAllowInsecureHttps())
                 .append(getUsername())
                 .append(getName())
@@ -294,9 +302,35 @@ public class XnatServer {
         return getName();
     }
 
+    /**
+     * Tries to parse a URL from the submitted string and, if successful, returns any user information that might be
+     * encoded on the URL.
+     *
+     * @param url The URL text to parse.
+     *
+     * @return A password authentication instance containing the username and password.
+     */
+    private PasswordAuthentication getUserInfo(final String url) {
+        try {
+            final String userInfo = new URL(url).getUserInfo();
+            final Matcher matcher = USER_INFO_PATTERN.matcher(userInfo);
+            if (matcher.matches()) {
+                return new PasswordAuthentication(matcher.group(1), matcher.group(2).toCharArray());
+            }
+        } catch (MalformedURLException ignored) {
+            // This is OK: it might just mean that there's no protocol specified.
+        }
+        return null;
+    }
+
+    private static boolean isExplicitlyNonSsl(final String address) {
+        return StringUtils.isNotBlank(address) && address.matches("^http://.*$");
+    }
+
     private static final Pattern USER_INFO_PATTERN = Pattern.compile("(?<username>[^:@/]*):(?<password>[^:@]*)");
 
-    private final URL     _url;
+    private final String  _address;
+    private       URL     _validatedUrl;
     private final Boolean _allowInsecureHttps;
     private       Boolean _usingInsecureHttps;
     private final String  _username;
