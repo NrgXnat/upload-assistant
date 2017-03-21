@@ -16,9 +16,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.net.URL;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -52,6 +54,8 @@ public class AboutAction extends AbstractAction {
     private static class AboutDialog extends AssistantDialog {
         public static void showDialog(final Frame parent, final String name, final String version, final String vendor, final String buildNumber, final String buildCommit, final String buildDate) {
             final AboutDialog dialog = new AboutDialog(parent, name, version, vendor, buildNumber, buildCommit, parseBuildDate(buildDate));
+            dialog.setModal(true);
+            dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
             dialog.setVisible(true);
         }
 
@@ -66,14 +70,40 @@ public class AboutAction extends AbstractAction {
         private AboutDialog(final Frame parent, final String name, final String version, final String vendor, final String buildNumber, final String buildCommit, final Date buildDate) {
             super(parent, Messages.getMessage("menu.about.title", name), true);
 
-            final Insets standardInsets = new Insets(5, 5, 5, 5);
-            final JPanel panel = new TraceableGridBagPanel();
+            final ImageIcon backgroundImage = new ImageIcon(getClass().getResource("/images/xnat-splash.png"));
+            setSize(backgroundImage.getIconWidth(), backgroundImage.getIconHeight());
 
-            add(panel);
+            final JPanel panel = new JPanel(new BorderLayout()) {
+                @Override
+                protected void paintComponent(Graphics g) {
+                    super.paintComponent(g);
+                    g.drawImage(backgroundImage.getImage(), 0, 0, getWidth(), getHeight(), this);
+                }
+
+                @Override
+                public Dimension getPreferredSize() {
+                    Dimension size = super.getPreferredSize();
+                    size.width = Math.max(backgroundImage.getIconWidth(), size.width);
+                    size.height = Math.max(backgroundImage.getIconHeight(), size.height);
+
+                    return size;
+                }
+            };
 
             final JLabel nameAndVersionLabel = new JLabel(Messages.getMessage("menu.about.message.name", name, version));
+            nameAndVersionLabel.setOpaque(false);
             final JLabel vendorLabel = new JLabel(Messages.getMessage("menu.about.message.vendor", vendor));
+            vendorLabel.setOpaque(false);
             final JLabel buildLabel = new JLabel(Messages.getMessage("menu.about.message.build", buildNumber, buildCommit, buildDate));
+            buildLabel.setOpaque(false);
+
+            final JPanel text = new JPanel(new GridLayout(0, 1, 5, 5));
+            text.setBorder(new EmptyBorder(10, 10, 10, 10));
+            text.setOpaque(false);
+            text.add(nameAndVersionLabel);
+            text.add(vendorLabel);
+            text.add(buildLabel);
+
             final JButton close = new JButton(Messages.getMessage("menu.about.close")) {{
                 addActionListener(new ActionListener() {
                     public void actionPerformed(ActionEvent event) {
@@ -82,43 +112,13 @@ public class AboutAction extends AbstractAction {
                 });
             }};
 
-            panel.add(nameAndVersionLabel, new GridBagConstraints() {{
-                gridx = 0;
-                gridy = 0;
-                ipadx = ipady = 5;
-                anchor = GridBagConstraints.FIRST_LINE_START;
-                insets = standardInsets;
-            }});
-            panel.add(vendorLabel, new GridBagConstraints() {{
-                gridx = 0;
-                gridy = 1;
-                ipadx = ipady = 5;
-                anchor = GridBagConstraints.FIRST_LINE_START;
-                insets = standardInsets;
-            }});
-            panel.add(buildLabel, new GridBagConstraints() {{
-                gridx = 0;
-                gridy = 2;
-                ipadx = ipady = 5;
-                anchor = GridBagConstraints.FIRST_LINE_START;
-                insets = standardInsets;
-            }});
-            panel.add(close, new GridBagConstraints() {{
-                gridx = 1;
-                gridy = 3;
-                ipadx = ipady = 5;
-                anchor = GridBagConstraints.LAST_LINE_END;
-                fill = GridBagConstraints.HORIZONTAL;
-                insets = standardInsets;
-            }});
+            panel.add(text, BorderLayout.NORTH);
+            panel.add(close, BorderLayout.SOUTH);
 
-            setModalityType(ModalityType.APPLICATION_MODAL);
-            setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-            setSize(600, 300);
+            add(panel);
         }
 
         private static final DateFormat FORMATTER = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
-
     }
 
     private static final Logger _log = LoggerFactory.getLogger(AboutAction.class);
