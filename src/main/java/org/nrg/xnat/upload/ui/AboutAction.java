@@ -114,7 +114,7 @@ public class AboutAction extends AbstractAction {
 
             setModalityType(ModalityType.APPLICATION_MODAL);
             setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-            setSize(500, 400);
+            setSize(600, 300);
         }
 
         private static final DateFormat FORMATTER = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
