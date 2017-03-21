@@ -395,6 +395,8 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     /**
      * Gets the server definition with the specified name.
      *
+     * @param name The name of the server definition to retrieve.
+     *
      * @return The specified server definition.
      */
     public XnatServer getXnatServer(final String name) {

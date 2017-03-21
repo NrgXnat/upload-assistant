@@ -37,7 +37,7 @@
           <entry location="mockito-all-1.8.5.jar" fileType="regular" />
         </exclude>
       </dirEntry>
-      <fileEntry mountPoint="23" file="../../../target/upload-assistant-${compiler:app.version}.jar" overwriteMode="3" shared="false" fileMode="644" uninstallMode="0" overrideFileMode="true" overrideOverwriteMode="true" overrideUninstallMode="true" />
+      <fileEntry mountPoint="23" file="../../../target/upload-assistant-${compiler:app.version}.jar" overwriteMode="3" shared="false" fileMode="644" uninstallMode="2" overrideFileMode="true" overrideOverwriteMode="true" overrideUninstallMode="true" />
     </entries>
     <components />
   </files>
@@ -46,7 +46,7 @@
       <executable name="upload-assistant" type="1" iconSet="true" iconFile="" executableDir="bin" redirectStderr="true" stderrFile="error.log" stderrMode="overwrite" redirectStdout="false" stdoutFile="output.log" stdoutMode="overwrite" failOnStderrOutput="true" executableMode="1" changeWorkingDirectory="true" workingDirectory="." singleInstance="false" serviceStartType="2" serviceDependencies="" serviceDescription="" jreLocation="" executionLevel="asInvoker" checkConsoleParameter="false" globalSingleInstance="false" singleInstanceActivate="true" dpiAware="false">
         <versionInfo include="false" fileVersion="" fileDescription="" legalCopyright="" internalName="" productName="" />
       </executable>
-      <splashScreen show="true" width="640" height="420" bitmapFile="./xnat-splash.png" windowsNative="true" textOverlay="true">
+      <splashScreen show="true" width="640" height="420" bitmapFile="../resources/images/xnat-splash.png" windowsNative="true" textOverlay="true">
         <text>
           <statusLine x="305" y="55" text="XNAT Upload Assistant by the Neuroinformatics Research Group" fontSize="8" fontColor="0,0,0" bold="false" />
           <versionLine x="411" y="92" text="version ${compiler:sys.version}" fontSize="8" fontColor="0,0,0" bold="false" />
@@ -115,15 +115,20 @@
               <action name="" id="13" customizedId="" beanClass="com.install4j.runtime.beans.actions.misc.RequestPrivilegesAction" enabled="true" commentSet="false" comment="" actionElevationType="none" rollbackBarrier="false" multiExec="false" failureStrategy="1" errorMessage="">
                 <serializedBean>
                   <java class="java.beans.XMLDecoder">
-                    <object class="com.install4j.runtime.beans.actions.misc.RequestPrivilegesAction">
-                      <void property="obtainIfAdminMac">
-                        <boolean>true</boolean>
+                    <object class="com.install4j.runtime.beans.actions.misc.RequestPrivilegesAction" />
+                  </java>
+                </serializedBean>
+                <condition />
+              </action>
+              <action name="" id="484" customizedId="" beanClass="com.install4j.runtime.beans.actions.update.CheckForUpdateAction" enabled="true" commentSet="false" comment="" actionElevationType="none" rollbackBarrier="false" multiExec="false" failureStrategy="1" errorMessage="">
+                <serializedBean>
+                  <java class="java.beans.XMLDecoder">
+                    <object class="com.install4j.runtime.beans.actions.update.CheckForUpdateAction">
+                      <void property="url">
+                        <string>${compiler:app.updateRepo}/updates.xml</string>
                       </void>
-                      <void property="obtainIfNormalMac">
-                        <boolean>true</boolean>
-                      </void>
-                      <void property="obtainIfNormalWin">
-                        <boolean>true</boolean>
+                      <void property="variable">
+                        <string>updateDescriptor</string>
                       </void>
                     </object>
                   </java>
@@ -205,23 +210,7 @@
             <validation />
             <preActivation />
             <postActivation />
-            <actions>
-              <action name="" id="80" customizedId="" beanClass="com.install4j.runtime.beans.actions.update.CheckForUpdateAction" enabled="true" commentSet="false" comment="" actionElevationType="none" rollbackBarrier="false" multiExec="false" failureStrategy="1" errorMessage="">
-                <serializedBean>
-                  <java class="java.beans.XMLDecoder">
-                    <object class="com.install4j.runtime.beans.actions.update.CheckForUpdateAction">
-                      <void property="url">
-                        <string>${compiler:app.updateRepo}/updates.xml</string>
-                      </void>
-                      <void property="variable">
-                        <string>updateDescriptor</string>
-                      </void>
-                    </object>
-                  </java>
-                </serializedBean>
-                <condition />
-              </action>
-            </actions>
+            <actions />
             <formComponents />
           </screen>
           <screen name="" id="7" customizedId="" beanClass="com.install4j.runtime.beans.screens.StandardProgramGroupScreen" enabled="true" commentSet="false" comment="" actionElevationType="inherit" rollbackBarrier="false" backButton="2" finishScreen="false" wizardIndexChangeType="unchanged" wizardIndexKey="">
@@ -252,7 +241,7 @@
             <preActivation />
             <postActivation />
             <actions>
-              <action name="" id="312" customizedId="" beanClass="com.install4j.runtime.beans.actions.UninstallPreviousAction" enabled="true" commentSet="false" comment="" actionElevationType="none" rollbackBarrier="false" multiExec="false" failureStrategy="4" errorMessage="">
+              <action name="" id="485" customizedId="" beanClass="com.install4j.runtime.beans.actions.UninstallPreviousAction" enabled="true" commentSet="false" comment="" actionElevationType="none" rollbackBarrier="false" multiExec="false" failureStrategy="1" errorMessage="">
                 <serializedBean>
                   <java class="java.beans.XMLDecoder">
                     <object class="com.install4j.runtime.beans.actions.UninstallPreviousAction" />
@@ -299,7 +288,27 @@
                       <void property="script">
                         <object class="com.install4j.api.beans.ScriptProperty">
                           <void property="value">
-                            <string>context.registerUninstallFile(new File("lib/upload-assistant-" + context.getCompilerVariable("app.version")));
+                            <string>final File primaryJar = new File("lib/upload-assistant-" + context.getVariable("sys.version") + ".jar");
+final File installationJar = context.getDestinationFile(primaryJar);
+Util.logInfo(null, "Application jar installed to: " + installationJar.getAbsolutePath());
+
+// Do this although it doesn't seem to make any difference.
+context.registerUninstallFile(installationJar);
+
+// Get the installation's lib folder, then get all files in there that match the prefix but not the installation jar.
+final File libFolder = installationJar.getParentFile();
+final File[] files = libFolder.listFiles(new FilenameFilter() {
+    @Override
+    public boolean accept(final File dir, final String name) {
+        return name.startsWith("upload-assistant-") &amp;&amp; !name.equals(installationJar.getName());
+    }
+});
+if (files != null &amp;&amp; files.length &gt;0) {
+    for (final File file : files) {
+        Util.logInfo(null, "Deleting old version of application jar: " + file.getPath());
+        file.delete();
+    }
+}
 return true;</string>
                           </void>
                         </object>
@@ -533,7 +542,7 @@ return true;</string>
                   <java class="java.beans.XMLDecoder">
                     <object class="com.install4j.runtime.beans.actions.update.CheckForUpdateAction">
                       <void property="url">
-                        <string>${compiler:sys.updatesUrl}</string>
+                        <string>${compiler:app.updateRepo}/updates.xml</string>
                       </void>
                       <void property="variable">
                         <string>updateDescriptor</string>

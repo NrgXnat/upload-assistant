@@ -18,7 +18,7 @@
 
     <groupId>org.nrg.xnat</groupId>
     <artifactId>upload-assistant</artifactId>
-    <version>1.1.0-B3</version>
+    <version>1.1.0-B2</version>
 
     <name>XNAT Upload Assistant</name>
     <description>
@@ -81,6 +81,7 @@
     </properties>
 
     <build>
+        <!-- finalName>${project.artifactId}</finalName -->
         <plugins>
             <plugin>
                 <artifactId>maven-dependency-plugin</artifactId>
@@ -122,8 +123,10 @@
                 </executions>
                 <configuration>
                     <!-- Replicate the primary messages bundle as the en_US bundle -->
-                    <sourceFile>${project.basedir}/src/main/resources/org/nrg/xnat/upload/Messages.properties</sourceFile>
-                    <destinationFile>${project.build.directory}/classes/org/nrg/xnat/upload/Messages_en_US.properties</destinationFile>
+                    <sourceFile>${project.basedir}/src/main/resources/org/nrg/xnat/upload/Messages.properties
+                    </sourceFile>
+                    <destinationFile>${project.build.directory}/classes/org/nrg/xnat/upload/Messages_en_US.properties
+                    </destinationFile>
                 </configuration>
             </plugin>
             <plugin>
@@ -141,9 +144,21 @@
                     </archive>
                 </configuration>
             </plugin>
-            <plugin>
+            <!-- plugin>
                 <artifactId>maven-shade-plugin</artifactId>
-            </plugin>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <finalName>${project.artifactId}-all</finalName>
+                            <outputDirectory>${project.build.outputDirectory}/shade</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin -->
             <plugin>
                 <artifactId>maven-source-plugin</artifactId>
             </plugin>
