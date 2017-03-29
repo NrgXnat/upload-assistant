@@ -19,7 +19,7 @@ import org.json.JSONTokener;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.nrg.IOUtils;
 import org.nrg.dicom.dicomedit.functions.utils.Base64;
-import org.nrg.xnat.upload.ui.AboutAction;
+import org.nrg.xnat.upload.ui.Constants;
 import org.nrg.xnat.upload.ui.UIUtils;
 import org.nrg.xnat.upload.ui.UploadAssistantSettings;
 import org.slf4j.Logger;
@@ -28,7 +28,6 @@ import org.slf4j.LoggerFactory;
 import javax.net.ssl.*;
 import java.io.*;
 import java.net.*;
-import java.net.HttpURLConnection;
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -40,16 +39,19 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static java.net.HttpURLConnection.*;
-import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.InsecureHttps;
+import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.UnverifiedHttps;
 import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.InvalidAddress;
 
 public class RestServer {
+
+    public static final String VERIFY_XNAT_PATH = "/data/auth";
+
     public RestServer(final UploadAssistantSettings settings) {
         _settings = settings;
-        _defaultHeaders = ImmutableMap.of("User-Agent", StringUtils.remove(_settings.getProperty(AboutAction.APPLICATION_NAME), " ") + "/" + _settings.getProperty(AboutAction.APPLICATION_VERSION), "Accept", "*/*");
+        _defaultHeaders = ImmutableMap.of("User-Agent", StringUtils.remove(_settings.getProperty(Constants.APPLICATION_NAME), " ") + "/" + _settings.getProperty(Constants.APPLICATION_VERSION), "Accept", "*/*");
     }
 
-    public static boolean isInsecureConnection(final HttpURLConnection connection) {
+    public static boolean isUnverifiedConnection(final HttpURLConnection connection) {
         return connection instanceof HttpsURLConnection && ((HttpsURLConnection) connection).getHostnameVerifier().equals(TRUSTING_VERIFIER);
     }
 
@@ -216,15 +218,44 @@ public class RestServer {
 
         try {
             final HttpURLConnection connection = getConnectionWithProtocolFailover(server);
+            validateConnectionStatus(connection);
             if (connection != null) {
                 server.setValidatedUrl(connection.getURL());
                 server.setSessionCookies(connection);
-                server.setUsingInsecureHttps(connection);
+                server.setUsingUnverifiedHttps(connection);
             }
         } catch (MalformedURLException e) {
             throw new XnatConnectionException(InvalidAddress, server.getAddress());
-        } catch (ConnectException e) {
+        } catch (IOException e) {
             throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, server.getAddress(), e);
+        }
+    }
+
+    private void validateConnectionStatus(final HttpURLConnection connection) throws IOException, XnatConnectionException {
+        final int response = connection.getResponseCode();
+        final URL url = connection.getURL();
+        switch (response) {
+            case 200:
+                logger.debug("Got response 200 authenticating against {}", url.toString());
+                return;
+
+            case 401:
+                throw new XnatConnectionException(XnatConnectionException.Failure.AuthenticationFailed, url);
+
+            case 403:
+                throw new XnatConnectionException(XnatConnectionException.Failure.Unauthorized, url);
+
+            case 302:
+            case 404:
+                // The 302 is an odd case: some sites (Yahoo) will respond to the auth call with a 302. There's
+                // no case in which an XNAT server with a valid address should do this.
+                throw new XnatConnectionException(XnatConnectionException.Failure.NotAnXnatServer, url);
+
+            case 500:
+                throw new XnatConnectionException(XnatConnectionException.Failure.SystemError, url);
+
+            default:
+                throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, url);
         }
     }
 
@@ -233,35 +264,41 @@ public class RestServer {
         if (StringUtils.isBlank(address)) {
             return null;
         }
+
         final PasswordAuthentication authentication = server.getPasswordAuthentication();
-        final Boolean allowInsecureHttps = server.isAllowInsecureHttps();
+        final Boolean allowUnverifiedHttps = server.isAllowUnverifiedHttps();
         final boolean isProtocolSpecified = UIUtils.hasProtocol(address);
-        final URL url = isProtocolSpecified ? new URL(address) : new URL("https://" + address);
+        final URL url = isProtocolSpecified ? new URL(address + VERIFY_XNAT_PATH) : new URL("https://" + address + VERIFY_XNAT_PATH);
+
         try {
-            return getConnectionWithInsecureFailover(url, authentication, allowInsecureHttps);
+            // This just attempts to see if the system knows how to resolve the host address to an IP. If not, it's
+            // unreachable for sure.
+            InetAddress.getByName(url.getHost());
+        } catch (UnknownHostException e) {
+            throw new XnatConnectionException(XnatConnectionException.Failure.InvalidAddress, address);
+        }
+
+        try {
+            return getConnectionWithUnverifiedFailover(url, authentication, allowUnverifiedHttps);
         } catch (ConnectException e) {
-            if (!isProtocolSpecified) {
-                return getConnectionWithInsecureFailover(new URL("http://" + address), authentication, allowInsecureHttps);
-            }
-            return null;
+            return !isProtocolSpecified ? getConnectionWithUnverifiedFailover(new URL("http://" + address), authentication, allowUnverifiedHttps) : null;
         }
     }
 
-    private HttpURLConnection getConnectionWithInsecureFailover(final URL url, final PasswordAuthentication authentication, final Boolean allowInsecureHttps) throws XnatConnectionException, ConnectException {
+    private HttpURLConnection getConnectionWithUnverifiedFailover(final URL url, final PasswordAuthentication authentication, final Boolean allowUnverifiedHttps) throws XnatConnectionException, ConnectException {
         try {
             try {
                 final HttpURLConnection connection = getNewConnection(url, "GET", false, getConnectionHeaders(authentication));
-                final int response = connection.getResponseCode();
-                logger.debug("Got response {} authenticating against {} with username {}", response, url.toString(), authentication.getUserName());
+                connection.getResponseCode();
                 return connection;
             } catch (SSLHandshakeException e) {
-                if (allowInsecureHttps) {
+                if (allowUnverifiedHttps) {
+                    logger.debug("Got SSLHandshakeException authenticating against {} as an unverified HTTPS connection with username {}, trying with unverified", url.toString(), authentication.getUserName());
                     final HttpURLConnection connection = getNewConnection(url, "GET", true, getConnectionHeaders(authentication));
-                    final int response = connection.getResponseCode();
-                    logger.debug("Got response {} authenticating against {} as an insecure HTTPS connection with username {}", response, url.toString(), authentication.getUserName());
+                    connection.getResponseCode();
                     return connection;
                 } else {
-                    throw new XnatConnectionException(InsecureHttps, url);
+                    throw new XnatConnectionException(UnverifiedHttps, url);
                 }
             } catch (ProtocolException e) {
                 throw new XnatConnectionException(InvalidAddress, url, e);
@@ -276,19 +313,19 @@ public class RestServer {
 
     @SuppressWarnings("SameParameterValue")
     public HttpURLConnection getNewConnection(final URL url, final String method, final XnatServer server) throws IOException {
-        final Boolean insecureHttps = server.getUsingInsecureHttps();
+        final Boolean unverifiedHttps = server.getUsingUnverifiedHttps();
         final Map<String, String> headers = getConnectionHeaders(server.getPasswordAuthentication());
-        return getNewConnection(url, method, insecureHttps, headers);
+        return getNewConnection(url, method, unverifiedHttps, headers);
     }
 
-    private HttpURLConnection getNewConnection(final URL url, final String method, final Boolean insecureHttps, final Map<String, String> headers) throws IOException {
+    private HttpURLConnection getNewConnection(final URL url, final String method, final Boolean unverifiedHttps, final Map<String, String> headers) throws IOException {
         final HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setRequestMethod(method);
         connection.setDoInput(true);
         connection.setDoOutput(true);
         connection.setUseCaches(false);
         setConnectionHeaders(connection, headers);
-        if (insecureHttps != null && insecureHttps && connection instanceof HttpsURLConnection) {
+        if (unverifiedHttps != null && unverifiedHttps && connection instanceof HttpsURLConnection) {
             ((HttpsURLConnection) connection).setHostnameVerifier(TRUSTING_VERIFIER);
             ((HttpsURLConnection) connection).setSSLSocketFactory(TRUSTING_SOCKET_FACTORY);
         }
@@ -397,7 +434,7 @@ public class RestServer {
         TRY_PUT:
         for (; ; ) {
             try {
-                connection = getNewConnection(url, method, server.getUsingInsecureHttps(), headers);
+                connection = getNewConnection(url, method, server.getUsingUnverifiedHttps(), headers);
                 processor.prepare(connection);
                 final int responseCode = connection.getResponseCode();
                 updateSessionCookies(connection);
@@ -434,24 +471,15 @@ public class RestServer {
                         if (attempts++ < 3) {
                             continue TRY_PUT;
                         }
-                        throw new HttpException(responseCode, "Unable to connect to " + url.toString(), "Ugh");
+                        throw new HttpException(responseCode, connection.getResponseMessage(), "Unable to connect to " + url.toString());
 
                     case HTTP_CONFLICT:
                         throw new ConflictHttpException(getErrorEntity(connection));
 
                     default:
-                        final StringBuilder message = new StringBuilder();
-                        message.append(connection.getRequestMethod());
-                        message.append(" to ").append(url).append(" failed ");
-                        try {
-                            final String entity = getErrorEntity(connection);
-                            if (null != entity) {
-                                message.append(": ").append(entity);
-                            }
-                        } catch (Throwable t) {
-                            message.append(" - ").append(t.getMessage());
-                        }
-                        throw new HttpException(responseCode, connection.getResponseMessage(), message.toString());
+                        throw new HttpException(responseCode, connection.getResponseMessage(),
+                                                connection.getRequestMethod() + " to " + url + " got a non-routine response.",
+                                                getErrorEntity(connection));
                 }
             } finally {
                 if (connection != null) {
@@ -522,7 +550,7 @@ public class RestServer {
             context.init(null, TRUSTING_MANAGER, new SecureRandom());
             return context.getSocketFactory();
         } catch (NoSuchAlgorithmException | KeyManagementException e) {
-            logger.error("An error occurred creating a trusting socket factory. Support for insecure connections may not function properly.", e);
+            logger.error("An error occurred creating a trusting socket factory. Support for unverified connections may not function properly.", e);
             return null;
         }
     }
@@ -580,7 +608,7 @@ public class RestServer {
 
     private static final Logger logger = LoggerFactory.getLogger(RestServer.class);
 
-    private static final String GET    = "GET", PUT = "PUT", POST = "POST";
+    private static final String GET = "GET", PUT = "PUT", POST = "POST";
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String JSON_ALIAS_KEY       = "label";
     private static final String JSON_ID_KEY          = "ID";

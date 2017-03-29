@@ -475,6 +475,16 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     }
 
     /**
+     * Sets the property to the specified value.
+     *
+     * @param property The name of the property to set.
+     * @param value    The value to set for the property.
+     */
+    public void setProperty(final String property, final String value) {
+        _properties.setProperty(property, value);
+    }
+
+    /**
      * Clears all currently saved preferences in the user's preference store.
      *
      * @throws BackingStoreException When an error occurs accessing the Java Preferences store.

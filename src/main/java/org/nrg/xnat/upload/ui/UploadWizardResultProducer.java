@@ -15,6 +15,7 @@ import org.nrg.xnat.upload.data.Session;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.swing.*;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
@@ -22,8 +23,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
 public class UploadWizardResultProducer implements WizardResultProducer {
-
-    public UploadWizardResultProducer(final ExecutorService executorService) {
+    public UploadWizardResultProducer(final UploadAssistant uploadAssistant, final ExecutorService executorService) {
+        _uploadAssistant = uploadAssistant;
         _executorService = executorService;
     }
 
@@ -73,6 +74,8 @@ public class UploadWizardResultProducer implements WizardResultProducer {
                 throwable.printStackTrace();
                 logger.error("Something went wrong during upload", throwable);
                 progress.failed(throwable.getMessage(), false);
+            } finally {
+                _uploadAssistant.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
             }
         }
 
@@ -86,5 +89,6 @@ public class UploadWizardResultProducer implements WizardResultProducer {
         }
     }
 
+    private final UploadAssistant _uploadAssistant;
     private final ExecutorService _executorService;
 }

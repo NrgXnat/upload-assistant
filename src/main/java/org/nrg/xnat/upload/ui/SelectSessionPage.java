@@ -13,6 +13,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
+import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.io.MasterTrawler;

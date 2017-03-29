@@ -10,7 +10,6 @@
 package org.nrg.xnat.upload.ui;
 
 import org.apache.commons.lang3.StringUtils;
-import org.nrg.framework.ui.TraceableGridBagPanel;
 import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,29 +19,22 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.net.URL;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
 public class AboutAction extends AbstractAction {
-    public static final String APPLICATION_NAME         = "application.name";
-    public static final String APPLICATION_VERSION      = "application.version";
-    public static final String APPLICATION_VENDOR       = "application.vendor";
-    public static final String APPLICATION_BUILD_DATE   = "application.build.date";
-    public static final String APPLICATION_BUILD_NUMBER = "application.build.number";
-    public static final String APPLICATION_BUILD_COMMIT = "application.build.commit";
 
     public AboutAction(final JFrame component, final UploadAssistantSettings settings) {
         super(Messages.getMessage("menu.about.title"));
         _component = component;
-        _name = settings.getProperty(APPLICATION_NAME);
-        _version = settings.getProperty(APPLICATION_VERSION);
-        _vendor = settings.getProperty(APPLICATION_VENDOR);
-        _buildDate = settings.getProperty(APPLICATION_BUILD_DATE);
-        _buildNumber = settings.getProperty(APPLICATION_BUILD_NUMBER);
-        _buildCommit = settings.getProperty(APPLICATION_BUILD_COMMIT, "Unknown");
+        _name = settings.getProperty(Constants.APPLICATION_NAME);
+        _version = settings.getProperty(Constants.APPLICATION_VERSION);
+        _vendor = settings.getProperty(Constants.APPLICATION_VENDOR);
+        _buildDate = settings.getProperty(Constants.APPLICATION_BUILD_DATE);
+        _buildNumber = settings.getProperty(Constants.APPLICATION_BUILD_NUMBER);
+        _buildCommit = settings.getProperty(Constants.APPLICATION_BUILD_COMMIT, "Unknown");
     }
 
     @Override

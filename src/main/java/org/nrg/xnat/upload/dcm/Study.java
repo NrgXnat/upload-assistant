@@ -18,6 +18,7 @@ import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
 import org.nrg.dcm.edit.ScriptApplicator;
 import org.nrg.dcm.edit.Variable;
+import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.io.HttpUploadException;
 import org.nrg.xnat.upload.io.UploadStatisticsReporter;

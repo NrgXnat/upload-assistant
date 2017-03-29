@@ -18,22 +18,16 @@ import org.nrg.ecat.edit.ScriptEvaluationException;
 import org.nrg.ecat.edit.ScriptFunction;
 import org.nrg.xnat.upload.net.RestServer;
 
-public final class ECATScriptApplicatorRetriever
-extends BaseScriptApplicatorRetreiver<ScriptApplicator>
-implements Callable<ScriptApplicator> {
-	public ECATScriptApplicatorRetriever(final RestServer xnat, final String project,
-			final Map<String,? extends ScriptFunction> scriptFunctions) {
-		super(xnat, buildFactory(scriptFunctions),
-				"/REST/projects/" + project + "/resources/UPLOAD_CONFIG/files/ecat.eas");
-	}
-	
-	private static ScriptApplicatorFactory<ScriptApplicator>
-	buildFactory(final Map<String,? extends ScriptFunction> scriptFunctions) {
-		return new ScriptApplicatorFactory<ScriptApplicator>() {
-			public ScriptApplicator createScriptApplicator(final InputStream in)
-			throws IOException,ScriptEvaluationException {
-				return new ScriptApplicator(in, scriptFunctions);
-			}
-		};
-	}
+public final class ECATScriptApplicatorRetriever extends BaseScriptApplicatorRetriever<ScriptApplicator> implements Callable<ScriptApplicator> {
+    public ECATScriptApplicatorRetriever(final RestServer xnat, final String project, final Map<String, ? extends ScriptFunction> scriptFunctions) {
+        super(xnat, buildFactory(scriptFunctions),"/REST/projects/" + project + "/resources/UPLOAD_CONFIG/files/ecat.eas");
+    }
+
+    private static ScriptApplicatorFactory<ScriptApplicator> buildFactory(final Map<String, ? extends ScriptFunction> scriptFunctions) {
+        return new ScriptApplicatorFactory<ScriptApplicator>() {
+            public ScriptApplicator createScriptApplicator(final InputStream stream) throws IOException, ScriptEvaluationException {
+                return new ScriptApplicator(stream, scriptFunctions);
+            }
+        };
+    }
 }

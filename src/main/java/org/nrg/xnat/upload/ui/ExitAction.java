@@ -10,42 +10,37 @@
 package org.nrg.xnat.upload.ui;
 
 import org.nrg.xnat.upload.util.Messages;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-import javax.swing.*;
-import java.awt.*;
 import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowEvent;
+import java.awt.KeyboardFocusManager;
+import java.awt.Window;
+import javax.swing.*;
 
+/**
+ * This class will create and dispatch a WINDOW_CLOSING event to the active
+ * window.  As a result any WindowListener that handles the windowClosing
+ * event will be executed. Since clicking on the "Close" button of the
+ * frame/dialog or selecting the "Close" option from the system menu also
+ * invoke the WindowListener, this will provide a commen exit point for
+ * the application.
+ */
 public class ExitAction extends AbstractAction {
-    public ExitAction(final Component component, final String applicationName) {
-        super(Messages.getMessage("menu.info.title"));
-        _component = component;
-        _applicationName = applicationName;
+    public ExitAction() {
+        super(Messages.getMessage("menu.exit.title"));
+
+        putValue(Action.MNEMONIC_KEY, KeyEvent.VK_X);
+        putValue(Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke("control X"));
     }
 
     @Override
-    public void actionPerformed(final ActionEvent event) {
-        _log.info("Now performing the action {}", event.getActionCommand());
-
+    public void actionPerformed(final ActionEvent e) {
         //  Find the active window before creating and dispatching the event
         final Window window = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
 
         if (window != null) {
-            final int confirm = JOptionPane.showOptionDialog(_component,
-                                                             Messages.getMessage("dialog.exit.message", _applicationName),
-                                                             Messages.getMessage("dialog.exit.title"), JOptionPane.YES_NO_OPTION,
-                                                             JOptionPane.QUESTION_MESSAGE, null, null, null);
-            if (confirm == JOptionPane.YES_OPTION) {
-                WindowEvent windowClosing = new WindowEvent(window, WindowEvent.WINDOW_CLOSING);
-                window.dispatchEvent(windowClosing);
-            }
+            window.dispatchEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSING));
         }
     }
-
-    private static final Logger _log = LoggerFactory.getLogger(ExitAction.class);
-
-    private final Component _component;
-    private final String    _applicationName;
 }

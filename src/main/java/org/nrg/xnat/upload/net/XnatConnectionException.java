@@ -17,8 +17,12 @@ import java.net.URL;
 public class XnatConnectionException extends Exception {
     public enum Failure {
         EmptyAddress,
-        InsecureHttps,
+        UnverifiedHttps,
         InvalidAddress,
+        NotAnXnatServer,
+        SystemError,
+        AuthenticationFailed,
+        Unauthorized,
         Unknown,
         Unsupported
     }
@@ -37,12 +41,6 @@ public class XnatConnectionException extends Exception {
     public XnatConnectionException(final Failure failure, final URL url) {
         _failure = failure;
         _url = url;
-    }
-
-    public XnatConnectionException(final Failure failure, final Throwable throwable) {
-        super(throwable);
-        _failure = failure;
-        _url = null;
     }
 
     public XnatConnectionException(final Failure failure, final URL url, final Throwable throwable) {

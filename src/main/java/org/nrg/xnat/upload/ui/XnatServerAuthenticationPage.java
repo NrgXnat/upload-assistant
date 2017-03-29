@@ -79,7 +79,7 @@ public final class XnatServerAuthenticationPage extends WizardPage {
 
         _serverList = new JComboBox<>();
         _address = new JTextField();
-        _allowInsecureHttps = new JCheckBox(Messages.getMessage("xnatserverauthenticationpage.controls.insecuressl"));
+        _allowUnverifiedHttps = new JCheckBox(Messages.getMessage("xnatserverauthenticationpage.controls.unverifiedssl"));
         _username = new JTextField();
         _password = new JPasswordField();
 
@@ -112,7 +112,7 @@ public final class XnatServerAuthenticationPage extends WizardPage {
                         _settings.setCurrentXnatServer(servers.get(0));
                         final XnatServer server = _settings.getCurrentXnatServer();
                         _address.setText(server.getAddress());
-                        configureAllowInsecureHttpsCheckbox(server.isAllowInsecureHttps());
+                        configureAllowUnverifiedHttpsCheckbox(server.isAllowUnverifiedHttps());
                         _username.setText(server.getUsername());
                         final PasswordAuthentication authentication = server.getPasswordAuthentication();
                         if (authentication != null) {
@@ -142,7 +142,7 @@ public final class XnatServerAuthenticationPage extends WizardPage {
         container.add(urlLabel, CONSTRAINTS_LABELS);
         container.add(_address, CONSTRAINTS_FIELDS);
         container.add(new JPanel(), CONSTRAINTS_LABELS);
-        container.add(_allowInsecureHttps, CONSTRAINTS_FIELDS);
+        container.add(_allowUnverifiedHttps, CONSTRAINTS_FIELDS);
         container.add(usernameLabel, CONSTRAINTS_LABELS);
         container.add(_username, CONSTRAINTS_FIELDS);
         container.add(passwordLabel, CONSTRAINTS_LABELS);
@@ -177,9 +177,24 @@ public final class XnatServerAuthenticationPage extends WizardPage {
             final String address = server.getAddress();
             final String message, title;
             switch (e.getFailure()) {
-                case InsecureHttps:
-                    message = Messages.getMessage("xnatserverauthenticationpage.insecure.message", address);
-                    title = Messages.getMessage("xnatserverauthenticationpage.insecure.title");
+                case AuthenticationFailed:
+                    message = Messages.getMessage("xnatserverauthenticationpage.authenticationfailed.message", address);
+                    title = Messages.getMessage("xnatserverauthenticationpage.authenticationfailed.title");
+                    break;
+
+                case Unauthorized:
+                    message = Messages.getMessage("xnatserverauthenticationpage.unauthorized.message", address);
+                    title = Messages.getMessage("xnatserverauthenticationpage.unauthorized.title");
+                    break;
+
+                case NotAnXnatServer:
+                    message = Messages.getMessage("xnatserverauthenticationpage.notanxnat.message", address);
+                    title = Messages.getMessage("xnatserverauthenticationpage.notanxnat.title");
+                    break;
+
+                case UnverifiedHttps:
+                    message = Messages.getMessage("xnatserverauthenticationpage.unverified.message", address);
+                    title = Messages.getMessage("xnatserverauthenticationpage.unverified.title");
                     break;
 
                 case EmptyAddress:
@@ -191,6 +206,11 @@ public final class XnatServerAuthenticationPage extends WizardPage {
                 case Unsupported:
                     message = Messages.getMessage("xnatserverauthenticationpage.unsupported.message", address, e.getMessage());
                     title = Messages.getMessage("xnatserverauthenticationpage.unsupported.title");
+                    break;
+
+                case SystemError:
+                    message = Messages.getMessage("xnatserverauthenticationpage.systemerror.message", address, e.getMessage());
+                    title = Messages.getMessage("xnatserverauthenticationpage.systemerror.title");
                     break;
 
                 default:
@@ -216,12 +236,12 @@ public final class XnatServerAuthenticationPage extends WizardPage {
 
         if (current != null) {
             _address.setText(current.getAddress());
-            configureAllowInsecureHttpsCheckbox(current.isAllowInsecureHttps());
+            configureAllowUnverifiedHttpsCheckbox(current.isAllowUnverifiedHttps());
             _username.setText(current.getUsername());
             _delete.setEnabled(true);
         } else {
             _address.setText("");
-            configureAllowInsecureHttpsCheckbox(false);
+            configureAllowUnverifiedHttpsCheckbox(false);
             _username.setText("");
             _delete.setEnabled(false);
         }
@@ -249,7 +269,7 @@ public final class XnatServerAuthenticationPage extends WizardPage {
                     if (server != null) {
                         final XnatServer current = _settings.getCurrentXnatServer();
                         _address.setText(current.getAddress());
-                        configureAllowInsecureHttpsCheckbox(current.isAllowInsecureHttps());
+                        configureAllowUnverifiedHttpsCheckbox(current.isAllowUnverifiedHttps());
                         _username.setText(current.getUsername());
                         final PasswordAuthentication authentication = current.getPasswordAuthentication();
                         if (authentication != null) {
@@ -267,7 +287,7 @@ public final class XnatServerAuthenticationPage extends WizardPage {
             }
         }
 
-        configureAllowInsecureHttpsCheckbox(null);
+        configureAllowUnverifiedHttpsCheckbox(null);
 
         final boolean completeInfo = isCompleteInfo();
         if (!completeInfo) {
@@ -298,11 +318,11 @@ public final class XnatServerAuthenticationPage extends WizardPage {
      */
     protected XnatServer getXnatServerFromControls() {
         final String address = _address.getText();
-        final Boolean allowInsecureHttps = _allowInsecureHttps.isEnabled() && _allowInsecureHttps.isSelected();
+        final Boolean allowUnverifiedHttps = _allowUnverifiedHttps.isEnabled() && _allowUnverifiedHttps.isSelected();
         final String username = _username.getText();
         final char[] password = _password.getPassword();
 
-        final XnatServer configuredXnatServer = new XnatServer(address, allowInsecureHttps, username, password);
+        final XnatServer configuredXnatServer = new XnatServer(address, allowUnverifiedHttps, username, password);
         final String name = configuredXnatServer.getName();
         if (_settings.hasServer(name)) {
             _settings.getXnatServer(name).setPassword(password);
@@ -362,29 +382,29 @@ public final class XnatServerAuthenticationPage extends WizardPage {
 
     private void clearSettings() {
         _address.setText("");
-        _allowInsecureHttps.setSelected(false);
-        _allowInsecureHttps.setEnabled(false);
+        _allowUnverifiedHttps.setSelected(false);
+        _allowUnverifiedHttps.setEnabled(false);
         _username.setText("");
         _password.setText("");
     }
 
     /**
      * If the current value for the {@link #_address Address text box} is specified as an HTTP URL, the {@link
-     * #_allowInsecureHttps Allow Insecure HTTPS checkbox} is disabled. Otherwise, the checkbox is enabled and set to
+     * #_allowUnverifiedHttps Allow Unverified HTTPS checkbox} is disabled. Otherwise, the checkbox is enabled and set to
      * the submitted value.
      */
-    private void configureAllowInsecureHttpsCheckbox(final Boolean allowInsecureHttps) {
+    private void configureAllowUnverifiedHttpsCheckbox(final Boolean allowUnverifiedHttps) {
         final String address = _address.getText();
         if (StringUtils.isNotBlank(address) && !address.startsWith("http:")) {
-            if (!_allowInsecureHttps.isEnabled()) {
-                _allowInsecureHttps.setEnabled(true);
+            if (!_allowUnverifiedHttps.isEnabled()) {
+                _allowUnverifiedHttps.setEnabled(true);
             }
-            if (allowInsecureHttps != null && _allowInsecureHttps.isSelected() != allowInsecureHttps) {
-                _allowInsecureHttps.setSelected(allowInsecureHttps);
+            if (allowUnverifiedHttps != null && _allowUnverifiedHttps.isSelected() != allowUnverifiedHttps) {
+                _allowUnverifiedHttps.setSelected(allowUnverifiedHttps);
             }
         } else {
-            _allowInsecureHttps.setSelected(false);
-            _allowInsecureHttps.setEnabled(false);
+            _allowUnverifiedHttps.setSelected(false);
+            _allowUnverifiedHttps.setEnabled(false);
         }
     }
 
@@ -398,9 +418,7 @@ public final class XnatServerAuthenticationPage extends WizardPage {
      * @return Returns <b>true</b> if the server can be saved, <b>false</b> otherwise.
      */
     private boolean isCompleteInfo() {
-        final String url = _address.getText();
-        final String username = _username.getText();
-        return StringUtils.isNoneBlank(url, username);
+        return StringUtils.isNoneBlank(_address.getText(), _username.getText());
     }
 
     private static class ServerListComboBoxModel implements ComboBoxModel<String> {
@@ -488,7 +506,7 @@ public final class XnatServerAuthenticationPage extends WizardPage {
 
     private final JComboBox<String> _serverList;
     private final JTextField        _address;
-    private final JCheckBox         _allowInsecureHttps;
+    private final JCheckBox         _allowUnverifiedHttps;
     private final JTextField        _username;
     private final JPasswordField    _password;
     private final JButton           _save;

@@ -69,10 +69,10 @@ public class CrProtocolVisitRetriever implements Callable<VisitTemplateI> {
             logger.error("", t);
             return null;
         } catch (HttpException t) {
-        	if(t.getResponseCode()==404){
-            	logger.debug("no site-wide visit template configured",t);
-        		return null;
-        	}else{
+            if (t.getResponseCode() == 404) {
+                logger.debug("No site-wide visit template configured");
+                return null;
+            }else{
                 logger.error("", t);
                 return null;
         	}

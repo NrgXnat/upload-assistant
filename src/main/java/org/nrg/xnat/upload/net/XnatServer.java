@@ -10,6 +10,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.nrg.xnat.upload.ui.UIUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.net.*;
 import java.util.List;
@@ -17,21 +19,23 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.nrg.xnat.upload.net.RestServer.VERIFY_XNAT_PATH;
+
 /**
  * Contains data about an XNAT server instance.
  */
 public class XnatServer {
     @JsonCreator
-    public XnatServer(@JsonProperty("address") final String address, @JsonProperty("allowInsecureHttps") final boolean allowInsecureHttps, @JsonProperty("username") final String username) {
-        this(address, allowInsecureHttps, username, null);
+    public XnatServer(@JsonProperty("address") final String address, @JsonProperty("allowUnverifiedHttps") final boolean allowUnverifiedHttps, @JsonProperty("username") final String username) {
+        this(address, allowUnverifiedHttps, username, null);
     }
 
-    public XnatServer(final String address, final boolean allowInsecureHttps, final String username, final char[] password) {
-        _address = address;
+    public XnatServer(final String address, final boolean allowUnverifiedHttps, final String username, final char[] password) {
+        _address = address.endsWith("/") ? StringUtils.removeEnd(address, "/") : address;
         if (!isExplicitlyNonSsl(address)) {
-            _allowInsecureHttps = allowInsecureHttps;
+            _allowUnverifiedHttps = allowUnverifiedHttps;
         } else {
-            _allowInsecureHttps = null;
+            _allowUnverifiedHttps = null;
         }
 
         if (StringUtils.isNotBlank(username)) {
@@ -88,7 +92,15 @@ public class XnatServer {
      * @param validatedUrl Sets the validated URL for the server.
      */
     public void setValidatedUrl(final URL validatedUrl) {
-        _validatedUrl = validatedUrl;
+        if (validatedUrl.toString().endsWith(VERIFY_XNAT_PATH)) {
+            try {
+                _validatedUrl = new URL(validatedUrl.toString().replace(VERIFY_XNAT_PATH, ""));
+            } catch (MalformedURLException e) {
+                _log.error("Can't create a valid URL from {} after stripping {} from the URL path", validatedUrl.toString(), VERIFY_XNAT_PATH);
+            }
+        } else {
+            _validatedUrl = validatedUrl;
+        }
     }
 
     /**
@@ -101,40 +113,40 @@ public class XnatServer {
     }
 
     /**
-     * Gets the "allow insecure HTTPS" flag. This lets transactions ignore warnings about expired, self-signed, or
+     * Gets the "allow unverified HTTPS" flag. This lets transactions ignore warnings about expired, self-signed, or
      * untrusted certificates when calling secure connections. This should only be used in development environments or
      * in circumstances where you are certain that the security certificate has not been compromised.
      *
      * If the {@link #getAddress()} address for the server instance} uses HTTP rather than HTTPS, this method always
      * returns null.
      *
-     * @return Returns <b>true</b> for servers using the HTTPS protocol if insecure HTTPS transactions are allowed and
+     * @return Returns <b>true</b> for servers using the HTTPS protocol if unverified HTTPS transactions are allowed and
      * <b>false</b> if not. Returns null if the URL is configured to use HTTP.
      */
-    public Boolean isAllowInsecureHttps() {
-        return _allowInsecureHttps;
+    public Boolean isAllowUnverifiedHttps() {
+        return _allowUnverifiedHttps;
     }
 
     /**
-     * Indicates whether the connection to the server was made using insecure HTTPS. Like {@link #isAllowInsecureHttps()},
+     * Indicates whether the connection to the server was made using unverified HTTPS. Like {@link #isAllowUnverifiedHttps()},
      * this method returns null when the URL does not use the HTTPS protocol. This is set to <b>true</b> when {@link
-     * #isAllowInsecureHttps()} is set to <b>true</b> <i>and</i> the connection to the server required failing over to
-     * an insecure HTTPS connection.
+     * #isAllowUnverifiedHttps()} is set to <b>true</b> <i>and</i> the connection to the server required failing over to
+     * an unverified HTTPS connection.
      *
-     * @return Returns <b>true</b> if the server required using insecure HTTPS to connect.
+     * @return Returns <b>true</b> if the server required using unverified HTTPS to connect.
      */
     @JsonIgnore
-    public Boolean getUsingInsecureHttps() {
-        return _usingInsecureHttps;
+    public Boolean getUsingUnverifiedHttps() {
+        return _usingUnverifiedHttps;
     }
 
     /**
-     * Sets whether the connection was made using insecure HTTPS.
+     * Sets whether the connection was made using unverified HTTPS.
      *
-     * @param connection The connection to set the insecure HTTPS flag from.
+     * @param connection The connection to set the unverified HTTPS flag from.
      */
-    public void setUsingInsecureHttps(final HttpURLConnection connection) {
-        _usingInsecureHttps = _allowInsecureHttps != null && _allowInsecureHttps && RestServer.isInsecureConnection(connection);
+    public void setUsingUnverifiedHttps(final HttpURLConnection connection) {
+        _usingUnverifiedHttps = _allowUnverifiedHttps != null && _allowUnverifiedHttps && RestServer.isUnverifiedConnection(connection);
     }
 
     /**
@@ -240,20 +252,20 @@ public class XnatServer {
      * Checks whether the submitted information matches the current server configuration.
      *
      * @param url                The URL to test.
-     * @param allowInsecureHttps The insecure HTTPS flag to test.
+     * @param allowUnverifiedHttps The unverified HTTPS flag to test.
      * @param username           The username to test.
      *
-     * @return Returns true if the URL, insecure HTTPS flag, and username match the current server configuration
+     * @return Returns true if the URL, unverified HTTPS flag, and username match the current server configuration
      * <i>if</i> the URL protocol is "https". Otherwise returns true if the URL and username match the current server
      * configuration.
      */
-    public boolean matches(final String url, final Boolean allowInsecureHttps, final String username) {
+    public boolean matches(final String url, final Boolean allowUnverifiedHttps, final String username) {
         // We always test address and username.
         final EqualsBuilder builder = new EqualsBuilder().append(_address, url).append(_username, username);
 
-        // Only test the allowInsecureHttps flag if the URL is secure.
+        // Only test the allowUnverifiedHttps flag if the URL is secure.
         if (!isExplicitlyNonSsl(_address)) {
-            builder.append(_allowInsecureHttps, allowInsecureHttps);
+            builder.append(_allowUnverifiedHttps, allowUnverifiedHttps);
         }
 
         // Now evaluate the equals.
@@ -278,7 +290,7 @@ public class XnatServer {
         }
 
         final XnatServer other = (XnatServer) object;
-        return matches(other.getAddress(), other.isAllowInsecureHttps(), other.getUsername());
+        return matches(other.getAddress(), other.isAllowUnverifiedHttps(), other.getUsername());
     }
 
     /**
@@ -288,7 +300,7 @@ public class XnatServer {
     public int hashCode() {
         return new HashCodeBuilder(17, 37)
                 .append(getAddress())
-                .append(isAllowInsecureHttps())
+                .append(isAllowUnverifiedHttps())
                 .append(getUsername())
                 .append(getName())
                 .toHashCode();
@@ -329,10 +341,12 @@ public class XnatServer {
 
     private static final Pattern USER_INFO_PATTERN = Pattern.compile("(?<username>[^:@/]*):(?<password>[^:@]*)");
 
+    private static final Logger _log = LoggerFactory.getLogger(XnatServer.class);
+
     private final String  _address;
     private       URL     _validatedUrl;
-    private final Boolean _allowInsecureHttps;
-    private       Boolean _usingInsecureHttps;
+    private final Boolean _allowUnverifiedHttps;
+    private       Boolean _usingUnverifiedHttps;
     private final String  _username;
     private final String  _name;
     private       char[]  _password;

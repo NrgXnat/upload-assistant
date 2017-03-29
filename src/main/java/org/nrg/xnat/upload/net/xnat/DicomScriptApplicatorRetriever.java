@@ -15,7 +15,7 @@ import org.nrg.dcm.edit.ScriptEvaluationException;
 import org.nrg.dcm.edit.ScriptFunction;
 import org.nrg.dcm.edit.Variable;
 import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.net.xnat.BaseScriptApplicatorRetreiver.ScriptApplicatorFactory;
+import org.nrg.xnat.upload.net.xnat.BaseScriptApplicatorRetriever.ScriptApplicatorFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,9 +53,8 @@ implements Callable<Iterable<ScriptApplicator>> {
     private static ScriptApplicatorFactory<ScriptApplicator>
     buildFactory(final Map<String, ScriptFunction> scriptFunctions) {
         return new ScriptApplicatorFactory<ScriptApplicator>() {
-            public ScriptApplicator createScriptApplicator(final InputStream in)
-                    throws IOException,ScriptEvaluationException {
-                return new ScriptApplicator(in, scriptFunctions);
+            public ScriptApplicator createScriptApplicator(final InputStream stream) throws IOException,ScriptEvaluationException {
+                return new ScriptApplicator(stream, scriptFunctions);
             }
         };
     }

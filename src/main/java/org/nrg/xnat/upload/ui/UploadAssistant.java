@@ -16,6 +16,7 @@ import org.netbeans.api.wizard.WizardDisplayer;
 import org.netbeans.api.wizard.WizardResultReceiver;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
+import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.framework.pinto.PintoApplication;
 import org.nrg.framework.pinto.PintoException;
 import org.nrg.xnat.upload.data.AssignedSessionVariable;
@@ -29,9 +30,7 @@ import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.KeyEvent;
+import java.awt.event.*;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -76,8 +75,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
      * @throws BackingStoreException When an error occurs accessing the Java Preferences store.
      */
     public UploadAssistant(final String[] args) throws IOException, PintoException, BackingStoreException {
-        // TODO: Get the resource from a properties bundle.
-        super(Messages.getMessage("application.title"));
+        super();
 
         if (_log.isDebugEnabled()) {
             _log.debug("I have entered the constructor for the UploadAssistant class.");
@@ -88,11 +86,12 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.error("There was a start-up error related to command-line parameters or arguments: {}", _settings.getHelp());
         }
 
-        _closeHandler = new ExitAction(this, _settings.getProperty(AboutAction.APPLICATION_NAME));
+        final String title = _settings.getProperty(Constants.APPLICATION_NAME, Messages.getMessage("application.name"));
+        _settings.setProperty(Constants.APPLICATION_NAME, title);
+        setTitle(title);
 
         setDefaultLookAndFeelDecorated(true);
 
-        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setIconImage(new ImageIcon(getClass().getResource("/org/nrg/xnat/upload/xnat.png")).getImage());
         setSize(900, 600);
         setResizable(false);
@@ -122,11 +121,13 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             final RestServer xnat = new RestServer(_settings);
             final XnatServerAuthenticationPage authenticationPage = new XnatServerAuthenticationPage(_settings, xnat);
 
+            final String title = _settings.getProperty(Constants.APPLICATION_NAME);
+
             // We need an alias for this to use inside the object initialization blocks below.
             setJMenuBar(new JMenuBar() {{
                 add(new JMenu(Messages.getMessage("menu.info.title")) {{
                     setMnemonic(KeyEvent.VK_I);
-                    add(new JMenuItem(Messages.getMessage("menu.about.title", _settings.getProperty(AboutAction.APPLICATION_NAME, "XNAT Upload Assistant"))) {{
+                    add(new JMenuItem(Messages.getMessage("menu.about.title", title)) {{
                         setMnemonic(KeyEvent.VK_A);
                         addActionListener(new AboutAction(component, _settings));
                     }});
@@ -140,12 +141,13 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                         setMnemonic(KeyEvent.VK_A);
                         addActionListener(new ClearPreferencesAction(component, authenticationPage, _settings));
                     }});
-                    add(new JMenuItem(Messages.getMessage("menu.exit.title")) {{
-                        setMnemonic(KeyEvent.VK_X);
-                        addActionListener(_closeHandler);
-                    }});
+                    add(new JMenuItem(new ExitAction()));
                 }});
             }});
+
+            final CloseHandler closeHandler = new CloseHandler(this, title);
+            addWindowListener(closeHandler);
+            setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 
             final List<WizardPage> pages = Lists.newArrayList();
             final Map<String, Object> params = buildParamsMap(xnat);
@@ -242,10 +244,10 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             pages.add(new AssignSessionVariablesPage(xnat));
             _log.trace("session variables");
             _log.trace("{} creating wizard", this);
-            final Wizard wizard = WizardPage.createWizard(pages.toArray(new WizardPage[pages.size()]), new UploadWizardResultProducer(Executors.newCachedThreadPool()));
+            final Wizard wizard = WizardPage.createWizard(pages.toArray(new WizardPage[pages.size()]), new UploadWizardResultProducer(this, Executors.newCachedThreadPool()));
             _log.trace("{} installing displayer", this);
             final WizardDisplayer displayer = WizardDisplayer.installInContainer(this, null, wizard, null, params, this);
-            displayer.setCloseHandler(_closeHandler);
+            displayer.setCloseHandler(closeHandler);
         } catch (Throwable t) {
             displayError(t);
         }
@@ -261,7 +263,11 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
     @Override
     public void cancelled(@SuppressWarnings("rawtypes") Map args) {
         _log.info("The user requested to cancel.");
-        _closeHandler.actionPerformed(new ActionEvent(this, ActionEvent.ACTION_PERFORMED, "Exit"));
+        final Window window = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
+
+        if (window != null) {
+            window.dispatchEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSING));
+        }
     }
 
     /**
@@ -329,10 +335,38 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         return params;
     }
 
-    /**
-     * Creates a listener to handle application closing. This allows for a clean exit.
-     */
-    private transient final ActionListener _closeHandler;
+    private static class CloseHandler extends WindowAdapter implements ActionListener {
+        public CloseHandler(final JFrame frame, final String applicationName) {
+            _frame = frame;
+            _applicationName = applicationName;
+        }
+
+        @Override
+        public void windowClosing(final WindowEvent event) {
+            //  Find the active window before creating and dispatching the event
+            final Window window = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
+
+            if (window != null) {
+                final int confirm = JOptionPane.showOptionDialog(window,
+                                                                 Messages.getMessage("dialog.exit.message", _applicationName),
+                                                                 Messages.getMessage("dialog.exit.title"), JOptionPane.YES_NO_OPTION,
+                                                                 JOptionPane.QUESTION_MESSAGE, null, null, null);
+                if (confirm == JOptionPane.YES_OPTION) {
+                    _frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+                }
+            }
+        }
+
+        @Override
+        public void actionPerformed(final ActionEvent event) {
+            //  Find the active window before creating and dispatching the event
+            final Window window = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
+            _frame.dispatchEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSING));
+        }
+
+        private final JFrame _frame;
+        private final String _applicationName;
+    }
 
     private static final Logger _log = LoggerFactory.getLogger(UploadAssistant.class);
 
