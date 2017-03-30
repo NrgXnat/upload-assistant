@@ -44,8 +44,6 @@ import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.InvalidAdd
 
 public class RestServer {
 
-    public static final String VERIFY_XNAT_PATH = "/data/auth";
-
     public RestServer(final UploadAssistantSettings settings) {
         _settings = settings;
         _defaultHeaders = ImmutableMap.of("User-Agent", StringUtils.remove(_settings.getProperty(Constants.APPLICATION_NAME), " ") + "/" + _settings.getProperty(Constants.APPLICATION_VERSION), "Accept", "*/*");
@@ -267,8 +265,7 @@ public class RestServer {
 
         final PasswordAuthentication authentication = server.getPasswordAuthentication();
         final Boolean allowUnverifiedHttps = server.isAllowUnverifiedHttps();
-        final boolean isProtocolSpecified = UIUtils.hasProtocol(address);
-        final URL url = isProtocolSpecified ? new URL(address + VERIFY_XNAT_PATH) : new URL("https://" + address + VERIFY_XNAT_PATH);
+        final URL url = UIUtils.getVerifyXnatUrl(address);
 
         try {
             // This just attempts to see if the system knows how to resolve the host address to an IP. If not, it's
@@ -281,7 +278,7 @@ public class RestServer {
         try {
             return getConnectionWithUnverifiedFailover(url, authentication, allowUnverifiedHttps);
         } catch (ConnectException e) {
-            return !isProtocolSpecified ? getConnectionWithUnverifiedFailover(new URL("http://" + address), authentication, allowUnverifiedHttps) : null;
+            return !UIUtils.hasProtocol(address) ? getConnectionWithUnverifiedFailover(new URL("http://" + address), authentication, allowUnverifiedHttps) : null;
         }
     }
 

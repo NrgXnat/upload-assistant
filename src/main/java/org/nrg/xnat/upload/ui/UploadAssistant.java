@@ -91,6 +91,20 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         setTitle(title);
 
         setDefaultLookAndFeelDecorated(true);
+        try {
+            for (final UIManager.LookAndFeelInfo info : UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (Exception e) {
+            try {
+                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            } catch (Exception ignore) {
+                // We'll ignore this: it might look not so nice but it should still work.
+            }
+        }
 
         setIconImage(new ImageIcon(getClass().getResource("/org/nrg/xnat/upload/xnat.png")).getImage());
         setSize(900, 600);
@@ -278,6 +292,11 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
     @Override
     public void finished(Object args) {
         _log.info("The wizard is finished.");
+        _finished = true;
+    }
+
+    private boolean isFinished() {
+        return _finished;
     }
 
     private void displayError(final Throwable t) {
@@ -336,8 +355,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
     }
 
     private static class CloseHandler extends WindowAdapter implements ActionListener {
-        public CloseHandler(final JFrame frame, final String applicationName) {
-            _frame = frame;
+        public CloseHandler(final UploadAssistant parent, final String applicationName) {
+            _parent = parent;
             _applicationName = applicationName;
         }
 
@@ -347,12 +366,14 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             final Window window = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
 
             if (window != null) {
-                final int confirm = JOptionPane.showOptionDialog(window,
-                                                                 Messages.getMessage("dialog.exit.message", _applicationName),
-                                                                 Messages.getMessage("dialog.exit.title"), JOptionPane.YES_NO_OPTION,
-                                                                 JOptionPane.QUESTION_MESSAGE, null, null, null);
-                if (confirm == JOptionPane.YES_OPTION) {
-                    _frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+                if (!_parent.isFinished()) {
+                    final int confirm = JOptionPane.showOptionDialog(window,
+                                                                     Messages.getMessage("dialog.exit.message", _applicationName),
+                                                                     Messages.getMessage("dialog.exit.title"), JOptionPane.YES_NO_OPTION,
+                                                                     JOptionPane.QUESTION_MESSAGE, null, null, null);
+                    if (confirm == JOptionPane.YES_OPTION) {
+                        _parent.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+                    }
                 }
             }
         }
@@ -361,14 +382,16 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         public void actionPerformed(final ActionEvent event) {
             //  Find the active window before creating and dispatching the event
             final Window window = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
-            _frame.dispatchEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSING));
+            _parent.dispatchEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSING));
         }
 
-        private final JFrame _frame;
-        private final String _applicationName;
+        private final UploadAssistant _parent;
+        private final String          _applicationName;
     }
 
     private static final Logger _log = LoggerFactory.getLogger(UploadAssistant.class);
 
     private final UploadAssistantSettings _settings;
+
+    private boolean _finished = false;
 }

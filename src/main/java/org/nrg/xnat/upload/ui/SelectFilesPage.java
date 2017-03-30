@@ -16,8 +16,6 @@ import javax.swing.*;
 import java.util.Map;
 
 public class SelectFilesPage extends WizardPage {
-    private static final long serialVersionUID = 1L;
-
     public static final  String PRODUCT_NAME     = "*file-chooser*";
     private static final String STEP_DESCRIPTION = "Select files";
     private static final String LONG_DESCRIPTION = "Select the directory containing the session to be uploaded";
@@ -44,36 +42,33 @@ public class SelectFilesPage extends WizardPage {
         setLongDescription(LONG_DESCRIPTION);
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.netbeans.spi.wizard.WizardPage#recycle()
+    /**
+     * {@inheritDoc}
      */
+    @Override
     public void recycle() {
         removeAll();
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.netbeans.spi.wizard.WizardPage#renderingPage()
+    /**
+     * {@inheritDoc}
      */
+    @Override
     public void renderingPage() {
-        this.add(_chooser);
+        add(_chooser);
         putWizardData(PRODUCT_NAME, _chooser);
     }
 
     /**
-     * Indicates whether the user can proceed to the next page. For this page, the values in the various controls will
-     * be used to authenticate against the target XNAT server. If authentication fails, the user is informed in a
-     * message dialog and not allowed to proceed. If authentication is successful, the authentication information is
-     * cached and set as the {@link UploadAssistantSettings#setCurrentXnatServer(String) current server}. The user is
-     * allowed to proceed to the next page.
+     * Indicates whether the user can proceed to the next page. For this page, the current directory in the file chooser
+     * is set as the current directory in preferences to be reused for future operations. There are no checks that block
+     * the user's ability to proceed.
      *
      * @param stepName The name of the current step.
      * @param settings Any settings for the current step.
      * @param wizard   The current wizard.
      *
-     * @return Returns <b>WizardPanelNavResult.REMAIN_ON_PAGE</b> if the user hasn't entered valid URL and
-     * authentication credentials, <b>WizardPanelNavResult.PROCEED</b> otherwise.
+     * @return Returns <b>WizardPanelNavResult.PROCEED</b> in all cases.
      */
     @Override
     public WizardPanelNavResult allowNext(final String stepName, final Map settings, final Wizard wizard) {

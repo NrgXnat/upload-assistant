@@ -36,7 +36,7 @@ public class ClearPreferencesAction extends AbstractAction {
         if (confirm == JOptionPane.YES_OPTION) {
             try {
                 _settings.clearSavedSettings();
-                _authenticationPage.populateServerList();
+                _authenticationPage.refresh();
             } catch (BackingStoreException e) {
                 JOptionPane.showMessageDialog(_component, Messages.getMessage("menu.clear.error.message", e.getMessage()),
                                               Messages.getMessage("menu.clear.error.title"), JOptionPane.ERROR_MESSAGE);

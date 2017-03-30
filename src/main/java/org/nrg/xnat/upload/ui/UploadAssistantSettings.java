@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.base.Function;
+import com.google.common.base.Joiner;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
@@ -348,37 +349,21 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      * @return The properties and values from any property files specified for the "-props" command-line parameter.
      */
     public Properties getPropertiesFromFiles() {
+        final Set<String> missing = Sets.newHashSet();
         final Properties properties = new Properties();
         for (final File file : getPropertiesFiles()) {
             try (final FileReader reader = new FileReader(file)) {
                 properties.load(reader);
             } catch (FileNotFoundException e) {
-                _missing.add(file.getPath());
+                missing.add(file.getPath());
             } catch (IOException e) {
                 _log.warn("An error occurred trying to read the file " + file.getPath(), e);
             }
         }
+        if (missing.size() > 0) {
+            _log.warn("The following properties files were specified using the -props command-line option but couldn't be found: {}", Joiner.on(", ").join(missing));
+        }
         return properties;
-    }
-
-    /**
-     * Gets the currently selected server definition.
-     *
-     * @return The currently selected server definition.
-     */
-    public XnatServer getCurrentXnatServer() {
-        return _currentXnatServer;
-    }
-
-    /**
-     * Returns the stored server names sorted alphabetically.
-     *
-     * @return The list of available server names.
-     */
-    public List<String> getXnatServerNames() {
-        final List<String> serverNames = new ArrayList<>(_servers.keySet());
-        Collections.sort(serverNames);
-        return serverNames;
     }
 
     /**
@@ -393,6 +378,26 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     }
 
     /**
+     * Returns the stored server names sorted alphabetically.
+     *
+     * @return The list of available server names.
+     */
+    public List<String> getXnatServerNames() {
+        final List<String> serverNames = new ArrayList<>(_servers.keySet());
+        Collections.sort(serverNames);
+        return serverNames;
+    }
+
+    /**
+     * Gets the currently selected server definition.
+     *
+     * @return The currently selected server definition.
+     */
+    public XnatServer getCurrentXnatServer() {
+        return _currentXnatServer;
+    }
+
+    /**
      * Gets the server definition with the specified name.
      *
      * @param name The name of the server definition to retrieve.
@@ -404,6 +409,15 @@ public class UploadAssistantSettings extends AbstractPintoBean {
             return null;
         }
         return _servers.get(name);
+    }
+
+    /**
+     * Gets the server definitions.
+     *
+     * @return The specified server definition.
+     */
+    public List<XnatServer> getXnatServers() {
+        return new ArrayList<>(_servers.values());
     }
 
     /**
@@ -568,38 +582,15 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     }
 
     /**
-     * Updates the current server both in the settings and in the preferences store. Contrast this with {@link
-     * #setCurrentXnatServer(XnatServer)}, which sets the server but does NOT update the preference store.
-     *
-     * @param name The name of the server to set as current.
-     *
-     * @return The {@link XnatServer server instance} that was retrieved from the submitted name and set as current.
-     */
-    public XnatServer setCurrentXnatServer(final String name) {
-        if ((_currentXnatServer == null || !StringUtils.equals(_currentXnatServer.getName(), name)) && _servers.containsKey(name)) {
-            _currentXnatServer = _servers.get(name);
-            _preferences.put(CURRENT_XNAT_SERVER, name);
-        }
-
-        return _currentXnatServer;
-    }
-
-    /**
-     * Updates the current server in the settings but <i>not</i> in the preferences store. Contrast this with {@link
-     * #setCurrentXnatServer(String)}, which sets the server <i>and</i> updates the preference store. This method allows
-     * for one-time login operations without persisting the server information.
+     * Updates the current server in the settings and the preferences store.
      *
      * @param server The server to set as current.
      */
     public void setCurrentXnatServer(final XnatServer server) {
-        _currentXnatServer = server;
-    }
-
-    /**
-     *
-     */
-    public void unsetCurrentXnatServer() {
-        _currentXnatServer = null;
+        if (_currentXnatServer == null || !_currentXnatServer.equals(server)) {
+            _currentXnatServer = server;
+            _preferences.put(CURRENT_XNAT_SERVER, _currentXnatServer.getName());
+        }
     }
 
     public File getCurrentDirectory() {
@@ -623,7 +614,6 @@ public class UploadAssistantSettings extends AbstractPintoBean {
 
     private final List<String> _fileSpecs = Lists.newArrayList();
     private final List<File>   _files     = Lists.newArrayList();
-    private final Set<String>  _missing   = Sets.newHashSet();
 
     private XnatServer _currentXnatServer;
     private File       _currentDirectory;

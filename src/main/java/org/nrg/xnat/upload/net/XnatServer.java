@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static org.nrg.xnat.upload.net.RestServer.VERIFY_XNAT_PATH;
+import static org.nrg.xnat.upload.ui.UIUtils.VERIFY_XNAT_PATH;
 
 /**
  * Contains data about an XNAT server instance.
@@ -150,9 +150,19 @@ public class XnatServer {
     }
 
     /**
+     * Gets the password. Unlike the other properties on the server object, the password is transient, i.e. it is not
+     * persisted with the server definition when saved.
+     *
+     * @return The password for accessing the XNAT server.
+     */
+    @JsonIgnore
+    public char[] getPassword() {
+        return _password;
+    }
+
+    /**
      * Sets the password. Unlike the other properties on the server object, the password is transient, i.e. it is not
-     * persisted with the server definition when saved. Note that you can't get the password from the object directly.
-     * To get the password, call the {@link #getPasswordAuthentication()} method.
+     * persisted with the server definition when saved.
      *
      * @param password The password for accessing the XNAT server.
      */

@@ -32,6 +32,7 @@ public class UIUtils {
     }
 
     public static final String DEFAULT_DATE_FORMAT = "d MMM yyyy";
+    public static final String VERIFY_XNAT_PATH    = "/data/auth";
 
     public static Frame findParentFrame(final Component component) {
         for (Component c = component; null != c; c = c.getParent()) {
@@ -40,6 +41,17 @@ public class UIUtils {
             }
         }
         return null;
+    }
+
+    /**
+     * Detects whether the address has any protocol specified.
+     *
+     * @param address The address to test.
+     *
+     * @return Returns true if the address starts with "http://" or "https://". false otherwise.
+     */
+    public static boolean hasProtocol(final String address) {
+        return address.matches("^http[s]?://.*$");
     }
 
     /**
@@ -69,6 +81,35 @@ public class UIUtils {
             return getCleanUrl(url.toString());
         }
         return url;
+    }
+
+    /**
+     * Returns a clean URL with either the protocol already specified in the address or, if no protocol is specified,
+     * the HTTPS protocol.
+     *
+     * @param address The address from which the URL should be created.
+     *
+     * @return A URL for the submitted address.
+     *
+     * @throws MalformedURLException If the address doesn't form a valid URL.
+     */
+    public static URL getUrlWithProtocol(final String address) throws MalformedURLException {
+        final boolean isProtocolSpecified = hasProtocol(address);
+        return isProtocolSpecified ? getCleanUrl(address) : new URL("https://" + address);
+    }
+
+    /**
+     * Creates a clean URL with the protocol determined through the {@link #getUrlWithProtocol(String)} method and the
+     * {@link #VERIFY_XNAT_PATH} REST path appended.
+     *
+     * @param address The address from which the URL should be created.
+     *
+     * @return The cleaned REST URL for the submitted address.
+     *
+     * @throws MalformedURLException If the address doesn't form a valid URL.
+     */
+    public static URL getVerifyXnatUrl(final String address) throws MalformedURLException {
+        return new URL(getUrlWithProtocol(address), VERIFY_XNAT_PATH);
     }
 
     /**
@@ -136,14 +177,12 @@ public class UIUtils {
      *
      * @param component    The component from which the input request was dispatched.
      * @param defaultValue The default value to be populated.
-     *
-     * @return The value entered by the user.
      */
-    public static String handleUrlClick(Component component, String defaultValue) {
-        return (String) JOptionPane.showInputDialog(component,
-                                                    Messages.getMessage(Messages.ERROR_MSG_NOURLSUPPORT),
-                                                    Messages.getMessage(Messages.ERROR_TITLE_NOURLSUPPORT),
-                                                    JOptionPane.ERROR_MESSAGE, null, null, defaultValue);
+    public static void handleUrlClick(Component component, String defaultValue) {
+        JOptionPane.showInputDialog(component,
+                                    Messages.getMessage(Messages.ERROR_MSG_NOURLSUPPORT),
+                                    Messages.getMessage(Messages.ERROR_TITLE_NOURLSUPPORT),
+                                    JOptionPane.ERROR_MESSAGE, null, null, defaultValue);
     }
 
     public static String formatStackTrace(StackTraceElement[] elements) {
@@ -219,10 +258,6 @@ public class UIUtils {
             _log.error("The URL " + address + " is not valid, please try again.");
             return null;
         }
-    }
-
-    public static boolean hasProtocol(final String address) {
-        return address.matches("^http[s]?://.*$");
     }
 
     public static String formatXnatServerName(final URL url, final String username) {

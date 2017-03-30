@@ -8,182 +8,206 @@
  */
 package org.nrg.xnat.upload.ui;
 
-import com.google.common.base.Joiner;
-import org.dcm4che2.data.Tag;
-import org.nrg.xnat.upload.data.Session;
-import org.nrg.xnat.upload.dcm.Series;
-import org.nrg.xnat.upload.dcm.Study;
-import org.nrg.xnat.upload.util.Utils;
+import com.google.common.collect.Lists;
+import org.apache.commons.lang3.ArrayUtils;
+import org.nrg.framework.ui.TraceableGridBagPanel;
+import org.nrg.xnat.upload.net.XnatServer;
+import org.nrg.xnat.upload.util.Messages;
 
 import javax.swing.*;
-import javax.swing.event.TableModelEvent;
-import javax.swing.event.TableModelListener;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableModel;
-import javax.swing.table.TableRowSorter;
 import java.awt.*;
-import java.text.SimpleDateFormat;
-import java.util.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.ItemEvent;
+import java.awt.event.ItemListener;
+import java.util.Collections;
 import java.util.List;
 
-public final class XnatServerAuthenticationPanel extends JPanel {
+public final class XnatServerAuthenticationPanel extends TraceableGridBagPanel {
+    public XnatServerAuthenticationPanel(final XnatServerAuthenticationPage parent, final UploadAssistantSettings settings, final boolean trace) {
+        super(trace);
 
-    public static final int MAX_TAG = Collections.max(new ArrayList<Integer>() {{
-        add(Tag.SeriesDescription);
-        add(Tag.SeriesNumber);
-    }});
+        _parent = parent;
+        _settings = settings;
 
-	private static final long serialVersionUID = 1L;
-	private final Session _session;
-
-	public XnatServerAuthenticationPanel(final Session session) {
-		setLayout(new BoxLayout(this, BoxLayout.PAGE_AXIS));
-		_session = session;
-
-		// for now, only allow selection of series from DICOM
-		if (session instanceof Study) {
-			add(createScanDetails(session));
-		}
-
-		add(createSessionSummary(session));
-
-		setVisible(true);
-	}
-
-	private static JPanel createScanDetails(final Session session) {
-		final JPanel panel = new JPanel();
-		panel.setLayout(new BoxLayout(panel, BoxLayout.PAGE_AXIS));
-
-		panel.add(new JLabel("<html><b>Scan Details</b></html>"));
-		panel.add(buildScansTable((Study) session));
-		panel.add(new JLabel("Note: Unchecked scans will not be uploaded."));
-
-		panel.setBorder(BorderFactory.createEmptyBorder(0,0,15,0));
-
-		return panel;
-	}
-
-	private static JPanel createSessionSummary(final Session session) {
-		
-		Date sessionDate = session.getDateTime();  //this is here for the ECAT case where we need to prompt the user for a timezone.
-		SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
-		if(session.getTimeZone() != null){
-			sdf.setTimeZone(session.getTimeZone());
-		}
-		
-		final JPanel panel = new JPanel();
-		panel.setLayout(new BoxLayout(panel, BoxLayout.PAGE_AXIS));
-
-		panel.add(new JLabel("<html><b>Session Summary</b></html>"));
-		panel.add(new JLabel(session.getFormat() + " _session " + session.getID()));
-		panel.add(new JLabel("Accession: " + session.getAccession()));
-		// panel.add(new JLabel("Date/time: " + _session.getDateTime()));
-		panel.add(new JLabel("Description: " + session.getDescription()));
-		if(sessionDate != null){
-			panel.add(new JLabel("Date: " + sdf.format(sessionDate)));
-		} else {
-			panel.add(new JLabel("Date: Unknown" ));
-		}
-		panel.add(buildModalitiesLabel(session));
-		panel.add(new JLabel(describeScans(session)));
-
-		return panel;
-	}
-
-	private static JLabel buildModalitiesLabel(final Session session) {
-		final Set<String> modalities = session.getModalities();
-		if (1 == modalities.size()) {
-			return new JLabel("Modality: " + modalities.iterator().next());
-		} else {
-			final Joiner joiner = Joiner.on(',');
-			final StringBuilder sb = new StringBuilder("Modalities: ");
-			joiner.appendTo(sb, modalities);
-			return new JLabel(sb.toString());
-		}
-	}
-
-	private static JScrollPane buildScansTable(final Study study){
-		final ScansTableModel tableModel = new ScansTableModel(study);
-		final JTable table = new JTable(tableModel);
-
-        TableRowSorter<TableModel> sorter = new TableRowSorter<TableModel>(table.getModel());
-        List <RowSorter.SortKey> sortKeys = new ArrayList<RowSorter. SortKey>();
-        sortKeys.add(new RowSorter.SortKey(1, SortOrder.ASCENDING));
-        sortKeys.add(new RowSorter.SortKey(2, SortOrder.ASCENDING));
-        sorter.setSortKeys(sortKeys);
-        table.setRowSorter(sorter);
-        table.setIntercellSpacing(new Dimension(10, 0));
-
-        final JScrollPane scrollPane = new JScrollPane(table);
-		final int width = table.getPreferredSize().width;
-		final int height = table.getRowCount() * table.getRowHeight();
-        table.getColumnModel().getColumn(0).setPreferredWidth(20);
-        table.getColumnModel().getColumn(1).setPreferredWidth(20);
-        table.getColumnModel().getColumn(2).setPreferredWidth(width - 120);
-        table.getColumnModel().getColumn(3).setPreferredWidth(40);
-        table.getColumnModel().getColumn(4).setPreferredWidth(40);
-		table.setPreferredScrollableViewportSize(new Dimension(width, height));
-		return scrollPane;
-	}
-
-	public Session getSession() { return _session; }
-
-	public static String describeScans(final Session session) {
-		final StringBuilder sb = new StringBuilder();
-		final int scans = session.getScanCount();
-		sb.append(scans).append(1 == scans ? " scan in " : " scans in ");
-		final int files = session.getFileCount();
-		sb.append(files).append(1 == files ? " file" : " files");
-		sb.append(" (");
-		Utils.showNearestUnits(sb, session.getSize(), "B");
-		sb.append(")");
-		return sb.toString();
-	}
-
-	static class ScansTableModel extends DefaultTableModel {
-		private static final long serialVersionUID = 3558061608731992249L;
-		private static final int SELECT_COLUMN = 0;
-		private static final String[] COLUMNS = new String[] { "Upload", "#", "Scan Type", "File Count" , "Size (bytes)"};
-		private static final Class<?>[] COLUMN_TYPES = new Class[] {Boolean.class, Integer.class, String.class, Integer.class, Long.class};
-
-		public ScansTableModel(final Study study) {
-			super(COLUMNS, 0);
-
-
-			// use a list so the TableModelListener has random-access ability on the series 
-			final List<Series> seriesList = new ArrayList<Series>();
-
-            for (final Series series : study.getSeries()) {
-                seriesList.add(series);
-                String description = series.getSampleObject().getString(Tag.SeriesDescription);
-                if (description == null) {
-                    description = "<Empty series description>";
+        _serverListModel = new XnatServerComboBoxModel(_settings.getXnatServers());
+        _serverList = new JComboBox<XnatServer>() {{
+            setModel(_serverListModel);
+            addItemListener(new ItemListener() {
+                @Override
+                public void itemStateChanged(final ItemEvent event) {
+                    if (event.getStateChange() == ItemEvent.SELECTED) {
+                        final XnatServer server = getSelectedXnatServer();
+                        if (server != null) {
+                            _settings.setCurrentXnatServer(server);
+                            final char[] password = server.getPassword();
+                            _password.setText(ArrayUtils.isNotEmpty(password) ? new String(password) : "");
+                        }
+                    }
                 }
-                addRow(new Object[] { series.isUploadAllowed(),
-                       series.get(Tag.SeriesNumber),
-                       description,
-                       series.getFileCount(),
-                       Utils.showNearestUnits(new StringBuilder(), series.getSize(), "B").toString() });
+            });
+        }};
+
+        _create = new JButton(new ImageIcon(getClass().getResource("/images/file-added-16.png"))) {{
+            setToolTipText(Messages.getMessage("xnatserverauthenticationpanel.controls.create"));
+            addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(final ActionEvent e) {
+                    _parent.showConfigurationPanel();
+                }
+            });
+        }};
+
+        _edit = new JButton(new ImageIcon(getClass().getResource("/images/file-edit-16.png"))) {{
+            setToolTipText(Messages.getMessage("xnatserverauthenticationpanel.controls.edit"));
+            addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(final ActionEvent e) {
+                    _parent.showConfigurationPanel(_serverList.getItemAt(_serverList.getSelectedIndex()));
+                }
+            });
+        }};
+
+        _delete = new JButton(new ImageIcon(getClass().getResource("/images/file-delete-16.png"))) {{
+            setToolTipText(Messages.getMessage("xnatserverauthenticationpanel.controls.delete"));
+            addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(final ActionEvent event) {
+                    final String toBeDeleted = _settings.getCurrentXnatServer().getName();
+                    _settings.deleteServer(toBeDeleted);
+                    adjustPanelState();
+                    _parent.validateContents(getParent(), event);
+                }
+            });
+        }};
+
+        final JPanel buttons = new JPanel(new FlowLayout()) {{
+            add(_create);
+            add(_edit);
+            add(_delete);
+        }};
+
+        _password = new JPasswordField();
+        final JLabel passwordLabel = new JLabel(Messages.getMessage("xnatserverauthenticationpanel.controls.password"));
+        passwordLabel.setLabelFor(_password);
+
+        add(_serverList, new GridBagConstraints() {{
+            gridx = gridy = 0;
+            gridwidth = 3;
+            weightx = 1;
+            anchor = GridBagConstraints.WEST;
+            fill = GridBagConstraints.HORIZONTAL;
+            insets = new Insets(5, 5, 5, 5);
+        }});
+        add(buttons, new GridBagConstraints() {{
+            gridx = 3;
+            gridy = 0;
+            gridwidth = 1;
+            weightx = 0;
+            anchor = GridBagConstraints.EAST;
+            fill = GridBagConstraints.HORIZONTAL;
+            insets = new Insets(5, 5, 5, 5);
+        }});
+        add(passwordLabel, new GridBagConstraints() {{
+            gridx = 0;
+            gridy = 1;
+            gridwidth = 1;
+            weightx = 0;
+            anchor = GridBagConstraints.LINE_START;
+            fill = GridBagConstraints.HORIZONTAL;
+            insets = new Insets(5, 5, 5, 5);
+        }});
+        add(_password, new GridBagConstraints() {{
+            gridx = 1;
+            gridy = 1;
+            gridwidth = 2;
+            weightx = 1;
+            anchor = GridBagConstraints.LINE_START;
+            fill = GridBagConstraints.HORIZONTAL;
+            insets = new Insets(5, 5, 5, 5);
+        }});
+
+        adjustPanelState();
+    }
+
+    public XnatServer getSelectedXnatServer() {
+        return _serverList.getItemAt(_serverList.getSelectedIndex());
+    }
+
+    public char[] getPassword() {
+        return _password.getPassword();
+    }
+
+    public String validateContents() {
+        final XnatServer server = getSelectedXnatServer();
+        if (server == null) {
+            return Messages.getMessage("xnatserverauthenticationpanel.selectserver");
+        }
+        if (ArrayUtils.isEmpty(getPassword())) {
+            return Messages.getMessage("xnatserverauthenticationpanel.enterpassword");
+        }
+        return null;
+    }
+
+    /**
+     * Clears the server list of all items, then re-populates from the list of stored servers. If the current values in
+     * the address and username boxes don't match an existing server definition, they will be added to the server list
+     * as an unsaved option.
+     */
+    protected void adjustPanelState() {
+        final List<String> servers = _settings.getXnatServerNames();
+        Collections.sort(servers);
+
+        final List<String> listed = _serverListModel.getServerNames();
+
+        // Added will tell us which servers have been added since the list was populated. Deleted will tell us which
+        // servers have been deleted since the list was populated.
+        final List<String> added = Lists.newArrayList(servers);
+        final List<String> deleted = Lists.newArrayList(listed);
+        added.removeAll(deleted);
+        deleted.removeAll(servers);
+
+        if (added.size() > 0) {
+            for (final String server : added) {
+                _serverListModel.addElement(_settings.getXnatServer(server));
             }
+        }
+        if (deleted.size() > 0) {
+            // Sort and reverse the deleted items, so that we delete by element index: removing from the beginning
+            // changes the index of later elements and requires maintaining an offset index.
+            Collections.sort(deleted);
+            Collections.reverse(deleted);
+            for (final String server : deleted) {
+                _serverListModel.removeElementAt(listed.indexOf(server));
+            }
+        }
 
-			addTableModelListener(new TableModelListener() {
-				public void tableChanged(TableModelEvent e) {
-					final int row = e.getFirstRow();
-					seriesList.get(row).setUploadAllowed((Boolean) getValueAt(row, SELECT_COLUMN));
-				}
-			});
-		}
+        if (servers.size() > 0) {
+            final XnatServer server = _settings.getCurrentXnatServer();
+            if (server != null) {
+                _serverList.setSelectedItem(server);
+            } else {
+                _serverList.setSelectedIndex(0);
+                _settings.setCurrentXnatServer(_serverList.getItemAt(0));
+            }
+            _edit.setEnabled(true);
+            _delete.setEnabled(true);
+            _serverList.setEnabled(servers.size() > 1);
+            _serverList.setVisible(true);
+        } else {
+            if (_serverList.getItemCount() > 0) {
+                _serverList.removeAllItems();
+            }
+            _parent.showConfigurationPanel();
+        }
+    }
 
-		@Override
-		public Class<?> getColumnClass(final int col) {
-			return COLUMN_TYPES[col];
-		}
-
-		@Override
-		public boolean isCellEditable(final int row, final int col) {
-			// user can only click the usable checkbox in the first column
-			return col == SELECT_COLUMN;
-		}
-	}
-
+    private final XnatServerAuthenticationPage _parent;
+    private final UploadAssistantSettings      _settings;
+    private final JComboBox<XnatServer>        _serverList;
+    private final XnatServerComboBoxModel      _serverListModel;
+    private final JButton                      _create;
+    private final JButton                      _edit;
+    private final JButton                      _delete;
+    private final JPasswordField               _password;
 }
