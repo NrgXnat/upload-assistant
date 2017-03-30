@@ -95,7 +95,7 @@ public class UIUtils {
      */
     public static URL getUrlWithProtocol(final String address) throws MalformedURLException {
         final boolean isProtocolSpecified = hasProtocol(address);
-        return isProtocolSpecified ? getCleanUrl(address) : new URL("https://" + address);
+        return isProtocolSpecified ? getCleanUrl(address) : getCleanUrl("https://" + address);
     }
 
     /**
@@ -109,7 +109,7 @@ public class UIUtils {
      * @throws MalformedURLException If the address doesn't form a valid URL.
      */
     public static URL getVerifyXnatUrl(final String address) throws MalformedURLException {
-        return new URL(getUrlWithProtocol(address), VERIFY_XNAT_PATH);
+        return new URL(getUrlWithProtocol(address).toString() + VERIFY_XNAT_PATH);
     }
 
     /**
@@ -261,6 +261,8 @@ public class UIUtils {
     }
 
     public static String formatXnatServerName(final URL url, final String username) {
-        return StringUtils.defaultIfBlank(username, "<no user>") + " @ " + url.getHost() + (StringUtils.isNotBlank(url.getPath()) ? "/" + url.getPath() : "");
+        return StringUtils.defaultIfBlank(username, "<no user>") +
+               " @ " + url.getHost() +
+               (StringUtils.isNotBlank(url.getPath()) ? StringUtils.replace("/" + url.getPath(), "//", "/") : "");
     }
 }

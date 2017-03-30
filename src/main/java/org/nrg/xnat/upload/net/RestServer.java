@@ -278,7 +278,7 @@ public class RestServer {
         try {
             return getConnectionWithUnverifiedFailover(url, authentication, allowUnverifiedHttps);
         } catch (ConnectException e) {
-            return !UIUtils.hasProtocol(address) ? getConnectionWithUnverifiedFailover(new URL("http://" + address), authentication, allowUnverifiedHttps) : null;
+            return !UIUtils.hasProtocol(address) ? getConnectionWithUnverifiedFailover(UIUtils.getVerifyXnatUrl("http://" + address), authentication, allowUnverifiedHttps) : null;
         }
     }
 
