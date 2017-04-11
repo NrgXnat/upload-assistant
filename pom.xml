@@ -13,12 +13,12 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.7.3-DE6-SNAPSHOT</version>
+        <version>1.7.3-SNAPSHOT</version>
     </parent>
 
     <groupId>org.nrg.xnat</groupId>
     <artifactId>upload-assistant</artifactId>
-    <version>1.1.0-B4</version>
+    <version>1.1.0-B5</version>
 
     <name>XNAT Upload Assistant</name>
     <description>
@@ -144,21 +144,6 @@
                     </archive>
                 </configuration>
             </plugin>
-            <!-- plugin>
-                <artifactId>maven-shade-plugin</artifactId>
-                <executions>
-                    <execution>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>shade</goal>
-                        </goals>
-                        <configuration>
-                            <finalName>${project.artifactId}-all</finalName>
-                            <outputDirectory>${project.build.outputDirectory}/shade</outputDirectory>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin -->
             <plugin>
                 <artifactId>maven-source-plugin</artifactId>
             </plugin>
@@ -193,24 +178,8 @@
         <!-- NRG dependencies -->
         <dependency>
             <groupId>org.nrg</groupId>
-            <artifactId>DicomEdit</artifactId>
-            <version>4.0.1-SNAPSHOT</version>
-            <exclusions>
-                <exclusion>
-                    <artifactId>dcm4che-net</artifactId>
-                    <groupId>dcm4che</groupId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>org.nrg.dicom</groupId>
-            <artifactId>dicom-edit</artifactId>
-            <exclusions>
-                <exclusion>
-                    <artifactId>dcm4che-net</artifactId>
-                    <groupId>dcm4che</groupId>
-                </exclusion>
-            </exclusions>
+            <artifactId>anonymize</artifactId>
+            <version>1.7.3-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>org.nrg</groupId>
