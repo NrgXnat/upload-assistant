@@ -37,7 +37,7 @@ public class NewSubjectDialog extends AssistantDialog {
     private static final String INVALID_LABEL_MESSAGE = "Label may contain only letters, digits, hyphen (-) and underscore (_).";
     private static final String EXISTING_SUBJECT_MESSAGE = "Subject %s already exists.";
 
-    private final Logger _log = LoggerFactory.getLogger(NewSubjectDialog.class);
+    private static final Logger _log = LoggerFactory.getLogger(NewSubjectDialog.class);
     private final SelectSubjectPage page;
     private final RestServer        xnat;
     private final Project           project;

@@ -46,7 +46,7 @@ public class ModifyingUploadProcessor implements HttpURLConnectionProcessor {
 	};
 	private static final SimpleDateFormat TIMESTAMP = new SimpleDateFormat("yyyyMMddHHmmssSSS");
 
-	private final Logger logger = LoggerFactory.getLogger(ModifyingUploadProcessor.class);
+	private static final Logger logger = LoggerFactory.getLogger(ModifyingUploadProcessor.class);
 	private final String                         name;
 	private final InputStream                    in;
     private final ResultProgressListener         progress;

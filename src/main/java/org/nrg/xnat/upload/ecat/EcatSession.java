@@ -49,7 +49,7 @@ public final class EcatSession implements Session {
     private static final String MODALITY = "PET";
     private static final String TIMESTAMP_FORMAT = "yyyyMMdd_HHmmss";
 
-    private final Logger logger = LoggerFactory.getLogger(EcatSession.class);
+    private static final Logger logger = LoggerFactory.getLogger(EcatSession.class);
     private final MatrixDataFile             first;
     private final Collection<MatrixDataFile> data;
     private long size = 0;

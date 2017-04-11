@@ -42,7 +42,7 @@ public final class SessionScanCount implements Callable<Integer> {
     }
 	
     private static final class SessionExtractor implements JSONDecoder {
-        private final Logger logger = LoggerFactory.getLogger(SessionExtractor.class);
+        private static final Logger logger = LoggerFactory.getLogger(SessionExtractor.class);
         Map<String,Integer> map=Maps.newHashMap();
         /*
          * (non-Javadoc)

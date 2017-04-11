@@ -43,8 +43,6 @@ public class UploadWizardResultProducer implements WizardResultProducer {
     }
 
     private class UploadWizardResult extends DeferredWizardResult {
-        private final Logger logger = LoggerFactory.getLogger(UploadWizardResult.class);
-
         private Future<Boolean> upload = null;
 
         UploadWizardResult() {
@@ -88,6 +86,8 @@ public class UploadWizardResultProducer implements WizardResultProducer {
             if (null != upload) { upload.cancel(true); }
         }
     }
+
+    private static final Logger logger = LoggerFactory.getLogger(UploadWizardResultProducer.class);
 
     private final UploadAssistant _uploadAssistant;
     private final ExecutorService _executorService;

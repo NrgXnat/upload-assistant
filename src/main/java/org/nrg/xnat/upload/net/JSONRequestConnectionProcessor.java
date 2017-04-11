@@ -25,7 +25,7 @@ public class JSONRequestConnectionProcessor implements HttpURLConnectionProcesso
     private static final String CONTENT_TYPE_HEADER = "Content-Type";
     private static final String MEDIA_TYPE = "application/json";
 
-    private final Logger logger = LoggerFactory.getLogger(JSONRequestConnectionProcessor.class);
+    private static final Logger logger = LoggerFactory.getLogger(JSONRequestConnectionProcessor.class);
     private final JSONObject request;
     private final ByteArrayOutputStream response = new ByteArrayOutputStream();
 

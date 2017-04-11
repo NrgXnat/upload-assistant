@@ -100,7 +100,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             "<p>over or click <b>Prev</b> and select another session that matches</p>" +
             "<p>the indicated modality.</p></html>";
 
-    private final Logger               logger  = LoggerFactory.getLogger(AssignSessionVariablesPage.class);
+    private static final Logger               logger  = LoggerFactory.getLogger(AssignSessionVariablesPage.class);
     private final Set<SessionVariable> invalid = Sets.newLinkedHashSet();
     private Project         project;
     private Subject         subject;

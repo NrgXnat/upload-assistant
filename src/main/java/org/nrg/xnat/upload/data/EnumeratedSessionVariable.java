@@ -26,7 +26,7 @@ extends AbstractSessionVariable implements SessionVariable,ItemListener {
     private static final String MAKE_SELECTION = "(Select)";
     private static final String OTHER_ITEM = "Other...";
     private static final Collection<?> UNSELECTABLES = Arrays.asList(MAKE_SELECTION, OTHER_ITEM);
-    private final Logger logger = LoggerFactory.getLogger(EnumeratedSessionVariable.class);
+    private static final Logger logger = LoggerFactory.getLogger(EnumeratedSessionVariable.class);
     private final JComboBox comboBox = new JComboBox();
     private Object lastDeselected = null;
     private SessionVariable shadowed;

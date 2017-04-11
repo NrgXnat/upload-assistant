@@ -16,7 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class CrProtocolVisitRetriever implements Callable<VisitTemplateI> {
-    private final Logger logger = LoggerFactory.getLogger(CrProtocolVisitRetriever.class);
+    private static final Logger logger = LoggerFactory.getLogger(CrProtocolVisitRetriever.class);
     private final RestServer xnat;
     private final String     projectPath;
     private final String sitePath = "/REST/config/cr_protocol/default?contents=true";

@@ -56,7 +56,6 @@ public final class VariableAssignmentManager {
     }
 
     private final class VariableRow implements ValueListener {
-        private final Logger logger = LoggerFactory.getLogger(VariableRow.class);
         private final SessionVariable v;
         private final SessionVariableConsumer consumer;
         private final JLabel message;

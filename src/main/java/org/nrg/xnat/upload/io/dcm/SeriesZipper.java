@@ -42,7 +42,7 @@ import com.google.common.io.ByteStreams;
  */
 @SuppressWarnings("Duplicates")
 public class SeriesZipper {
-    private final Logger logger = LoggerFactory.getLogger(SeriesZipper.class);
+    private static final Logger logger = LoggerFactory.getLogger(SeriesZipper.class);
     
     private final Iterable<ScriptApplicator> applicators;
     private final StopTagInputHandler stopTagInputHandler;

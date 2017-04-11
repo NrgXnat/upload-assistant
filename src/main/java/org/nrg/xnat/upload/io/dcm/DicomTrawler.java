@@ -58,7 +58,7 @@ public final class DicomTrawler implements Trawler {
     }
 
     private SeriesImportFilterApplicatorRetriever _filters;
-    private final Logger logger = LoggerFactory.getLogger(DicomTrawler.class);
+    private static final Logger logger = LoggerFactory.getLogger(DicomTrawler.class);
 
     /* (non-Javadoc)
      * @see Trawler#trawl(java.util.Iterator, java.util.Collection)

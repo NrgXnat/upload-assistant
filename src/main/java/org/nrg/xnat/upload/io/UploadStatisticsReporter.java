@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
 
 public class UploadStatisticsReporter {
     private static final long SCALE = 1024;
-    private final Logger logger = LoggerFactory.getLogger(UploadStatisticsReporter.class);
+    private static final Logger logger = LoggerFactory.getLogger(UploadStatisticsReporter.class);
     private final ResultProgressHandle progress;
     private long bytesToSend = 0, bytesSent = 0;
 

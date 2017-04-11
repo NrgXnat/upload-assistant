@@ -42,7 +42,7 @@ public final class ProjectSessionLister implements Callable<ProjectSessionCollec
 	}
 	
     private static final class ProjectSessionExtractor implements JSONDecoder {
-        private final Logger logger = LoggerFactory.getLogger(ProjectSessionExtractor.class);
+        private static final Logger logger = LoggerFactory.getLogger(ProjectSessionExtractor.class);
         ProjectSessionCollection sessions=new ProjectSessionCollection();
 
         /*

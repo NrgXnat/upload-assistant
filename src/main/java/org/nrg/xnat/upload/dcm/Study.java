@@ -16,7 +16,6 @@ import org.dcm4che2.data.Tag;
 import org.json.JSONException;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
-import org.nrg.dcm.edit.ScriptApplicator;
 import org.nrg.dcm.edit.Variable;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.xnat.upload.data.*;
@@ -63,7 +62,7 @@ public class Study extends MapEntity implements Entity, Session {
     public static final String PREVENT_AUTO_COMMIT = "prevent_auto_commit";
     public static final String SOURCE = "SOURCE";
 
-    private final Logger logger = LoggerFactory.getLogger(Study.class);
+    private static final Logger logger = LoggerFactory.getLogger(Study.class);
     private final Registry<Series> series = new MapRegistry<>(new TreeMap<Series, Series>());
     private final Date dateTime;
 
@@ -319,9 +318,9 @@ public class Study extends MapEntity implements Entity, Session {
 
             // See if we're applying any metadata modification scripts. If so, any parameters
             // we're sending in the manifest should be the post-modification values.
-            final Iterable<ScriptApplicator> applicators;
+            final Iterable<org.nrg.dcm.edit.ScriptApplicator> applicators;
             try {
-                applicators = project.getDicomScriptApplicators();
+                applicators = project.getDicomEdit4ScriptApplicators();
             } catch (RuntimeException exception) {
                 logger.error("problem retrieving script applicator", exception);
                 throw exception;    // TODO: better handling;
@@ -640,34 +639,37 @@ public class Study extends MapEntity implements Entity, Session {
         return sb.append("</html>").toString();
     }
 
-
     /*
      * (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getVariables()
      */
     public List<SessionVariable> getVariables(final Map<?, ?> params) {
         final Project project = ((Project) params.get(SelectProjectPage.PRODUCT_NAME));
-        final LinkedHashSet<Variable> dvs = Sets.newLinkedHashSet();
+        logger.info("Now getting variables for the project {}", project);
+        final LinkedHashSet<org.nrg.dcm.edit.Variable> unifiedVariables = Sets.newLinkedHashSet();
         try {
             // This replaces variables in later scripts with similarly-name variables from
             // earlier scripts. Therefore scripts whose variables should take precedence
             // must appear earlier in the list.
-            final Iterable<ScriptApplicator> applicators = project.getDicomScriptApplicators();
-            for (final ScriptApplicator a : applicators) {
-                for (final Variable v : dvs) {
-                    a.unify(v);
+            logger.info("Processing {} DicomEdit 4 script applicators");
+            final Iterable<org.nrg.dcm.edit.ScriptApplicator> applicators = project.getDicomEdit4ScriptApplicators();
+            for (final org.nrg.dcm.edit.ScriptApplicator applicator : applicators) {
+                for (final org.nrg.dcm.edit.Variable variable : unifiedVariables) {
+                    logger.info("Unifying DicomEdit 4 variable {} with value {}", variable.getName(), variable.getValue());
+                    applicator.unify(variable);
                 }
-                dvs.addAll(a.getVariables().values());
+                final Map<String, Variable> variables = applicator.getVariables();
+                unifiedVariables.addAll(variables.values());
             }
         } catch (Throwable t) {
             logger.warn("unable to load script", t);
             return Collections.emptyList();
         }
-        final DicomObject o = series.isEmpty() ? null : series.get(0).getSampleObject();
-        final List<SessionVariable> vs = Lists.newArrayList();
-        for (final Variable dv : dvs) {
-            vs.add(DicomSessionVariable.getSessionVariable(dv, o));
+        final DicomObject dicomObject = series.isEmpty() ? null : series.get(0).getSampleObject();
+        final List<SessionVariable> sessionVariables = Lists.newArrayList();
+        for (final org.nrg.dcm.edit.Variable variable : unifiedVariables) {
+            sessionVariables.add(DicomSessionVariable.getSessionVariable(variable, dicomObject));
         }
-        return vs;
+        return sessionVariables;
     }
 }

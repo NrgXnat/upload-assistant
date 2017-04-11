@@ -17,7 +17,7 @@ import org.slf4j.LoggerFactory;
 import com.google.common.collect.ImmutableSet;
 
 public final class ExcludingValueValidator implements ValueValidator {
-    private final Logger logger = LoggerFactory.getLogger(ExcludingValueValidator.class);
+    private static final Logger logger = LoggerFactory.getLogger(ExcludingValueValidator.class);
 	private final Set<?> excluding;
 	private final String message;
 	private final boolean isStrict;

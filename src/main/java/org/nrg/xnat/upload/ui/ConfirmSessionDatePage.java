@@ -54,7 +54,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
     public static final String MODALITY_LABEL = "<html><b>Modality:</b></html>";
     public static final String SESSION_DATE_PROBLEM = "Enter a date for the session you intend to upload.";
     public static final String NO_DATE_DESCRIPTION = "I don't know the date or my session doesn't have a date.";
-    private final Logger logger = LoggerFactory.getLogger(ConfirmSessionDatePage.class);
+    private static final Logger logger = LoggerFactory.getLogger(ConfirmSessionDatePage.class);
     private final JDateChooser _dateChooser = new JDateChooser(null, UIUtils.DEFAULT_DATE_FORMAT, JDateChooserTextFieldDataEditor.getInstance());
     private final JCheckBox _noDate = new JCheckBox(NO_DATE_DESCRIPTION, false);
     private JPanel container;

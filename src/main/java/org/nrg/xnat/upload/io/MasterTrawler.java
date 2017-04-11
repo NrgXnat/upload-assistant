@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 
 public class MasterTrawler implements Callable<List<Session>> {
-    private final Logger logger = LoggerFactory.getLogger(MasterTrawler.class);
+    private static final Logger logger = LoggerFactory.getLogger(MasterTrawler.class);
     // TODO: hard-coded? configurable?
     private final Trawler[]                             trawlers;
     private final Collection<File>                      roots;

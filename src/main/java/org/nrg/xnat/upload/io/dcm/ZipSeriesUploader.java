@@ -49,7 +49,7 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
     private static final String       CONTENT_TYPE_HEADER = "Content-Type";
     private static final String       CONTENT_TYPE_ZIP    = "application/zip";
 
-    private final Logger logger = LoggerFactory.getLogger(ZipSeriesUploader.class);
+    private static final Logger logger = LoggerFactory.getLogger(ZipSeriesUploader.class);
 
     private final URL                      _url;
     private final Series                   _series;

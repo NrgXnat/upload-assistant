@@ -12,7 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class NamingConventionRetriever implements Callable<String> {
-    private final Logger logger = LoggerFactory.getLogger(NamingConventionRetriever.class);
+    private static final Logger logger = LoggerFactory.getLogger(NamingConventionRetriever.class);
     private final RestServer xnat;
     private final String     projectPath;
     private final String sitePath = "/REST/config/cr_naming/template?contents=true";

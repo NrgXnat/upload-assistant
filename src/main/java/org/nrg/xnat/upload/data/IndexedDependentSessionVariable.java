@@ -166,7 +166,7 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
 		return name;
 	}
 	
-    private final Logger logger = LoggerFactory.getLogger(IndexedDependentSessionVariable.class);
+    private static final Logger logger = LoggerFactory.getLogger(IndexedDependentSessionVariable.class);
     private final String format;
     private SessionVariable dependency;
     private final ValueValidator validator;

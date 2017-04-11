@@ -20,9 +20,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public abstract class EcatSessionVariable extends AbstractSessionVariable implements SessionVariable {
-    private final Logger logger = LoggerFactory.getLogger(EcatSessionVariable.class);
+    private static final Logger logger = LoggerFactory.getLogger(EcatSessionVariable.class);
     private final Variable _variable;
-    private String _message = null;
 
     /**
      * @param variable The _variable to set for the ECAT session.
@@ -76,7 +75,7 @@ public abstract class EcatSessionVariable extends AbstractSessionVariable implem
      */
     @Override
     public String getValueMessage() {
-        return _message;
+        return getMessage();
     }
 
     /* (non-Javadoc)
@@ -109,16 +108,6 @@ public abstract class EcatSessionVariable extends AbstractSessionVariable implem
     public Set<?> getVariables() {
         final Value iv = _variable.getInitialValue();
         return null == iv ? Collections.emptySet() : iv.getVariables();
-    }
-
-    protected void editTo(final String value) {
-        try {
-            _message = validate(value);
-            _variable.setValue(value);
-            fireHasChanged();
-        } catch (InvalidValueException e) {
-            fireIsInvalid(_variable, e.getMessage());
-        }
     }
 
     /*

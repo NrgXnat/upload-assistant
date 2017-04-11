@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
 public class StreamUploadProcessor implements HttpURLConnectionProcessor {
 	private static final String CONTENT_TYPE_HEADER = "Content-Type";
 
-	private final Logger logger = LoggerFactory.getLogger(StreamUploadProcessor.class);
+	private static final Logger logger = LoggerFactory.getLogger(StreamUploadProcessor.class);
 	private final InputStream in;
 	private final String mimeMediaType;
 	private final Integer contentLength;

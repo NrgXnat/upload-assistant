@@ -37,7 +37,7 @@ public class SwingUploadFailureHandler implements UploadFailureHandler {
 	);
 	private static final String NL = System.getProperty("line.separator");
 
-	private final Logger logger = LoggerFactory.getLogger(SwingUploadFailureHandler.class);
+	private static final Logger logger = LoggerFactory.getLogger(SwingUploadFailureHandler.class);
 	private final Component parent;
 	private final int maxTries;
 	private final Multimap<Object,Object> failures = LinkedListMultimap.create();

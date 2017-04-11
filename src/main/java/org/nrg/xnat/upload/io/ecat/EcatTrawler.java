@@ -27,7 +27,7 @@ import java.util.Collection;
 import java.util.Iterator;
 
 public final class EcatTrawler implements Trawler {
-    private final Logger logger = LoggerFactory.getLogger(EcatTrawler.class);
+    private static final Logger logger = LoggerFactory.getLogger(EcatTrawler.class);
 
     /* (non-Javadoc)
      * @see Trawler#trawl(java.util.Iterator, java.util.Collection)

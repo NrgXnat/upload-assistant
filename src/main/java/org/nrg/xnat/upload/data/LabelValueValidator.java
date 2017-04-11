@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 public class LabelValueValidator implements ValueValidator {
 	private static final LabelValueValidator instance = new LabelValueValidator();
 
-	private final Logger logger = LoggerFactory.getLogger(LabelValueValidator.class);
+	private static final Logger logger = LoggerFactory.getLogger(LabelValueValidator.class);
 
 	private LabelValueValidator() {}
 

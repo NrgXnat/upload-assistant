@@ -33,7 +33,7 @@ import static org.mockito.Mockito.*;
 
 public class SubjectInformationTest {
 
-	// private final Logger logger =
+	// private static final Logger logger =
 	// LoggerFactory.getLogger(SubjectInformationTest.class);
 	private static final String EXPECTED_XML = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>"
 			+ "<xnat:Subject label=\"SUBJ01_MR1\" project=\"PROJ01\" xmlns:xnat=\"http://nrg.wustl.edu/xnat\"/>";

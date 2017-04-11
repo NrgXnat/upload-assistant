@@ -36,7 +36,7 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
 
     private static final String PROJECTS_REST_PATH = "/data/projects?permissions=edit&dataType=xnat:subjectData";
 
-    private final Logger logger = LoggerFactory.getLogger(SelectProjectPage.class);
+    private static final Logger logger = LoggerFactory.getLogger(SelectProjectPage.class);
 
     private transient final UploadAssistantSettings _settings;
     private transient final RestServer              xnat;

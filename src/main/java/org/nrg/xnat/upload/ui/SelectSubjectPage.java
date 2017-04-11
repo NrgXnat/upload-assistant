@@ -43,7 +43,7 @@ public class SelectSubjectPage extends WizardPage {
     private static final String STEP_DESCRIPTION = "Select subject";
     private static final String LONG_DESCRIPTION = "Select the subject for the session to be uploaded";
 
-    private final Logger logger = LoggerFactory.getLogger(SelectSubjectPage.class);
+    private static final Logger logger = LoggerFactory.getLogger(SelectSubjectPage.class);
     private final JList<Subject> list;
     private final DefaultListModel<Subject> listModel = new DefaultListModel<>();
     private final Dimension  dimension;

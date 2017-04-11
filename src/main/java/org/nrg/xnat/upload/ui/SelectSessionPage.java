@@ -36,36 +36,22 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
 public final class SelectSessionPage extends WizardPage implements SessionSelectionListener {
-    private static final long serialVersionUID = 1L;
-
     public static final String PRODUCT_NAME = "*session*";
-    private static final String STEP_DESCRIPTION = "Verify selected session";
-    private static final String LONG_DESCRIPTION = "Review and verify selected session information";
-
-    private final UploadAssistantSettings _settings;
-    
-    private SessionReviewPanel _current;
-    private RestServer _xnat;
-    private SeriesImportFilterApplicatorRetriever _filter = null;
 
     public static String getDescription() {
         return STEP_DESCRIPTION;
     }
 
-    private final ExecutorService executor = LoggingThreadPoolExecutor.newCachedThreadPool();
-
-    private Future<List<Session>> sessionLister = null;
-
-    public SelectSessionPage(final RestServer xnat, final UploadAssistantSettings settings) throws Exception {
-        this(xnat, null, settings);
+    public SelectSessionPage(final RestServer restServer, final UploadAssistantSettings settings) throws Exception {
+        this(restServer, null, settings);
     }
 
-    public SelectSessionPage(final RestServer xnat, final String project, final UploadAssistantSettings settings) throws Exception {
+    public SelectSessionPage(final RestServer restServer, final String project, final UploadAssistantSettings settings) throws Exception {
         setLayout(new BorderLayout());
         setLongDescription(LONG_DESCRIPTION);
-        _xnat = xnat;
+        _restServer = restServer;
         if (StringUtils.isNotBlank(project)) {
-            _filter = new SeriesImportFilterApplicatorRetriever(xnat, project);
+            _filter = new SeriesImportFilterApplicatorRetriever(restServer, project);
         }
         _settings = settings;
     }
@@ -77,9 +63,9 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
     @SuppressWarnings("rawtypes")
     @Override
     public WizardPanelNavResult allowBack(final String stepName, final Map settings, final Wizard wizard) {
-        if (null != sessionLister) {
-            sessionLister.cancel(true);
-            sessionLister = null;
+        if (null != _sessionLister) {
+            _sessionLister.cancel(true);
+            _sessionLister = null;
         }
         removeAll();
         return super.allowBack(stepName, settings, wizard);
@@ -94,6 +80,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
      * @param stepName The name of the current wizard step.
      * @param settings Any settings for the wizard.
      * @param wizard   The wizard reference object.
+     *
      * @return {@link WizardPanelNavResult#PROCEED} if the user has selected a valid session
      */
     @Override
@@ -112,10 +99,6 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
     }
 
     private class SessionLister implements Callable<List<Session>> {
-        private final Logger logger = LoggerFactory.getLogger(SessionLister.class);
-        private final Container container;
-        private final Collection<File> files;
-
         SessionLister(final Container container, final Collection<File> files) {
             this.container = container;
             this.files = Lists.newArrayList(files);
@@ -132,17 +115,17 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
                 Project project = (Project) getWizardData(SelectProjectPage.PRODUCT_NAME);
                 try {
                     if (project == null) {
-                        _filter = new SeriesImportFilterApplicatorRetriever(_xnat, null);
+                        _filter = new SeriesImportFilterApplicatorRetriever(_restServer, null);
                     } else {
-                        _filter = new SeriesImportFilterApplicatorRetriever(_xnat, project.toString());
+                        _filter = new SeriesImportFilterApplicatorRetriever(_restServer, project.toString());
                     }
                 } catch (Exception exception) {
                     throw new RuntimeException("Error encountered retrieving series import filters", exception);
                 }
             }
 
-            if(getWizardData(Constants.EXPECTED_MODALITY_LABEL)!=null){
-            	_settings.put(Constants.EXPECTED_MODALITY_LABEL, getWizardData(Constants.EXPECTED_MODALITY_LABEL));
+            if (getWizardData(Constants.EXPECTED_MODALITY_LABEL) != null) {
+                _settings.put(Constants.EXPECTED_MODALITY_LABEL, getWizardData(Constants.EXPECTED_MODALITY_LABEL));
             }
 
             setBusy(true);
@@ -223,6 +206,9 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
             setBusy(false);
             return sessions;
         }
+
+        private final Container        container;
+        private final Collection<File> files;
     }
 
     /*
@@ -232,7 +218,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
     @Override
     protected void recycle() {
         removeAll();
-        sessionLister = null;
+        _sessionLister = null;
     }
 
     /*
@@ -241,7 +227,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
      */
     @Override
     protected void renderingPage() {
-        if (null == sessionLister) {
+        if (null == _sessionLister) {
             final JFileChooser fc = (JFileChooser) getWizardData(SelectFilesPage.PRODUCT_NAME);
             final File[] files, selected = fc.getSelectedFiles();
             if (0 == selected.length) {
@@ -249,7 +235,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
             } else {
                 files = selected;
             }
-            sessionLister = executor.submit(new SessionLister(this, files));
+            _sessionLister = _executor.submit(new SessionLister(this, files));
         }
     }
 
@@ -261,7 +247,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
     protected String validateContents(final Component component, final Object event) {
         final Session session = (Session) getWizardData(PRODUCT_NAME);
         if (null == session) {
-            return null != sessionLister && sessionLister.isDone() ? "Select a session" : "Searching for sessions...";
+            return null != _sessionLister && _sessionLister.isDone() ? "Select a session" : "Searching for sessions...";
         } else {
             if (session.getFileCount() > 0) {
                 return null;
@@ -270,4 +256,19 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
             }
         }
     }
+
+    private static final String STEP_DESCRIPTION = "Verify selected session";
+    private static final String LONG_DESCRIPTION = "Review and verify selected session information";
+
+    private static final Logger logger = LoggerFactory.getLogger(SelectSessionPage.class);
+
+    private final ExecutorService _executor = LoggingThreadPoolExecutor.newCachedThreadPool();
+
+    private final UploadAssistantSettings _settings;
+    private final RestServer              _restServer;
+
+    private SessionReviewPanel _current;
+
+    private SeriesImportFilterApplicatorRetriever _filter        = null;
+    private Future<List<Session>>                 _sessionLister = null;
 }
