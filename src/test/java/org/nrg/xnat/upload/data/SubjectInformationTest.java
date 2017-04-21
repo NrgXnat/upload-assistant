@@ -44,7 +44,7 @@ public class SubjectInformationTest {
 
 	@Before
 	public void setUp() throws Exception {
-		project = new Project("PROJ01", null, null);
+		project = new Project("PROJ01", null);
 
 		xnat = mock(RestServer.class);
 

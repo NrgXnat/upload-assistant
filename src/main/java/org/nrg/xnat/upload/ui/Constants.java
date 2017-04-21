@@ -15,6 +15,7 @@ import java.awt.*;
 
 public class Constants {
     public static final String UPLOAD_APP_SETTINGS_WIZ_PARAM = "*upload-app-settings*";
+    public static final String SERVICE_CONTEXT               = "*application-context*";
     public static final String XNAT_REST_API_WIZ_PARAM       = "*xnat-rest-server*";
     public static final String XNAT_ADMIN_EMAIL_WIZ_PARAM    = "*xnat-admin-email*";
     public static final String EXPECTED_MODALITY_LABEL       = "*expected-modality*";

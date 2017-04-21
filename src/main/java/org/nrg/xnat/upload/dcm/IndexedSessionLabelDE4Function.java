@@ -8,12 +8,11 @@
  */
 package org.nrg.xnat.upload.dcm;
 
-import java.util.Map;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Future;
-
 import org.nrg.dcm.edit.AbstractIndexedLabelFunction;
 import org.nrg.dcm.edit.ScriptFunction;
+import org.nrg.xnat.upload.net.xnat.ProjectSessionCollection;
+
+import java.util.Map;
 
 public final class IndexedSessionLabelDE4Function extends AbstractIndexedLabelFunction implements ScriptFunction {
     /**
@@ -21,7 +20,7 @@ public final class IndexedSessionLabelDE4Function extends AbstractIndexedLabelFu
      *
      * @param sessions The sessions to process.
      */
-    public IndexedSessionLabelDE4Function(final Future<Map<String, String>> sessions) {
+    public IndexedSessionLabelDE4Function(final ProjectSessionCollection sessions) {
         _sessions = sessions;
     }
 
@@ -36,13 +35,9 @@ public final class IndexedSessionLabelDE4Function extends AbstractIndexedLabelFu
      * @see AbstractIndexedLabelFunction#isAvailable(String)
      */
     protected boolean isAvailable(final String label) {
-        try {
-            final Map<String, String> m = _sessions.get();
-            return !m.containsKey(label) && !m.containsValue(label);
-        } catch (InterruptedException | ExecutionException e) {
-            return true;
-        }
+        final Map<String, String> map = _sessions.toMap();
+        return !map.containsKey(label) && !map.containsValue(label);
     }
 
-    private final Future<Map<String, String>> _sessions;
+    private final ProjectSessionCollection _sessions;
 }

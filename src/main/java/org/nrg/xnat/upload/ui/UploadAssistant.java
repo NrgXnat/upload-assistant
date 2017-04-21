@@ -27,6 +27,7 @@ import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 
 import javax.swing.*;
 import java.awt.*;
@@ -166,7 +167,14 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             final List<WizardPage> pages = Lists.newArrayList();
             final Map<String, Object> params = buildParamsMap(xnat);
 
-            // First thing is to log into a server.
+            // Create the Spring application context and store it in the params map.
+            final AnnotationConfigWebApplicationContext context = new AnnotationConfigWebApplicationContext();
+            context.register(ContextConfiguration.class);
+            context.refresh();
+            context.start();
+            params.put(Constants.SERVICE_CONTEXT, context);
+
+            // First user action is log into a server.
             pages.add(authenticationPage);
 
             // TODO: Try to get rid of all these stored in the params map and just use the settings object where appropriate.
@@ -174,7 +182,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             final boolean hasProjectName = StringUtils.isNotBlank(projectName);
             if (hasProjectName) {
                 _log.trace("Using project: {}", projectName);
-                params.put(SelectProjectPage.PRODUCT_NAME, new Project(projectName, xnat, params));
+                params.put(SelectProjectPage.PRODUCT_NAME, new Project(projectName, xnat));
             } else {
                 pages.add(new SelectProjectPage(_settings, xnat, dimension));
                 _log.trace("project");

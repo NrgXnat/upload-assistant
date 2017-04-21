@@ -29,7 +29,6 @@ import java.util.concurrent.Callable;
  * Retrieves anonymization scripts for sites and projects.
  */
 public class AnonScriptRetriever implements Callable<AnonScriptRetriever> {
-
     public static final String DE6_SITE_WIDE = "DE6-siteWide";
     public static final String DEFAULT_SITE_WIDE = "default-siteWide";
 

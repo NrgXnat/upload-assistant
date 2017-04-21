@@ -14,7 +14,6 @@ public interface SessionVariable {
     void addListener(ValueListener listener);
     void addValidator(ValueValidator validator);
     String getDescription();
-    String getMessage();
     String getExportField();
     Component getEditor();
     String getName();

@@ -131,7 +131,7 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
             if (null != old) {
                 old.dispose();
             }
-            putWizardData(PRODUCT_NAME, new Project(list.getSelectedValue(), xnat, getWizardDataMap()));
+            putWizardData(PRODUCT_NAME, new Project(list.getSelectedValue(), xnat));
         }
     }
 

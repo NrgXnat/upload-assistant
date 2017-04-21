@@ -8,64 +8,80 @@
  */
 package org.nrg.xnat.upload.dcm;
 
-import org.dcm4che2.data.DicomObject;
-import org.nrg.dcm.edit.Variable;
-
-import javax.swing.*;
+import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.text.Document;
 
-final class TextDicomVariable extends DicomSessionVariable implements DocumentListener {
-	TextDicomVariable(final Variable variable, final DicomObject sample) {
-		super(variable, sample);
+import org.dcm4che2.data.DicomObject;
+import org.nrg.dcm.edit.Variable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-		_textField = new JTextField(variable.getValue());
-		_textField.getDocument().addDocumentListener(this);
+final class TextDicomVariable
+extends DicomSessionVariable implements DocumentListener {
+	private final Logger logger = LoggerFactory.getLogger(TextDicomVariable.class);
+	private final JTextField text;
+
+	TextDicomVariable(final Variable v, final DicomObject sample) {
+		super(v, sample);
+		text = new JTextField(v.getValue());
+		text.getDocument().addDocumentListener(this);
 	}
-	
+
 	/*
 	 * (non-Javadoc)
 	 * @see javax.swing.event.DocumentListener#changedUpdate(javax.swing.event.DocumentEvent)
 	 */
 	public void changedUpdate(final DocumentEvent e) {
-		editTo(_textField.getText());
+		editTo(text.getText());
 	}
-	
+
 	/*
 	 * (non-Javadoc)
 	 * @see org.nrg.xnat.upload.data.SessionVariable#getEditor()
 	 */
-	public JTextField getEditor() { return _textField; }
-		
+	public JTextField getEditor() { return text; }
+
 	/*
 	 * (non-Javadoc)
 	 * @see javax.swing.event.DocumentListener#insertUpdate(javax.swing.event.DocumentEvent)
 	 */
 	public void insertUpdate(final DocumentEvent e) {
-		editTo(_textField.getText());
+		editTo(text.getText());
 	}
-	
+
 	/*
 	 * (non-Javadoc)
 	 * @see javax.swing.event.DocumentListener#removeUpdate(javax.swing.event.DocumentEvent)
 	 */
 	public void removeUpdate(final DocumentEvent e) {
-		editTo(_textField.getText());
+		editTo(text.getText());
 	}
-	
+
 	public void refresh() {
-		setDisplayValue(this, _textField, getValue());
+		setDisplayValue(getValue());
 	}
-	
+
+	private String setDisplayValue(final String value) {
+		final String old = text.getText();
+		final Document d = text.getDocument();
+		synchronized(this) {
+			d.removeDocumentListener(this);
+			logger.trace("Setting text field for " + this.getName() + " = " + value);
+			text.setText(value);
+			d.addDocumentListener(this);
+		}
+		return old;
+	}
+
 	/*
 	 * (non-Javadoc)
 	 * @see DicomSessionVariable#setValue(java.lang.String)
 	 */
 	public String setValue(final String value) throws InvalidValueException {
 		final String old = super.setValue(value);
-		setDisplayValue(this, _textField, value);
+		setDisplayValue(value);
 		return old;
 	}
-
-	private final JTextField _textField;
 }

@@ -24,7 +24,8 @@ import org.nrg.xnat.upload.data.ValueListener;
 
 import com.google.common.base.Strings;
 
-public abstract class DicomSessionVariable extends AbstractSessionVariable implements SessionVariable, ValueListener {
+public abstract class DicomSessionVariable
+        extends AbstractSessionVariable implements SessionVariable, ValueListener {
     private final Variable v;
     private final DicomObject sample;
     private String message = null;
@@ -95,6 +96,16 @@ public abstract class DicomSessionVariable extends AbstractSessionVariable imple
      */
     public Variable getVariable() {
         return v;
+    }
+
+    protected void editTo(final String value) {
+        try {
+            message = validate(value);
+            v.setValue(value);
+            fireHasChanged();
+        } catch (InvalidValueException e) {
+            fireIsInvalid(v, e.getMessage());
+        }
     }
 
     /*

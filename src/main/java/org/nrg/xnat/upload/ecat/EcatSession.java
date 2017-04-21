@@ -17,6 +17,7 @@ import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
 import org.nrg.ecat.MatrixDataFile;
 import org.nrg.ecat.edit.ScriptApplicator;
+import org.nrg.ecat.edit.ScriptFunction;
 import org.nrg.ecat.edit.Variable;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.dcm.Study;
@@ -24,10 +25,8 @@ import org.nrg.xnat.upload.net.HttpException;
 import org.nrg.xnat.upload.net.HttpURLConnectionProcessor;
 import org.nrg.xnat.upload.net.JSONRequestConnectionProcessor;
 import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.ui.SelectProjectPage;
-import org.nrg.xnat.upload.ui.SelectSubjectPage;
-import org.nrg.xnat.upload.ui.UploadAssistantSettings;
-import org.nrg.xnat.upload.ui.UploadResultPanel;
+import org.nrg.xnat.upload.services.ScriptFunctionManager;
+import org.nrg.xnat.upload.ui.*;
 import org.nrg.xnat.upload.util.Utils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -235,25 +234,30 @@ public final class EcatSession implements Session {
      */
     @SuppressWarnings("unchecked")
     public List<SessionVariable> getVariables(Map<?,?> params) {
-        final Project project = (Project)params.get(SelectProjectPage.PRODUCT_NAME);
+        // final Project project = (Project) params.get(SelectProjectPage.PRODUCT_NAME);
+        final ScriptFunctionManager manager = (ScriptFunctionManager) params.get(Constants.SERVICE_CONTEXT);
         final List<Variable> evs;
         try {
-            final ScriptApplicator applicator = project.getEcatScriptApplicator();
+            final Map<String, ? extends ScriptFunction> functions = manager.getEcatFunctions();
+            /*
             if (null == applicator) {
                 logger.info("no script available");
                 return Collections.emptyList();
             } else {
                 evs = applicator.getSortedVariables();
             }
+            */
         } catch (Throwable t) {
             logger.warn("unable to load script applicator", t);
             return Collections.emptyList();
         }
         final List<SessionVariable> sessionVars = Lists.newArrayList();
         sessionVars.add(new AssignedSessionVariable(SessionVariableNames.MODALITY_LABEL, MODALITY, true));
+        /*
         for (final Variable ev : evs) {
             sessionVars.add(EcatSessionVariable.getSessionVariable(ev));
         }
+        */
         return sessionVars;
     }
 

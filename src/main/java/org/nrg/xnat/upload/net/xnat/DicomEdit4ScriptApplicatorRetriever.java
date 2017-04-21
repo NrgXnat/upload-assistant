@@ -103,6 +103,7 @@ public final class DicomEdit4ScriptApplicatorRetriever implements Callable<Itera
                 }
             }
         }
+
         return applicators;
     }
 }

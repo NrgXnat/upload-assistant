@@ -8,24 +8,20 @@
  */
 package org.nrg.xnat.upload.ecat;
 
-import java.util.Map;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Future;
-
 import org.nrg.ecat.edit.AbstractIndexedLabelFunction;
 import org.nrg.ecat.edit.ScriptFunction;
+import org.nrg.xnat.upload.net.xnat.ProjectSessionCollection;
 
-public class IndexedSessionLabelFunction
-extends AbstractIndexedLabelFunction implements ScriptFunction {
-	private final Future<Map<String,String>> sessions;
+import java.util.Map;
 
+public class IndexedSessionLabelEcatFunction extends AbstractIndexedLabelFunction implements ScriptFunction {
 	/**
 	 * This sets up an indexed session label function for the submitted sessions.
 	 *
-	 * @param sessions The sessions to process.
-	 */
-	public IndexedSessionLabelFunction(final Future<Map<String,String>> sessions) {
-		this.sessions = sessions;
+     * @param sessions The sessions to process.
+     */
+	public IndexedSessionLabelEcatFunction(final ProjectSessionCollection sessions) {
+		_sessions = sessions;
 	}
 
 	/**
@@ -35,16 +31,11 @@ extends AbstractIndexedLabelFunction implements ScriptFunction {
 	 * @return Returns true if the label is available fo use.
 	 * @see org.nrg.dcm.edit.AbstractIndexedLabelFunction#isAvailable(java.lang.String)
 	 */
-	@SuppressWarnings("Duplicates")
 	@Override
-	protected boolean isAvailable(String label) {
-		try {
-			final Map<String,String> m = sessions.get();
-			return !m.containsKey(label) && !m.containsValue(label);
-		} catch (InterruptedException e) {
-			return true;
-		} catch (ExecutionException e) {
-			return true;
-		}
+	protected boolean isAvailable(final String label) {
+		final Map<String, String> map = _sessions.toMap();
+		return !map.containsKey(label) && !map.containsValue(label);
 	}
+
+	private final ProjectSessionCollection _sessions;
 }

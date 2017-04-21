@@ -16,7 +16,6 @@ import org.dcm4che2.data.Tag;
 import org.json.JSONException;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
-import org.nrg.dcm.edit.Variable;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.io.HttpUploadException;
@@ -25,7 +24,10 @@ import org.nrg.xnat.upload.io.dcm.ZipSeriesUploader;
 import org.nrg.xnat.upload.net.HttpException;
 import org.nrg.xnat.upload.net.JSONRequestConnectionProcessor;
 import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.ui.*;
+import org.nrg.xnat.upload.ui.SelectProjectPage;
+import org.nrg.xnat.upload.ui.SelectSubjectPage;
+import org.nrg.xnat.upload.ui.UploadAssistantSettings;
+import org.nrg.xnat.upload.ui.UploadResultPanel;
 import org.nrg.xnat.upload.util.AutoArchive;
 import org.nrg.xnat.upload.util.MapRegistry;
 import org.nrg.xnat.upload.util.Registry;
@@ -318,6 +320,7 @@ public class Study extends MapEntity implements Entity, Session {
 
             // See if we're applying any metadata modification scripts. If so, any parameters
             // we're sending in the manifest should be the post-modification values.
+            /*
             final Iterable<org.nrg.dcm.edit.ScriptApplicator> applicators;
             try {
                 applicators = project.getDicomEdit4ScriptApplicators();
@@ -328,6 +331,7 @@ public class Study extends MapEntity implements Entity, Session {
                 logger.error("problem retrieving script applicator", exception);
                 throw new RuntimeException(exception);  // TODO: better handling
             }
+            */
 
             // Build the URL for POSTing zips
             final String adminEmail = (String) params.get(XNAT_ADMIN_EMAIL_WIZ_PARAM);
@@ -367,7 +371,7 @@ public class Study extends MapEntity implements Entity, Session {
             final UploadStatisticsReporter stats = new UploadStatisticsReporter(progress);
             for (final Series series : uploads) {
                 stats.addToSend(series.getSize());
-                final ZipSeriesUploader uploader = new ZipSeriesUploader(dataPostURL, series, applicators, stats, (RestServer) params.get(XNAT_REST_API_WIZ_PARAM), settings);
+                final ZipSeriesUploader uploader = new ZipSeriesUploader(dataPostURL, series, stats, (RestServer) params.get(XNAT_REST_API_WIZ_PARAM), settings);
                 uploaders.put(completionService.submit(uploader), uploader);
             }
 
@@ -652,6 +656,7 @@ public class Study extends MapEntity implements Entity, Session {
             // earlier scripts. Therefore scripts whose variables should take precedence
             // must appear earlier in the list.
             logger.info("Processing {} DicomEdit 4 script applicators");
+            /*
             final Iterable<org.nrg.dcm.edit.ScriptApplicator> applicators = project.getDicomEdit4ScriptApplicators();
             for (final org.nrg.dcm.edit.ScriptApplicator applicator : applicators) {
                 for (final org.nrg.dcm.edit.Variable variable : unifiedVariables) {
@@ -661,6 +666,7 @@ public class Study extends MapEntity implements Entity, Session {
                 final Map<String, Variable> variables = applicator.getVariables();
                 unifiedVariables.addAll(variables.values());
             }
+            */
         } catch (Throwable t) {
             logger.warn("unable to load script", t);
             return Collections.emptyList();

@@ -60,13 +60,12 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
 
     public ZipSeriesUploader(final URL url,
                              final Series series,
-                             final Iterable<ScriptApplicator> applicators,
                              final UploadStatisticsReporter progress,
                              final RestServer restServer,
                              final UploadAssistantSettings settings) {
         _url = url;
         _series = series;
-        _zipper = new SeriesZipper(applicators);
+        _zipper = new SeriesZipper();
         _progress = progress;
         _restServer = restServer;
         _settings = settings;

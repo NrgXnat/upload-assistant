@@ -38,7 +38,7 @@ public class TextEcatVariable extends EcatSessionVariable implements DocumentLis
 	 * @see org.nrg.xnat.upload.data.SessionVariable#refresh()
 	 */
 	public void refresh() {
-		setDisplayValue(this, _textField, getValue());
+		// setDisplayValue(this, _textField, getValue());
 	}
 
 	/*

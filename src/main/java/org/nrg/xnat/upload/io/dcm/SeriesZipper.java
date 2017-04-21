@@ -8,34 +8,19 @@
  */
 package org.nrg.xnat.upload.io.dcm;
 
-import java.io.BufferedInputStream;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.util.zip.GZIPInputStream;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
-
-import org.dcm4che2.data.BasicDicomObject;
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.data.Tag;
-import org.dcm4che2.data.TransferSyntax;
-import org.dcm4che2.data.UID;
-import org.dcm4che2.io.DicomCodingException;
-import org.dcm4che2.io.DicomInputHandler;
-import org.dcm4che2.io.DicomInputStream;
-import org.dcm4che2.io.DicomOutputStream;
-import org.dcm4che2.io.StopTagInputHandler;
-import org.nrg.xnat.upload.dcm.Series;
+import com.google.common.io.ByteStreams;
+import org.dcm4che2.data.*;
+import org.dcm4che2.io.*;
 import org.nrg.dcm.edit.AttributeException;
-import org.nrg.dcm.edit.ScriptApplicator;
 import org.nrg.dcm.edit.ScriptEvaluationException;
+import org.nrg.xnat.upload.dcm.Series;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.io.ByteStreams;
+import java.io.*;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * @author Kevin A. Archie, karchie@wustl.edu
@@ -44,20 +29,23 @@ import com.google.common.io.ByteStreams;
 public class SeriesZipper {
     private static final Logger logger = LoggerFactory.getLogger(SeriesZipper.class);
     
-    private final Iterable<ScriptApplicator> applicators;
+    // private final Iterable<ScriptApplicator> applicators;
     private final StopTagInputHandler stopTagInputHandler;
     
-    public SeriesZipper(final Iterable<ScriptApplicator> scriptApplicators) {
-        this.applicators = ImmutableList.copyOf(scriptApplicators);
-        this.stopTagInputHandler = makeStopTagInputHandler(this.applicators);
+    public SeriesZipper() {
+        // this.applicators = ImmutableList.copyOf(scriptApplicators);
+        // this.stopTagInputHandler = makeStopTagInputHandler(this.applicators);
+        this.stopTagInputHandler = makeStopTagInputHandler();
     }
 
     private static String removeCompressionSuffix(final String path) {
         return path.replaceAll("\\.[gG][zZ]$", "");
     }
     
-    private static StopTagInputHandler makeStopTagInputHandler(final Iterable<ScriptApplicator> scriptApplicators) {
+    // private static StopTagInputHandler makeStopTagInputHandler(final Iterable<ScriptApplicator> scriptApplicators) {
+    private static StopTagInputHandler makeStopTagInputHandler() {
         long top = Tag.SOPInstanceUID;
+        /*
         for (final ScriptApplicator a : scriptApplicators) {
             final long atop = 0xffffffffL & a.getTopTag();
             if (atop > top) {
@@ -68,6 +56,7 @@ public class SeriesZipper {
                 }
             }
         }
+        */
         return new StopTagInputHandler((int)(top+1));
     }
     
@@ -143,9 +132,11 @@ public class SeriesZipper {
                     dis.setHandler(handler);
                 }
                 final DicomObject o = dis.readDicomObject();
+                /*
                 for (final ScriptApplicator a : applicators) {
                     a.apply(f, o);
                 }
+                */
                 final String tsuid = o.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian);
                 final TransferSyntax tsOriginal = TransferSyntax.valueOf(tsuid);
                 if (tsOriginal.deflated() && null != handler) {
