@@ -21,7 +21,7 @@ import org.nrg.IOUtils;
 import org.nrg.dicom.dicomedit.functions.utils.Base64;
 import org.nrg.xnat.upload.ui.Constants;
 import org.nrg.xnat.upload.ui.UIUtils;
-import org.nrg.xnat.upload.ui.UploadAssistantSettings;
+import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -102,41 +102,6 @@ public class RestServer {
         return filter;
     }
 
-    public boolean isSiteWideAnonScriptEnabled() throws IOException, JSONException {
-        try {
-            final JSONConfigurationExtractor extractor = new JSONConfigurationExtractor();
-            extractor.put("status", "disabled");
-            extractor.put("contents", "");
-            doGet("/data/config/anon/script?format=json", extractor);
-            boolean enabled = extractor.get("status").equals("enabled");
-            if (enabled) {
-                final String siteWideAnonScript = (String) extractor.get("contents");
-                _settings.getCurrentXnatServer().setSiteWideAnonScript(siteWideAnonScript);
-            } else {
-                _settings.getCurrentXnatServer().setSiteWideAnonScript(null);
-            }
-            return enabled;
-        } catch (HttpException e) {
-            if (e.getResponseCode() == 404) {
-                return false;
-            }
-            throw e;
-        }
-    }
-
-    public String getSiteWideAnonScript() {
-        try {
-            isSiteWideAnonScriptEnabled();
-        } catch (IOException e) {
-            logger.error("An error occurred trying to check whether the site-wide anon script is enabled for " + _settings.getCurrentXnatServer().getName(), e);
-        }
-        return StringUtils.defaultIfBlank(_settings.getCurrentXnatServer().getSiteWideAnonScript(), "");
-    }
-
-    public InputStream getSiteWideAnonScriptAsStream() {
-        return new ByteArrayInputStream(getSiteWideAnonScript().getBytes());
-    }
-
     public void doGet(final String path, final HttpURLConnectionProcessor processor)
             throws Exception {
         request(path, GET, processor);
@@ -192,8 +157,7 @@ public class RestServer {
         request(path, PUT, f, mimeMediaType, progress);
     }
 
-    public Collection<Object> getValues(final String path, final String key)
-            throws IOException, JSONException {
+    public Collection<Object> getValues(final String path, final String key) throws IOException, JSONException {
         final JSONValuesExtractor extractor = new JSONValuesExtractor(new LinkedHashSet<>(), key);
         doGet(path, extractor);
         return extractor.getValues();

@@ -16,8 +16,8 @@ import org.dcm4che2.data.Tag;
 import org.json.JSONException;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
-import org.nrg.dcm.edit.ScriptApplicator;
 import org.nrg.dcm.edit.Variable;
+import org.nrg.dicom.mizer.service.DEScript;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.io.HttpUploadException;
@@ -25,7 +25,6 @@ import org.nrg.xnat.upload.io.UploadStatisticsReporter;
 import org.nrg.xnat.upload.io.dcm.ZipSeriesUploader;
 import org.nrg.xnat.upload.net.HttpException;
 import org.nrg.xnat.upload.net.JSONRequestConnectionProcessor;
-import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.ui.*;
 import org.nrg.xnat.upload.util.AutoArchive;
 import org.nrg.xnat.upload.util.MapRegistry;
@@ -45,8 +44,9 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.concurrent.*;
 
-import static org.nrg.xnat.upload.ui.Constants.*;
 import static org.nrg.xnat.upload.ui.UIUtils.buildCommitEntity;
+import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
+import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public class Study extends MapEntity implements Entity, Session {
 
@@ -304,9 +304,9 @@ public class Study extends MapEntity implements Entity, Session {
                 return false;
             }
 
-            final Project project = (Project) params.get(SelectProjectPage.PRODUCT_NAME);
-            final Subject subject = (Subject) params.get(SelectSubjectPage.PRODUCT_NAME);
-            final String session = ((SessionVariable) params.get(SessionVariableNames.SESSION_LABEL)).getValue();
+            final Project project = getSettings().getCurrentProject();
+            final Subject subject = getSettings().getCurrentSubject();
+            final String session = getSettings().getSessionLabel();
             String visit = null;
             if (params.get(SessionVariableNames.VISIT_LABEL) != null) {
                 visit = ((SessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue();
@@ -317,27 +317,12 @@ public class Study extends MapEntity implements Entity, Session {
                 protocol = ((SessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue();
             }
 
-            // See if we're applying any metadata modification scripts. If so, any parameters
-            // we're sending in the manifest should be the post-modification values.
-            final Iterable<ScriptApplicator> applicators;
-            try {
-                applicators = project.getDicomScriptApplicators();
-            } catch (RuntimeException exception) {
-                logger.error("problem retrieving script applicator", exception);
-                throw exception;    // TODO: better handling;
-            } catch (Exception exception) {
-                logger.error("problem retrieving script applicator", exception);
-                throw new RuntimeException(exception);  // TODO: better handling
-            }
-
             // Build the URL for POSTing zips
-            final String adminEmail = (String) params.get(XNAT_ADMIN_EMAIL_WIZ_PARAM);
-            final UploadAssistantSettings settings = (UploadAssistantSettings) params.get(UPLOAD_APP_SETTINGS_WIZ_PARAM);
-            final URL baseURL = settings.getCurrentXnatServer().getValidatedUrl();
+            final URL baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();
             final URL dataPostURL;
             try {
                 final StringBuilder buffer = new StringBuilder(baseURL.toString());
-                buffer.append("/REST/services/import?import-handler=DICOM-zip");
+                buffer.append("/data/services/import?import-handler=DICOM-zip");
                 buffer.append("&PROJECT_ID=").append(project);
                 buffer.append("&SUBJECT_ID=").append(subject);
                 buffer.append("&EXPT_LABEL=").append(session);
@@ -357,7 +342,7 @@ public class Study extends MapEntity implements Entity, Session {
                 throw new RuntimeException(e);
             }
 
-            final int nThreads = settings.getUploadThreads();
+            final int nThreads = getSettings().getUploadThreads();
 
             progress.setBusy("Preparing upload...");
             logger.trace("creating thread pool and executors");
@@ -368,7 +353,16 @@ public class Study extends MapEntity implements Entity, Session {
             final UploadStatisticsReporter stats = new UploadStatisticsReporter(progress);
             for (final Series series : uploads) {
                 stats.addToSend(series.getSize());
-                final ZipSeriesUploader uploader = new ZipSeriesUploader(dataPostURL, series, applicators, stats, (RestServer) params.get(XNAT_REST_API_WIZ_PARAM), settings);
+                final List<DEScript> scripts = new ArrayList<>();
+                final DEScript siteWide = getSettings().getCurrentXnatServer().getSiteWideAnonScript();
+                if (siteWide != null) {
+                    scripts.add(siteWide);
+                }
+                final DEScript projectSpecific = project.getProjectAnonScript();
+                if (siteWide != null) {
+                    scripts.add(siteWide);
+                }
+                final ZipSeriesUploader uploader = new ZipSeriesUploader(dataPostURL, series, scripts, stats);
                 uploaders.put(completionService.submit(uploader), uploader);
             }
 
@@ -425,12 +419,12 @@ public class Study extends MapEntity implements Entity, Session {
                     final URL url = new URL(baseURL.toString() + uri);
                     return closeSession(url, params, progress, failures);
                 } catch (MalformedURLException e) {
-                    progress.failed("<p>The XNAT server provided an invalid response</p>" + "<p>" + uri + "</p>" + "<p>Please contact the system manager (" + adminEmail + ") for help.</p>", false);
+                    progress.failed("<p>The XNAT server provided an invalid response</p>" + "<p>" + uri + "</p>" + "<p>Please contact your XNAT system administrators for help.</p>", false);
                     return false;
                 }
             } else {
                 logger.error("Server reports unexpected session count {}: {}", uris.size(), uris);
-                progress.failed("<p>The XNAT server reported receiving an unexpected number of sessions: (" + uris.size() + ")</p>" + "<p>Please contact the system manager (" + adminEmail + ") for help.</p>", false);
+                progress.failed("<p>The XNAT server reported receiving an unexpected number of sessions: (" + uris.size() + ")</p>" + "<p>Please contact your XNAT system administrators for help.</p>", false);
                 return false;
             }
         } finally {
@@ -491,15 +485,13 @@ public class Study extends MapEntity implements Entity, Session {
     }
 
     private boolean closeSession(final URL url, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {
-        final String adminEmail = (String) params.get(XNAT_ADMIN_EMAIL_WIZ_PARAM);
-        final String session = ((SessionVariable) params.get(SessionVariableNames.SESSION_LABEL)).getValue();
+        final String session = getSettings().getSessionLabel();
 
         // Close session and return result
         try {
             if (failures.isEmpty()) {
                 progress.setBusy("Committing session");
                 logger.trace("committing session {}", url);
-                final RestServer xnat = (RestServer) params.get(XNAT_REST_API_WIZ_PARAM);
                 final JSONRequestConnectionProcessor handler = new JSONRequestConnectionProcessor(buildCommitEntity(params));
 
                 String queryParams = "?action=commit&SOURCE=uploader";
@@ -511,9 +503,9 @@ public class Study extends MapEntity implements Entity, Session {
                 if (null != params.get(SessionVariableNames.PROTOCOL_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue())) {
                     queryParams += "&PROTOCOL=" + ((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue();
                 }
-                final UploadAssistantSettings settings = (UploadAssistantSettings) params.get(UPLOAD_APP_SETTINGS_WIZ_PARAM);
-                final URL baseURL = settings.getCurrentXnatServer().getValidatedUrl();
-                xnat.doPost(getWebAppRelativePath(baseURL, url.getPath()) + queryParams, handler);
+
+                final URL baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();
+                getRestServer().doPost(getWebAppRelativePath(baseURL, url.getPath()) + queryParams, handler);
 
                 String response = handler.getResponseEntity();
                 String resultPath = getWebAppRelativePath(baseURL, response);
@@ -541,9 +533,7 @@ public class Study extends MapEntity implements Entity, Session {
                     sb.append(" is accessible but reports that the session resource ");
                     sb.append(url.getPath());
                     sb.append(" does not exist.</p>");
-                    sb.append("<p>Contact the administrator ");
-                    sb.append("<").append(adminEmail).append(">");
-                    sb.append(" for help.</p>");
+                    sb.append("<p>Contact your XNAT system administrators for help.</p>");
                     progress.failed(sb.toString(), true);
                     return false;
                 }
@@ -554,9 +544,7 @@ public class Study extends MapEntity implements Entity, Session {
                     appendServer(sb, url);
                     sb.append(" is accessible but was unable to commit the requested session");
                     sb.append(" due to an internal error.</p>");
-                    sb.append("<p>Please contact the administrator ");
-                    sb.append("<").append(adminEmail).append(">");
-                    sb.append(" for help.");
+                    sb.append("<p>Please contact your XNAT system administrators for help.");
                     sb.append(" A detailed description of the problem should be available");
                     sb.append(" in the DICOM receiver log or the XNAT logs.</p>");
                     progress.failed(sb.toString(), true);
@@ -575,7 +563,7 @@ public class Study extends MapEntity implements Entity, Session {
                 }
 
                 default: {
-                    progress.failed("<h3>Unexpected error " + e.getResponseCode() + ": " + e.getMessage() + "</h3>" + "<p>Unable to commit uploaded session</p>" + "<p>Please contact your XNAT administrator " + "<" + adminEmail + ">" + " for help.</p>", true);
+                    progress.failed("<h3>Unexpected error " + e.getResponseCode() + ": " + e.getMessage() + "</h3>" + "<p>Unable to commit uploaded session</p>" + "<p>Please contact your XNAT system administrators for help.</p>", true);
                     return false;
                 }
             }
@@ -586,14 +574,12 @@ public class Study extends MapEntity implements Entity, Session {
             appendServer(sb, url);
             sb.append(" is inaccessible (");
             sb.append(e.getMessage());
-            sb.append("). Please contact your XNAT administrator ");
-            sb.append("<").append(adminEmail).append(">");
-            sb.append(" for help.</p>");
+            sb.append("). Please contact your XNAT system administrators for help.</p>");
             progress.failed(sb.toString(), false);
             return false;
         } catch (Throwable t) {
             logger.error("Session commit failed", t);
-            progress.failed("<h3>Application Error</h3>" + "<p>An error in the uploader (" + t + " prevented the session from being committed." + " Please contact your XNAT administrator " + "<" + adminEmail + ">" + " for help.</p>", false);
+            progress.failed("<h3>Application Error</h3>" + "<p>An error in the uploader (" + t + " prevented the session from being committed." + " Please contact your XNAT system administrators for help.</p>", false);
             return false;
         }
     }
@@ -646,19 +632,19 @@ public class Study extends MapEntity implements Entity, Session {
      * @see org.nrg.xnat.upload.data.Session#getVariables()
      */
     public List<SessionVariable> getVariables(final Map<?, ?> params) {
-        final Project project = ((Project) params.get(SelectProjectPage.PRODUCT_NAME));
+        final Project project = getSettings().getCurrentProject();
         final LinkedHashSet<Variable> dvs = Sets.newLinkedHashSet();
         try {
             // This replaces variables in later scripts with similarly-name variables from
             // earlier scripts. Therefore scripts whose variables should take precedence
             // must appear earlier in the list.
-            final Iterable<ScriptApplicator> applicators = project.getDicomScriptApplicators();
-            for (final ScriptApplicator a : applicators) {
-                for (final Variable v : dvs) {
-                    a.unify(v);
-                }
-                dvs.addAll(a.getVariables().values());
-            }
+            // final Iterable<ScriptApplicator> applicators = project.getDicomScriptApplicators();
+            // for (final ScriptApplicator a : applicators) {
+            //    for (final Variable v : dvs) {
+            //        a.unify(v);
+            //    }
+            //    dvs.addAll(a.getVariables().values());
+            //}
         } catch (Throwable t) {
             logger.warn("unable to load script", t);
             return Collections.emptyList();

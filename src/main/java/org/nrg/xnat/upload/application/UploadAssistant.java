@@ -1,12 +1,12 @@
 /*
- * upload-assistant: org.nrg.xnat.upload.ui.UploadAssistantApplication
+ * upload-assistant: org.nrg.xnat.upload.application.UploadAssistant
  * XNAT http://www.xnat.org
- * Copyright (c) 2016, Washington University School of Medicine
+ * Copyright (c) 2017, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
  */
-package org.nrg.xnat.upload.ui;
+package org.nrg.xnat.upload.application;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
@@ -16,6 +16,7 @@ import org.netbeans.api.wizard.WizardDisplayer;
 import org.netbeans.api.wizard.WizardResultReceiver;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
+import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.framework.pinto.PintoApplication;
 import org.nrg.framework.pinto.PintoException;
@@ -24,9 +25,12 @@ import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.SessionVariableNames;
 import org.nrg.xnat.upload.data.Subject;
 import org.nrg.xnat.upload.net.RestServer;
+import org.nrg.xnat.upload.ui.*;
 import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import javax.swing.*;
 import java.awt.*;
@@ -77,6 +81,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
     public UploadAssistant(final String[] args) throws IOException, PintoException, BackingStoreException {
         super();
 
+        _instance = this;
+
         if (_log.isDebugEnabled()) {
             _log.debug("I have entered the constructor for the UploadAssistant class.");
         }
@@ -86,9 +92,13 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.error("There was a start-up error related to command-line parameters or arguments: {}", _settings.getHelp());
         }
 
+        _restServer = new RestServer(_settings);
+
         final String title = _settings.getProperty(Constants.APPLICATION_NAME, Messages.getMessage("application.name"));
         _settings.setProperty(Constants.APPLICATION_NAME, title);
         setTitle(title);
+
+        _context = new AnnotationConfigApplicationContext(ApplicationConfig.class);
 
         setDefaultLookAndFeelDecorated(true);
         try {
@@ -120,6 +130,18 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         }
     }
 
+    public static RestServer getRestServer() {
+        return _instance._restServer;
+    }
+
+    public static UploadAssistantSettings getSettings() {
+        return _instance._settings;
+    }
+
+    public static MizerService getMizerService() {
+        return _instance._context.getBean(MizerService.class);
+    }
+
     /**
      */
     private void start() {
@@ -132,8 +154,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             LoggingThreadPoolExecutor.setUseLoggingExecutor(_settings.isUseLoggingExecutor());
 
             final JFrame component = this;
-            final RestServer xnat = new RestServer(_settings);
-            final XnatServerAuthenticationPage authenticationPage = new XnatServerAuthenticationPage(_settings, xnat);
+            final XnatServerAuthenticationPage authenticationPage = new XnatServerAuthenticationPage(_settings);
 
             final String title = _settings.getProperty(Constants.APPLICATION_NAME);
 
@@ -164,7 +185,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 
             final List<WizardPage> pages = Lists.newArrayList();
-            final Map<String, Object> params = buildParamsMap(xnat);
+            final Map<String, Object> params = Maps.newLinkedHashMap();
 
             // First thing is to log into a server.
             pages.add(authenticationPage);
@@ -174,9 +195,9 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             final boolean hasProjectName = StringUtils.isNotBlank(projectName);
             if (hasProjectName) {
                 _log.trace("Using project: {}", projectName);
-                params.put(SelectProjectPage.PRODUCT_NAME, new Project(projectName, xnat, params));
+                _settings.setCurrentProject(new Project(projectName));
             } else {
-                pages.add(new SelectProjectPage(_settings, xnat, dimension));
+                pages.add(new SelectProjectPage(dimension));
                 _log.trace("project");
             }
 
@@ -186,10 +207,10 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                     // TODO: use a placeholder?
                     throw new UnsupportedOperationException("can't assign subject without project");
                 } else {
-                    final Project project = (Project) params.get(SelectProjectPage.PRODUCT_NAME);
+                    final Project project = _settings.getCurrentProject();
                     for (final Subject subject : project.getSubjects()) {
                         if (subjectName.equals(subject.getLabel()) || subjectName.equals(subject.getId())) {
-                            params.put(SelectSubjectPage.PRODUCT_NAME, subject);
+                            _settings.setCurrentSubject(subject);
                             _log.trace("Found subject {}", subjectName);
                             break;
                         }
@@ -197,8 +218,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                 }
             }
 
-            if (params.get(SelectSubjectPage.PRODUCT_NAME) == null) {
-                pages.add(new SelectSubjectPage(xnat, dimension));
+            if (_settings.getCurrentSubject() == null) {
+                pages.add(new SelectSubjectPage(dimension));
                 _log.trace("Added select subject page");
             }
 
@@ -220,17 +241,11 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                 params.put(SessionVariableNames.PROTOCOL_LABEL, new AssignedSessionVariable(SessionVariableNames.PROTOCOL_LABEL, protocolLabel));
             }
 
-            final String expectedModality = _settings.getExpectedModality();
-            if (StringUtils.isNotBlank(expectedModality)) {
-                _log.trace("expected modality: {}", expectedModality);
-                params.put(Constants.EXPECTED_MODALITY_LABEL, expectedModality);
-
-            }
-
             final String sessionLabel = _settings.getSessionLabel();
             if (StringUtils.isNotBlank(sessionLabel)) {
                 _log.trace("session: {}", sessionLabel);
-                params.put(PREDEF_SESSION, new AssignedSessionVariable(SessionVariableNames.SESSION_LABEL, sessionLabel));
+                // TODO: SESSION_LABEL
+                params.put(PREDEF_SESSION, new AssignedSessionVariable("session-label", sessionLabel));
             }
 
             params.put(SessionVariableNames.WARN_ON_DUPE_SESSION_LABELS, new AssignedSessionVariable(SessionVariableNames.WARN_ON_DUPE_SESSION_LABELS, Boolean.toString(_settings.isWarnOnDupeSessionLabels())));
@@ -242,7 +257,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             if (UIUtils.getConfirmSessionDatePage()) {
                 if (scanDate == null) {
                     params.put(ConfirmSessionDatePage.PRODUCT_NAME, "no_session_date");
-                    pages.add(new ConfirmSessionDatePage(xnat));
+                    pages.add(new ConfirmSessionDatePage());
                 } else if (scanDate.getTime() == 0) {
                     params.put(ConfirmSessionDatePage.PRODUCT_NAME, scanDate);
                 }
@@ -250,12 +265,12 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             pages.add(new SelectFilesPage(_settings));
             _log.trace("files");
             if (StringUtils.isBlank(projectName)) {
-                pages.add(new SelectSessionPage(xnat, _settings));
+                pages.add(new SelectSessionPage());
             } else {
-                pages.add(new SelectSessionPage(xnat, projectName, _settings));
+                pages.add(new SelectSessionPage(projectName));
             }
             _log.trace("session");
-            pages.add(new AssignSessionVariablesPage(xnat));
+            pages.add(new AssignSessionVariablesPage());
             _log.trace("session variables");
             _log.trace("{} creating wizard", this);
             final Wizard wizard = WizardPage.createWizard(pages.toArray(new WizardPage[pages.size()]), new UploadWizardResultProducer(this, Executors.newCachedThreadPool()));
@@ -340,20 +355,6 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         }
     }
 
-    /**
-     * Builds a map of the incoming parameters for managing the wizard.
-     *
-     * @param xnat The XNAT REST server.
-     *
-     * @return The map of parameters for the wizard.
-     */
-    private Map<String, Object> buildParamsMap(final RestServer xnat) {
-        final Map<String, Object> params = Maps.newLinkedHashMap();
-        params.put(Constants.UPLOAD_APP_SETTINGS_WIZ_PARAM, _settings);
-        params.put(Constants.XNAT_REST_API_WIZ_PARAM, xnat);
-        return params;
-    }
-
     private static class CloseHandler extends WindowAdapter implements ActionListener {
         public CloseHandler(final UploadAssistant parent, final String applicationName) {
             _parent = parent;
@@ -391,7 +392,11 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
     private static final Logger _log = LoggerFactory.getLogger(UploadAssistant.class);
 
+    private static UploadAssistant _instance;
+
+    private final RestServer              _restServer;
     private final UploadAssistantSettings _settings;
+    private final ApplicationContext      _context;
 
     private boolean _finished = false;
 }

@@ -11,6 +11,7 @@ package org.nrg.xnat.upload.ui;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
+import org.nrg.xnat.upload.application.UploadAssistantSettings;
 
 import javax.swing.*;
 import java.util.Map;

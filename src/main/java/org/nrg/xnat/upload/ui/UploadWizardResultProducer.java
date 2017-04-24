@@ -11,6 +11,7 @@ package org.nrg.xnat.upload.ui;
 import org.netbeans.spi.wizard.DeferredWizardResult;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.WizardPage.WizardResultProducer;
+import org.nrg.xnat.upload.application.UploadAssistant;
 import org.nrg.xnat.upload.data.Session;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +22,8 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+
+import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public class UploadWizardResultProducer implements WizardResultProducer {
     public UploadWizardResultProducer(final UploadAssistant uploadAssistant, final ExecutorService executorService) {
@@ -59,7 +62,7 @@ public class UploadWizardResultProducer implements WizardResultProducer {
         @Override
         public void start(final Map wizardData, final ResultProgressHandle progress) {
             try {
-                final Session session = ((Session)wizardData.get(SelectSessionPage.PRODUCT_NAME));
+                final Session session = getSettings().getCurrentSession();
                 logger.trace("Wizard parameter map {}", wizardData);
                 upload = _executorService.submit(new Callable<Boolean>() {
                     public Boolean call() {

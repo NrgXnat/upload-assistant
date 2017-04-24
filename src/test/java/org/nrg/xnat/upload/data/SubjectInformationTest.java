@@ -11,11 +11,15 @@ package org.nrg.xnat.upload.data;
 
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.runner.RunWith;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 import org.nrg.xnat.upload.net.HttpURLConnectionProcessor;
 import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.net.StringResponseProcessor;
+import org.nrg.xnat.upload.application.UploadAssistant;
+import org.powermock.core.classloader.annotations.PrepareForTest;
+import org.powermock.modules.junit4.PowerMockRunner;
 import org.w3c.dom.Document;
 
 import javax.xml.transform.Transformer;
@@ -30,7 +34,11 @@ import java.net.HttpURLConnection;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.*;
+import static org.powermock.api.easymock.PowerMock.mockStatic;
+import static org.easymock.EasyMock.expect;
 
+@RunWith(PowerMockRunner.class)
+@PrepareForTest(UploadAssistant.class)
 public class SubjectInformationTest {
 
 	// private final Logger logger =
@@ -44,11 +52,14 @@ public class SubjectInformationTest {
 
 	@Before
 	public void setUp() throws Exception {
-		project = new Project("PROJ01", null, null);
+		project = new Project("PROJ01");
 
-		xnat = mock(RestServer.class);
+        xnat = mock(RestServer.class);
 
-		info = new SubjectInformation(xnat, project);
+        mockStatic(UploadAssistant.class);
+		expect(UploadAssistant.getRestServer()).andReturn(xnat);
+
+		info = new SubjectInformation(project);
 		info.setLabel("SUBJ01_MR1");
 	}
 
@@ -61,8 +72,8 @@ public class SubjectInformationTest {
 	@Test
 	public void shouldCreateSubjectOnServerAndReturnSubject() throws Exception {
 
-		mockHttpResponse("http://localhost:8080/xnat/REST/projects/PROJ01/subjects/Demo_S00003", EXPECTED_XML).doPost(
-				eq("/REST/projects/PROJ01/subjects"), any(HttpURLConnectionProcessor.class));
+		mockHttpResponse("http://localhost:8080/xnat/data/projects/PROJ01/subjects/Demo_S00003", EXPECTED_XML).doPost(
+				eq("/data/projects/PROJ01/subjects"), any(HttpURLConnectionProcessor.class));
 
 		Subject subject = info.uploadTo();
 

@@ -1,4 +1,13 @@
-package org.nrg.xnat.upload.ui;
+/*
+ * upload-assistant: org.nrg.xnat.upload.application.UploadAssistantSettings
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2017, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ */
+
+package org.nrg.xnat.upload.application;
 
 import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -11,6 +20,9 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.framework.pinto.*;
+import org.nrg.xnat.upload.data.Project;
+import org.nrg.xnat.upload.data.Session;
+import org.nrg.xnat.upload.data.Subject;
 import org.nrg.xnat.upload.net.XnatServer;
 import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
@@ -69,9 +81,19 @@ public class UploadAssistantSettings extends AbstractPintoBean {
 
     @Override
     public void validate() throws PintoException {
-        if (StringUtils.isBlank(_project) && StringUtils.isNotBlank(_subject)) {
+        final boolean hasProject = StringUtils.isNotBlank(_project);
+        final boolean hasSubject = StringUtils.isNotBlank(_subject);
+        if (!hasProject && hasSubject) {
             throw new PintoException(PintoExceptionType.SyntaxFormat, "You can't specify a subject without specifying a project.");
         }
+        final boolean hasServer = StringUtils.isNotBlank(_server);
+        final boolean hasAddress = StringUtils.isNotBlank(_address);
+        final boolean hasUsername = StringUtils.isNotBlank(_username);
+        final boolean hasPassword = StringUtils.isNotBlank(_password);
+        if (hasProject && !(hasServer || (hasAddress && hasUsername && hasPassword))) {
+            throw new PintoException(PintoExceptionType.SyntaxFormat, "You can't specify a project without specifying a server or server address, username, and password.");
+        }
+
         if (StringUtils.isNotBlank(_log4jUrl)) {
             try {
                 new URI(_log4jUrl);
@@ -144,7 +166,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      *
      * @param project The ID of the project to which you want to upload data.
      */
-    @Parameter(value = "p", longOption = "project", type = String.class, help = "Indicates the project to which data should be uploaded.")
+    @Parameter(value = "p", longOption = "project", type = String.class, help = "Indicates the project to which data should be uploaded. You must specify the -x (--server) or -a (--address), -u (--username), and -p (--password) options when specifying a project.")
     public void setProject(final String project) {
         _project = project;
     }
@@ -164,7 +186,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      *
      * @param subject The ID of the subject to which you want to upload data.
      */
-    @Parameter(value = "s", longOption = "subject", type = String.class, help = "Indicates the subject to which data should be uploaded.")
+    @Parameter(value = "s", longOption = "subject", type = String.class, help = "Indicates the subject to which data should be uploaded. You must specify the -p (--project) option along with its prerequisites when specifying this option.")
     public void setSubject(final String subject) {
         _subject = subject;
     }
@@ -364,6 +386,60 @@ public class UploadAssistantSettings extends AbstractPintoBean {
             _log.warn("The following properties files were specified using the -props command-line option but couldn't be found: {}", Joiner.on(", ").join(missing));
         }
         return properties;
+    }
+
+    /**
+     * Gets the current project. Returns null if the project hasn't yet been set.
+     *
+     * @return The current project if configured, null otherwise.
+     */
+    public Project getCurrentProject() {
+        return _currentProject;
+    }
+
+    /**
+     * Sets the current project to the indicated value.
+     *
+     * @param project The project to set as current.
+     */
+    public void setCurrentProject(final Project project) {
+        _currentProject = project;
+    }
+
+    /**
+     * Gets the current subject. Returns null if the subject hasn't yet been set.
+     *
+     * @return The current subject if configured, null otherwise.
+     */
+    public Subject getCurrentSubject() {
+        return _currentSubject;
+    }
+
+    /**
+     * Sets the current subject to the indicated value.
+     *
+     * @param subject The subject to set as current.
+     */
+    public void setCurrentSubject(final Subject subject) {
+        _currentSubject = subject;
+    }
+
+    /**
+     * Gets the current session. Returns null if the session hasn't yet been set.
+     *
+     * @return The current session if configured, null otherwise.
+     */
+    public Session getCurrentSession() {
+        return _currentSession;
+    }
+
+    /**
+     * Sets the current session to the indicated value.
+     *
+     * @param session The session to set as current.
+     */
+    public void setCurrentSession(final Session session) {
+        _currentSession = session;
     }
 
     /**
@@ -630,6 +706,9 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     private String     _protocol;
     private String     _expectedModality;
     private String     _log4jUrl;
+    private Project    _currentProject;
+    private Subject    _currentSubject;
+    private Session    _currentSession;
 
     private boolean _warnOnDupeSessionLabels;
     private boolean _allowOverwriteOnDupeSessionLabels;

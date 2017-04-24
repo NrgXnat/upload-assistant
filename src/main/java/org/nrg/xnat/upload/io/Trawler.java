@@ -12,8 +12,8 @@ import java.io.File;
 import java.util.Collection;
 import java.util.Iterator;
 
+import org.nrg.framework.io.EditProgressMonitor;
 import org.nrg.xnat.upload.data.Session;
-import org.nrg.util.EditProgressMonitor;
 
 public interface Trawler {
 	/**

@@ -8,6 +8,20 @@
  */
 package org.nrg.xnat.upload.io.dcm;
 
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.Sets;
+import org.dcm4che2.data.Tag;
+import org.nrg.dicom.mizer.service.AnonException;
+import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.xnat.upload.dcm.Series;
+import org.nrg.xnat.upload.io.HttpUploadException;
+import org.nrg.xnat.upload.io.HttpUtils;
+import org.nrg.xnat.upload.io.UploadStatisticsReporter;
+import org.nrg.xnat.upload.net.XnatServer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -21,23 +35,8 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.zip.ZipOutputStream;
 
-import org.dcm4che2.data.Tag;
-import org.nrg.xnat.upload.dcm.Series;
-import org.nrg.dcm.edit.AttributeException;
-import org.nrg.dcm.edit.ScriptApplicator;
-import org.nrg.dcm.edit.ScriptEvaluationException;
-import org.nrg.xnat.upload.io.HttpUploadException;
-import org.nrg.xnat.upload.io.HttpUtils;
-import org.nrg.xnat.upload.io.UploadStatisticsReporter;
-import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.net.XnatServer;
-import org.nrg.xnat.upload.ui.UploadAssistantSettings;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Sets;
+import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
+import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public class ZipSeriesUploader implements Callable<Set<String>> {
     public static final int MAX_TAG = Collections.max(ImmutableList.of(Tag.SOPInstanceUID,
@@ -55,77 +54,50 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
     private final Series                   _series;
     private final SeriesZipper             _zipper;
     private final UploadStatisticsReporter _progress;
-    private final RestServer               _restServer;
-    private final UploadAssistantSettings  _settings;
 
     public ZipSeriesUploader(final URL url,
                              final Series series,
-                             final Iterable<ScriptApplicator> applicators,
-                             final UploadStatisticsReporter progress,
-                             final RestServer restServer,
-                             final UploadAssistantSettings settings) {
+                             final List<DEScript> scripts,
+                             final UploadStatisticsReporter progress) {
         _url = url;
         _series = series;
-        _zipper = new SeriesZipper(applicators);
+        _zipper = new SeriesZipper(scripts);
         _progress = progress;
-        _restServer = restServer;
-        _settings = settings;
     }
 
-    public Set<String> call() throws AttributeException, HttpUploadException, IOException, ScriptEvaluationException {
-        return _settings.isUseFixedSizeStreaming() ? sendFixedSize() : sendChunked();
+    public Set<String> call() throws HttpUploadException, IOException {
+        return getSettings().isUseFixedSizeStreaming() ? sendFixedSize() : sendChunked();
     }
 
     public Series getSeries() {
         return _series;
     }
 
-    public Set<String> sendFixedSize() throws AttributeException, HttpUploadException, IOException, ScriptEvaluationException {
-        final File tempzip = _zipper.buildSeriesZipFile(_series);
+    public Set<String> sendFixedSize() throws HttpUploadException, IOException {
+        final File zipFile = _zipper.buildSeriesZipFile(_series);
         try {
-            IOException ioexception = null;
-            final long zipsize = tempzip.length();
-            float zipRatio = (float) _series.getSize() / zipsize;
+            final long zipSize = zipFile.length();
+            float zipRatio = (float) _series.getSize() / zipSize;
 
-            final XnatServer server = _settings.getCurrentXnatServer();
+            final XnatServer server = getSettings().getCurrentXnatServer();
 
             logger.trace("creating connection to {}", _url);
 
-            final HttpURLConnection connection = _restServer.getNewConnection(_url, "POST", server);
+            final HttpURLConnection connection = getRestServer().getNewConnection(_url, "POST", server);
             connection.setRequestProperty(CONTENT_TYPE_HEADER, CONTENT_TYPE_ZIP);
-            connection.setFixedLengthStreamingMode((int) zipsize);
+            connection.setFixedLengthStreamingMode((int) zipSize);
             connection.connect();
 
-            try {
+            try (final FileInputStream fis = new FileInputStream(zipFile);
+                 final OutputStream os = connection.getOutputStream()) {
                 logger.trace("connection open; starting data send");
-                assert ioexception == null;
-                final FileInputStream fis = new FileInputStream(tempzip);
-                try {
-                    final OutputStream os = connection.getOutputStream();
-                    try {
-                        final byte[] buf = new byte[BUF_SIZE];
-                        int chunk;
-                        for (int total = 0; (chunk = fis.read(buf)) != -1; total += chunk) {
-                            logger.trace("copying {} / {}", total, zipsize);
-                            long adjustedChunkSize = (long) (chunk * zipRatio);
-                            _progress.addSent(adjustedChunkSize);
-                            os.write(buf, 0, chunk);
-                        }
-                    } catch (IOException e) {
-                        throw ioexception = e;
-                    } finally {
-                        try {
-                            os.close();
-                        } catch (IOException e) {
-                            throw ioexception = null == ioexception ? e : ioexception;
-                        }
-                    }
-                } finally {
-                    try {
-                        fis.close();
-                    } catch (IOException e) {
-                        throw ioexception = null == ioexception ? e : ioexception;
-                    }
+                final byte[] buf = new byte[BUF_SIZE];
+                int chunk;
+                for (int total = 0; (chunk = fis.read(buf)) != -1; total += chunk) {
+                    logger.trace("copying {} / {}", total, zipSize);
+                    long adjustedChunkSize = (long) (chunk * zipRatio);
+                    _progress.addSent(adjustedChunkSize);
+                    os.write(buf, 0, chunk);
                 }
                 if (SUCCESS_CODES.contains(connection.getResponseCode())) {
                     logger.debug("series upload complete");
@@ -137,15 +109,15 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
                 connection.disconnect();
             }
         } finally {
-            tempzip.delete();
+            zipFile.delete();
         }
     }
 
-    public Set<String> sendChunked() throws AttributeException, HttpUploadException, IOException, ScriptEvaluationException {
+    public Set<String> sendChunked() throws HttpUploadException, IOException {
         logger.warn("XNAT may not support chunked mode! After this fails, set fixed-size-streaming to true.");
 
         logger.trace("creating connection to {}", _url);
-        final HttpURLConnection connection = _restServer.getNewConnection(_url, "POST", _settings.getCurrentXnatServer());
+        final HttpURLConnection connection = getRestServer().getNewConnection(_url, "POST", getSettings().getCurrentXnatServer());
         connection.setRequestProperty(CONTENT_TYPE_HEADER, CONTENT_TYPE_ZIP);
         connection.setChunkedStreamingMode(0);
         if (logger.isDebugEnabled()) {
@@ -157,23 +129,15 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
         }
         connection.connect();
 
-        try {
-            logger.trace("connection open; starting data send");
-            IOException ioexception = null;
-            final ZipOutputStream zos = new ZipOutputStream(connection.getOutputStream());
-            try {
-                for (final File file : _series.getFiles()) {
-                    _progress.addSent(file.length());
-                    logger.trace("sending {}", file);
-                    _zipper.addFileToZip(file, zos, _zipper.getStopTagInputHandler());
-                }
-            } catch (IOException e) {
-                throw ioexception = e;
-            } finally {
+        logger.trace("connection open; starting data send");
+        try (final ZipOutputStream zipOutputStream = new ZipOutputStream(connection.getOutputStream())) {
+            for (final File file : _series.getFiles()) {
+                _progress.addSent(file.length());
+                logger.trace("sending {}", file);
                 try {
-                    zos.close();
-                } catch (IOException e) {
-                    throw null == ioexception ? e : ioexception;
+                    _zipper.addFileToZip(file, zipOutputStream, _zipper.getStopTagInputHandler());
+                } catch (AnonException e) {
+                    e.printStackTrace();
                 }
             }
             if (SUCCESS_CODES.contains(connection.getResponseCode())) {

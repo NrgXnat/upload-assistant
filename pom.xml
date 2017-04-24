@@ -68,7 +68,7 @@
     </developers>
 
     <properties>
-        <application.main.package>org.nrg.xnat.upload.ui</application.main.package>
+        <application.main.package>org.nrg.xnat.upload.application</application.main.package>
         <application.main.class>UploadAssistant</application.main.class>
         <signing.keystore>${basedir}/keystore</signing.keystore>
         <signing.alias>nrg</signing.alias>
@@ -139,7 +139,7 @@
                     <archive>
                         <manifest>
                             <addClasspath>true</addClasspath>
-                            <mainClass>org.nrg.xnat.upload.ui.UploadAssistant</mainClass>
+                            <mainClass>${application.main.package}.${application.main.class}</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
@@ -177,9 +177,14 @@
 
         <!-- NRG dependencies -->
         <dependency>
-            <groupId>org.nrg</groupId>
-            <artifactId>anonymize</artifactId>
-            <version>1.7.3-SNAPSHOT</version>
+            <groupId>org.nrg.dicom</groupId>
+            <artifactId>mizer</artifactId>
+            <!-- exclusions>
+                <exclusion>
+                    <groupId>org.nrg.dicom</groupId>
+                    <artifactId>dicom-edit4</artifactId>
+                </exclusion>
+            </exclusions -->
         </dependency>
         <dependency>
             <groupId>org.nrg</groupId>
@@ -333,7 +338,26 @@
         </dependency>
         <dependency>
             <groupId>org.mockito</groupId>
-            <artifactId>mockito-all</artifactId>
+            <artifactId>mockito-core</artifactId>
+            <version>2.7.22</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.powermock</groupId>
+            <artifactId>powermock-api-easymock</artifactId>
+            <version>1.6.6</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.powermock</groupId>
+            <artifactId>powermock-module-junit4</artifactId>
+            <version>1.6.6</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.easymock</groupId>
+            <artifactId>easymock</artifactId>
+            <version>3.4</version>
             <scope>test</scope>
         </dependency>
         <dependency>

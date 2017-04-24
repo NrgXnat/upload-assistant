@@ -9,10 +9,13 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.nrg.dicom.mizer.service.AnonException;
+import org.nrg.dicom.mizer.service.DEScript;
 import org.nrg.xnat.upload.ui.UIUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.net.*;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +23,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.nrg.xnat.upload.ui.UIUtils.VERIFY_XNAT_PATH;
+import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 
 /**
  * Contains data about an XNAT server instance.
@@ -245,25 +249,44 @@ public class XnatServer {
      * @return The site-wide anonymization script.
      */
     @JsonIgnore
-    public String getSiteWideAnonScript() {
-        return _siteWideAnonScript;
+    public DEScript getSiteWideAnonScript() {
+        try {
+            if (_siteWideAnonScript == null) {
+                try {
+                    final JSONConfigurationExtractor extractor = new JSONConfigurationExtractor();
+                    extractor.put("status", "disabled");
+                    extractor.put("contents", "");
+                    getRestServer().doGet("/data/config/anon/script?format=json", extractor);
+                    _siteWideAnonScript = extractor.get("status").equals("enabled") ? (String) extractor.get("contents") : "disabled";
+                } catch (HttpException e) {
+                    if (e.getResponseCode() == 404) {
+                        return null;
+                    }
+                    throw e;
+                }
+            }
+            return StringUtils.equals(_siteWideAnonScript, "disabled") ? null : new DEScript(_siteWideAnonScript);
+        } catch (IOException e) {
+            _log.error("An error occurred trying to read the site-wide anonymization script from " + getAddress(), e);
+        } catch (AnonException e) {
+            _log.error("An error occurred parsing the site-wide anonymization script from " + getAddress(), e);
+        }
+        return null;
     }
 
     /**
-     * Sets the site-wide anonymization script to the submitted value.
-     *
-     * @param siteWideAnonScript The script to set,.
+     * Clears any saved site-wide anonymization script to allow for re-querying the server.
      */
-    public void setSiteWideAnonScript(final String siteWideAnonScript) {
-        _siteWideAnonScript = siteWideAnonScript;
+    public void refreshSiteWideAnonScript() {
+        _siteWideAnonScript = null;
     }
 
     /**
      * Checks whether the submitted information matches the current server configuration.
      *
-     * @param url                The URL to test.
+     * @param url                  The URL to test.
      * @param allowUnverifiedHttps The unverified HTTPS flag to test.
-     * @param username           The username to test.
+     * @param username             The username to test.
      *
      * @return Returns true if the URL, unverified HTTPS flag, and username match the current server configuration
      * <i>if</i> the URL protocol is "https". Otherwise returns true if the URL and username match the current server

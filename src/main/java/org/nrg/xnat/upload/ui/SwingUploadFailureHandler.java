@@ -44,7 +44,6 @@ public class SwingUploadFailureHandler implements UploadFailureHandler {
 	// Keep one instance of each exception class
 	private final Map<Class<? extends Throwable>,Throwable> throwables = Maps.newLinkedHashMap();
 
-
 	SwingUploadFailureHandler(final Component parent, final int maxTries) {
 		this.parent = parent;
 		this.maxTries = maxTries;

@@ -20,13 +20,8 @@ import org.nrg.ecat.edit.ScriptApplicator;
 import org.nrg.ecat.edit.Variable;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.dcm.Study;
-import org.nrg.xnat.upload.net.HttpException;
-import org.nrg.xnat.upload.net.HttpURLConnectionProcessor;
-import org.nrg.xnat.upload.net.JSONRequestConnectionProcessor;
-import org.nrg.xnat.upload.net.RestServer;
-import org.nrg.xnat.upload.ui.SelectProjectPage;
-import org.nrg.xnat.upload.ui.SelectSubjectPage;
-import org.nrg.xnat.upload.ui.UploadAssistantSettings;
+import org.nrg.xnat.upload.net.*;
+import org.nrg.xnat.upload.ui.AssignSessionVariablesPage;
 import org.nrg.xnat.upload.ui.UploadResultPanel;
 import org.nrg.xnat.upload.util.Utils;
 import org.slf4j.Logger;
@@ -37,11 +32,13 @@ import java.io.File;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-import static org.nrg.xnat.upload.ui.Constants.*;
 import static org.nrg.xnat.upload.ui.UIUtils.buildCommitEntity;
+import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
+import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public final class EcatSession implements Session {
     private static final String LINE_SEPARATOR = System.getProperty("line.separator");
@@ -235,7 +232,7 @@ public final class EcatSession implements Session {
      */
     @SuppressWarnings("unchecked")
     public List<SessionVariable> getVariables(Map<?,?> params) {
-        final Project project = (Project)params.get(SelectProjectPage.PRODUCT_NAME);
+        final Project project = getSettings().getCurrentProject();
         final List<Variable> evs;
         try {
             final ScriptApplicator applicator = project.getEcatScriptApplicator();
@@ -308,49 +305,39 @@ public final class EcatSession implements Session {
             return false;
         }
 
-        final Project project = (Project)params.get(SelectProjectPage.PRODUCT_NAME);
-        final Subject subject = (Subject)params.get(SelectSubjectPage.PRODUCT_NAME);
-        final SessionVariable session = (SessionVariable) params.get(SessionVariableNames.SESSION_LABEL);
-        final String sessionID = session.getValue();
+        final Project project = getSettings().getCurrentProject();
+        final Subject subject = getSettings().getCurrentSubject();
+        final String sessionLabel = getSettings().getSessionLabel();
 
         String visit = null;
         if(params.get(SessionVariableNames.VISIT_LABEL) != null){
         	visit = ((SessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue();
         }
 
-        String protocol = null;
-        if(params.get(SessionVariableNames.PROTOCOL_LABEL) != null){
-        	protocol = ((SessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue();
-        }
+        final String protocol = params.get(SessionVariableNames.PROTOCOL_LABEL) != null ? ((SessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue() : null;
 
         final String timestamp = makeTimestamp();
-        final RestServer xnat = project.getRestServer();
 
-        final String sessionLabel = session.getValue();
         progress.setBusy("Creating session " + sessionLabel);
         
-        /*
-        final String path = String.format("REST/projects/%s/subjects/%s/experiments/%s",
-                project, subject, sessionLabel);
+        final String uploadPath = String.format("/data/projects/%s/subjects/%s/experiments/%s?xsiType=xnat:petSessionData", project, subject, sessionLabel);
 
         // create session
         final String sessionID;
         try {
             final StringResponseProcessor processor = new StringResponseProcessor();
-            xnat.doPut(path + "?xsiType=xnat:petSessionData", processor);
+            getRestServer().doPut(uploadPath, processor);
             sessionID = processor.toString();
         } catch (ConflictHttpException e) {
             progress.failed(e.getMessage(), true);
             return false;
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.warn("An unexpected exception occurred calling " + uploadPath, e);
             progress.failed(e.getMessage(), true);	// TODO: try again?
             return false;
         }
-        */
-        
-        StringBuffer path = new StringBuffer(String.format("/data/services/import?dest=/prearchive/projects/%s/%s/%s",
-        		project, timestamp, session.getValue()));
+
+        final StringBuffer path = new StringBuffer(String.format("/data/services/import?dest=/prearchive/projects/%s/%s/%s", project, timestamp, sessionLabel));
 
         if(!Strings.isNullOrEmpty(visit)){
         	path.append("&VISIT=").append(visit);
@@ -376,7 +363,7 @@ public final class EcatSession implements Session {
                     final HttpURLConnectionProcessor processor = new ModifyingUploadProcessor(f, progress, project.toString(), subject.getLabel(), sessionID);
                     logger.trace("uploading {} as scan {}", f, i);
                     final long start = new Date().getTime();
-                    xnat.doPost(scan, processor);
+                    getRestServer().doPost(scan, processor);
                     logger.trace("upload successful: {} bytes in {} seconds", size, (new Date().getTime() - start) / 1000L);
                     break;
                 } catch (Throwable t) {
@@ -399,19 +386,18 @@ public final class EcatSession implements Session {
         }
 
         final Map<?,?> failures = Maps.newHashMap();
-        closeSession(String.format("/data/prearchive/projects/%s/%s/%s", project, timestamp, session.getValue()), params, progress, failures);
+        closeSession(String.format("/data/prearchive/projects/%s/%s/%s", project, timestamp, sessionLabel), params, progress, failures);
         
-        /*
        // Commit session
         try {
             progress.setBusy(String.format("Committing session %s (%s)", sessionLabel, sessionID));
-            xnat.doPut(path + "?pullDataFromHeaders=true");
-            xnat.doPut(path + "?fixScanTypes=true");
-            xnat.doPut(path + "?triggerPipelines=true");
+            getRestServer().doPut(path + "?pullDataFromHeaders=true");
+            getRestServer().doPut(path + "?fixScanTypes=true");
+            getRestServer().doPut(path + "?triggerPipelines=true");
 
             // TODO: commit
-            final URL url = new URL(String.format("%s/REST/experiments/%s?format=html", xnat.getURL(), sessionID));
-            final UploadResultPanel urp = new UploadResultPanel(session.getValue(), url);
+            final URL url = new URL(String.format("%s/data/experiments/%s?format=html", getSettings().getCurrentXnatServer().getAddress(), sessionID));
+            final UploadResultPanel urp = new UploadResultPanel(sessionLabel, url);
             final StringBuilder setValuesURL = new StringBuilder(path);
             boolean paramsAdded = false;
             final Collection<?> vars = (Collection<?>)params.get(AssignSessionVariablesPage.PRODUCT_NAME);
@@ -432,14 +418,14 @@ public final class EcatSession implements Session {
                             }
                             setValuesURL.append(exportField);
                             setValuesURL.append("=");
-                            setValuesURL.append(URLEncoder.encode(xv.getValue(), URL_ENCODE_SCHEME));
+                            setValuesURL.append(URLEncoder.encode(xv.getValue(), "UTF-8"));
                         }
                     }
                 }
             }
             if (paramsAdded) {
                 logger.trace("Setting variables: {}", setValuesURL);
-                xnat.doPut(setValuesURL.toString());
+                getRestServer().doPut(setValuesURL.toString());
             }
 
             progress.finished(Summary.create(urp, null));
@@ -449,18 +435,12 @@ public final class EcatSession implements Session {
             progress.failed(e.getMessage(), true);	// TODO: try again?
             return false;
         }
-        */
-        
-        return true;
     }
 
     // TODO: this is (almost) duplicate of method in Study
     private boolean closeSession(final String path, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {
-        final String adminEmail = (String) params.get(XNAT_ADMIN_EMAIL_WIZ_PARAM);
-        final String session = ((SessionVariable) params.get(SessionVariableNames.SESSION_LABEL)).getValue();
-        final RestServer xnat = (RestServer) params.get(XNAT_REST_API_WIZ_PARAM);
-        final UploadAssistantSettings settings = (UploadAssistantSettings) params.get(UPLOAD_APP_SETTINGS_WIZ_PARAM);
-        final URL baseURL = settings.getCurrentXnatServer().getValidatedUrl();
+        final String session = getSettings().getSessionLabel();
+        final URL baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();
 
         // Close session and return result
         try {
@@ -483,7 +463,7 @@ public final class EcatSession implements Session {
                 	queryParams += "&TIMEZONE=" + timeZone.getID();
                 }
 
-                xnat.doPost(path + queryParams, handler);
+                getRestServer().doPost(path + queryParams, handler);
 
                 final String resultPath = Study.getWebAppRelativePath(baseURL, handler.getResponseEntity());
                 final URL result = new URL(baseURL + "/" + resultPath);
@@ -509,9 +489,7 @@ public final class EcatSession implements Session {
                 sb.append(" is accessible but reports that the session resource ");
                     sb.append(path);
                     sb.append(" does not exist.</p>");
-                    sb.append("<p>Contact the administrator ");
-                    sb.append("<").append(adminEmail).append(">");
-                    sb.append(" for help.</p>");
+                    sb.append("<p>Contact your XNAT system administrators for help.</p>");
                     progress.failed(sb.toString(), true);
                     return false;
                 }
@@ -522,9 +500,7 @@ public final class EcatSession implements Session {
                     Study.appendServer(sb, baseURL);
                     sb.append(" is accessible but was unable to commit the requested session");
                     sb.append(" due to an internal error.</p>");
-                    sb.append("<p>Please contact the administrator ");
-                    sb.append("<").append(adminEmail).append(">");
-                    sb.append(" for help.");
+                    sb.append("<p>Please contact your XNAT system administrators for help.");
                     sb.append(" A detailed description of the problem should be available");
                     sb.append(" in the DICOM receiver log or the XNAT logs.</p>");
                     progress.failed(sb.toString(), true);
@@ -543,7 +519,7 @@ public final class EcatSession implements Session {
                 }
 
                 default: {
-                    progress.failed("<h3>Unexpected error " + e.getResponseCode() + ": " + e.getMessage() + "</h3><p>Unable to commit uploaded session</p><p>Please contact your XNAT administrator <" + adminEmail + "> for help.</p>", true);
+                    progress.failed("<h3>Unexpected error " + e.getResponseCode() + ": " + e.getMessage() + "</h3><p>Unable to commit uploaded session</p><p>Please contact your XNAT system administrators for help.</p>", true);
                     return false;
                 }
             }
@@ -554,14 +530,12 @@ public final class EcatSession implements Session {
             Study.appendServer(sb, baseURL);
             sb.append(" is inaccessible (");
             sb.append(e.getMessage());
-            sb.append("). Please contact your XNAT administrator ");
-            sb.append("<").append(adminEmail).append(">");
-            sb.append(" for help.</p>");
+            sb.append("). Please contact your XNAT system administrators for help.</p>");
             progress.failed(sb.toString(), false);
             return false;
         } catch (Throwable t) {
             logger.error("Session commit failed", t);
-            progress.failed("<h3>Application Error</h3><p>An error in the uploader (" + t + " prevented the session from being committed. Please contact your XNAT administrator <" + adminEmail + "> for help.</p>", false);
+            progress.failed("<h3>Application Error</h3><p>An error in the uploader (" + t + " prevented the session from being committed. Please contact your XNAT system administrators for help.</p>", false);
             return false;
         }
     }

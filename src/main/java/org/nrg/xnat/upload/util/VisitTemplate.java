@@ -1,8 +1,7 @@
 package org.nrg.xnat.upload.util;
 
-import java.util.List;
-import java.util.concurrent.ExecutionException;
-
+import com.google.common.base.Objects;
+import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -12,8 +11,7 @@ import org.nrg.xnat.upload.data.Subject;
 import org.nrg.xnat.upload.net.xnat.ProjectSession;
 import org.slf4j.LoggerFactory;
 
-import com.google.common.base.Objects;
-import com.google.common.collect.Lists;
+import java.util.List;
 
 public class VisitTemplate implements VisitTemplateI {
 	private final String key;
@@ -21,7 +19,7 @@ public class VisitTemplate implements VisitTemplateI {
 	private final Project project;
 	
 	
-	public VisitTemplate(JSONObject json,Project project) throws JSONException{
+	public VisitTemplate(JSONObject json, Project project) throws JSONException{
 		this.key=json.getString("key");
 		this.project=project;
 	}
@@ -44,7 +42,7 @@ public class VisitTemplate implements VisitTemplateI {
 
 	public void setVisits(JSONArray visits2) {
 		for(int i=0;i<visits2.length();i++){
-			JSONObject mod=(JSONObject)visits2.getJSONObject(i);
+			JSONObject mod= visits2.getJSONObject(i);
 			addVisit(new VisitOccurence(mod,project));
 		}
 	}
@@ -80,7 +78,7 @@ public class VisitTemplate implements VisitTemplateI {
 			
 			JSONArray modalities=json.getJSONArray("modalities");
 			for(int i=0;i<modalities.length();i++){
-				JSONObject mod=(JSONObject)modalities.getJSONObject(i);
+				JSONObject mod= modalities.getJSONObject(i);
 				addModality(new VisitModality(mod, this, project));
 			}
 		}
@@ -213,8 +211,6 @@ public class VisitTemplate implements VisitTemplateI {
 		private final VisitOccurenceI parent;
 		private Subject subject=null;
 		
-		private boolean enabled;
-		
 		public VisitModality(String key, String label, String modality, String display, VisitOccurenceI parent, Project project){
 			this.label=label;
 			this.modality=modality;
@@ -292,7 +288,7 @@ public class VisitTemplate implements VisitTemplateI {
 							break;
 						}
 					}
-				} catch (Exception e) {
+				} catch (Exception ignored) {
 				}
 			}
 			
@@ -311,10 +307,8 @@ public class VisitTemplate implements VisitTemplateI {
 				return getDisplay();
 	    	}else{
 				if(StringUtils.equals(status, "active")){
-					enabled=true;
 					return getDisplay() + " (reupload)";
 				}else{
-					enabled=false;
 					return getDisplay() + " (locked)";
 				}
 	    	}
@@ -332,17 +326,8 @@ public class VisitTemplate implements VisitTemplateI {
 		}
 
 		public boolean isEnabled() {
-			String status=getStatus();
-
-	    	if(StringUtils.isEmpty(status)){
-				return true;
-	    	}else{
-				if(StringUtils.equals(status, "active")){
-					return true;
-				}else{
-					return false;
-				}
-	    	}
+			final String status = getStatus();
+			return StringUtils.isEmpty(status) || StringUtils.equals(status, "active");
 		}
 	}
 }

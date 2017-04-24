@@ -18,8 +18,7 @@ import org.nrg.dcm.edit.Variable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-final class TextDicomVariable
-extends DicomSessionVariable implements DocumentListener {
+final class TextDicomVariable extends DicomSessionVariable implements DocumentListener {
 	private final Logger logger = LoggerFactory.getLogger(TextDicomVariable.class);
 	private final JTextField text;
 	
@@ -41,7 +40,9 @@ extends DicomSessionVariable implements DocumentListener {
 	 * (non-Javadoc)
 	 * @see org.nrg.xnat.upload.data.SessionVariable#getEditor()
 	 */
-	public JTextField getEditor() { return text; }
+    public JTextField getEditor() {
+        return text;
+    }
 		
 	/*
 	 * (non-Javadoc)

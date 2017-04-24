@@ -10,13 +10,12 @@ package org.nrg.xnat.upload.io;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
-import org.nrg.io.FileWalkIterator;
-import org.nrg.util.EditProgressMonitor;
+import org.nrg.framework.io.EditProgressMonitor;
+import org.nrg.framework.io.FileWalkIterator;
 import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.io.dcm.DicomTrawler;
 import org.nrg.xnat.upload.io.ecat.EcatTrawler;
 import org.nrg.xnat.upload.net.xnat.SeriesImportFilterApplicatorRetriever;
-import org.nrg.xnat.upload.ui.UploadAssistantSettings;
 import org.nrg.xnat.upload.util.ArrayIterator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,12 +35,12 @@ public class MasterTrawler implements Callable<List<Session>> {
     private final SeriesImportFilterApplicatorRetriever filters;
 
     // TODO: add progress monitor
-    public MasterTrawler(final EditProgressMonitor monitor, final Iterable<File> files, final SeriesImportFilterApplicatorRetriever filters, final UploadAssistantSettings settings) {
+    public MasterTrawler(final EditProgressMonitor monitor, final Iterable<File> files, final SeriesImportFilterApplicatorRetriever filters) {
         this.pm = monitor;
         this.roots = Lists.newArrayList(files);
         this.filters = filters;
         trawlers = new Trawler[]{
-                new DicomTrawler(settings),
+                new DicomTrawler(),
                 new EcatTrawler(),
         };
     }

@@ -8,22 +8,21 @@
  */
 package org.nrg.xnat.upload.net.xnat;
 
+import org.nrg.xnat.upload.net.HttpURLConnectionProcessor;
+
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.util.concurrent.Callable;
 
-import org.nrg.xnat.upload.net.HttpURLConnectionProcessor;
-import org.nrg.xnat.upload.net.RestServer;
+import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 
 class BaseScriptApplicatorRetriever<ApplicatorT> implements Callable<ApplicatorT> {
     public interface ScriptApplicatorFactory<A> {
         A createScriptApplicator(final InputStream stream) throws Exception;
     }
 
-    BaseScriptApplicatorRetriever(final RestServer restServer,
-                                  final ScriptApplicatorFactory<ApplicatorT> factory,
+    BaseScriptApplicatorRetriever(final ScriptApplicatorFactory<ApplicatorT> factory,
                                   final String path) {
-        _restServer = restServer;
         _factory = factory;
         _path = path;
     }
@@ -34,7 +33,7 @@ class BaseScriptApplicatorRetriever<ApplicatorT> implements Callable<ApplicatorT
      */
     public final ApplicatorT call() throws Exception {
         final ConnectionProcessor<ApplicatorT> processor = new ConnectionProcessor<>(_factory);
-        _restServer.doGet(_path, processor);
+        getRestServer().doGet(_path, processor);
         return processor.getApplicator();
     }
 
@@ -66,7 +65,6 @@ class BaseScriptApplicatorRetriever<ApplicatorT> implements Callable<ApplicatorT
         private ApplicatorT _applicator = null;
     }
 
-    private final RestServer                           _restServer;
     private final String                               _path;
     private final ScriptApplicatorFactory<ApplicatorT> _factory;
 }

@@ -21,8 +21,7 @@ import java.util.Collection;
 import java.util.List;
 
 
-public final class EnumeratedSessionVariable
-extends AbstractSessionVariable implements SessionVariable,ItemListener {
+public final class EnumeratedSessionVariable extends AbstractSessionVariable implements SessionVariable,ItemListener {
     private static final String MAKE_SELECTION = "(Select)";
     private static final String OTHER_ITEM = "Other...";
     private static final Collection<?> UNSELECTABLES = Arrays.asList(MAKE_SELECTION, OTHER_ITEM);

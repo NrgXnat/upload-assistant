@@ -13,7 +13,6 @@ import static org.mockito.Mockito.*;
 
 import org.junit.Test;
 import org.netbeans.spi.wizard.ResultProgressHandle;
-import org.nrg.xnat.upload.io.UploadStatisticsReporter;
 
 public class UploadStatisticsReporterTest {
     /**

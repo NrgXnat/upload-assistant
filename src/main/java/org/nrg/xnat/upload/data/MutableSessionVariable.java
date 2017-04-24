@@ -14,8 +14,7 @@ import javax.swing.event.DocumentListener;
 import javax.swing.text.Document;
 
 
-public class MutableSessionVariable
-extends AbstractSessionVariable implements DocumentListener {
+public class MutableSessionVariable extends AbstractSessionVariable implements DocumentListener {
 	private final JTextField editor;
 	private String value;
 	private String message = null;

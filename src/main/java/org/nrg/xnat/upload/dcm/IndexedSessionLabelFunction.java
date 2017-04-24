@@ -8,24 +8,23 @@
  */
 package org.nrg.xnat.upload.dcm;
 
+import org.nrg.dcm.edit.AbstractIndexedLabelFunction;
+import org.nrg.dcm.edit.ScriptFunction;
+import org.nrg.dcm.edit.annotations.DicomEdit4Function;
+
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 
-import org.nrg.dcm.edit.AbstractIndexedLabelFunction;
-import org.nrg.dcm.edit.ScriptFunction;
-
-public final class IndexedSessionLabelFunction
-        extends AbstractIndexedLabelFunction implements ScriptFunction {
-    private final Future<Map<String, String>> sessions;
-
+@DicomEdit4Function(name = "makeSessionLabel")
+public final class IndexedSessionLabelFunction extends AbstractIndexedLabelFunction implements ScriptFunction {
     /**
      * This sets up an indexed session label function for the submitted sessions.
      *
      * @param sessions The sessions to process.
      */
     public IndexedSessionLabelFunction(final Future<Map<String, String>> sessions) {
-        this.sessions = sessions;
+        _sessions = sessions;
     }
 
     /**
@@ -33,17 +32,15 @@ public final class IndexedSessionLabelFunction
      * sort of broken but prevents an ugly infinite loop situation.
      * @param label    The label to test.
      * @return Returns true if the label is available fo use.
-     * @see org.nrg.dcm.edit.AbstractIndexedLabelFunction#isAvailable(java.lang.String)
      */
-    @SuppressWarnings("Duplicates")
     protected boolean isAvailable(final String label) {
         try {
-            final Map<String, String> m = sessions.get();
+            final Map<String, String> m = _sessions.get();
             return !m.containsKey(label) && !m.containsValue(label);
-        } catch (InterruptedException e) {
-            return true;
-        } catch (ExecutionException e) {
+        } catch (InterruptedException | ExecutionException e) {
             return true;
         }
     }
+
+    private final Future<Map<String, String>> _sessions;
 }

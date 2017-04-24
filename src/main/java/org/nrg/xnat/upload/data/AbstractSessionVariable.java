@@ -15,7 +15,6 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Set;
 
-
 public abstract class AbstractSessionVariable implements SessionVariable {
     private final Logger logger = LoggerFactory.getLogger(AbstractSessionVariable.class);
     private final String name, exportField;

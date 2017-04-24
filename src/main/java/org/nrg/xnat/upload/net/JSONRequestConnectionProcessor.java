@@ -37,42 +37,25 @@ public class JSONRequestConnectionProcessor implements HttpURLConnectionProcesso
      * @see HttpURLConnectionProcessor#prepare(java.net.HttpURLConnection)
      */
     public void prepare(final HttpURLConnection connection) throws IOException {
-        // TODO Auto-generated method stub
         connection.setDoOutput(true);
         connection.addRequestProperty(CONTENT_TYPE_HEADER, MEDIA_TYPE);
 
         connection.connect();
-        final OutputStreamWriter writer = new OutputStreamWriter(connection.getOutputStream());
-        try {
+        try (final OutputStreamWriter writer = new OutputStreamWriter(connection.getOutputStream())) {
             request.write(writer);
         } catch (Throwable t) {
             System.out.println("failure");
             t.printStackTrace();
             logger.debug("stream copy failed", t);
-        } finally {
-            writer.close();
         }
     }
 
     /* (non-Javadoc)
      * @see HttpURLConnectionProcessor#process(java.net.HttpURLConnection)
      */
-    public void process(HttpURLConnection connection) throws IOException {
-        final InputStream in = connection.getInputStream();
-        IOException ioexception = null;
-        try {
-            ByteStreams.copy(in, response);
-        } finally {
-            try {
-                in.close();
-            } catch (IOException e) {
-                if (null == ioexception) {
-                    throw e;
-                } else {
-                    logger.warn("Ignoring shadowed error closing HTTP response", e);
-                    throw ioexception;
-                }
-            }
+    public void process(final HttpURLConnection connection) throws IOException {
+        try (final InputStream input = connection.getInputStream()) {
+            ByteStreams.copy(input, response);
         }
     }
     

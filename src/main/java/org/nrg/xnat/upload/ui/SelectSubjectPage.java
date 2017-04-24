@@ -8,9 +8,15 @@
  */
 package org.nrg.xnat.upload.ui;
 
-import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Dimension;
+import org.json.JSONException;
+import org.netbeans.spi.wizard.WizardPage;
+import org.nrg.xnat.upload.data.Project;
+import org.nrg.xnat.upload.data.Subject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.swing.*;
+import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.IOException;
@@ -19,27 +25,9 @@ import java.util.TreeSet;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 
-import javax.swing.DefaultListModel;
-import javax.swing.JButton;
-import javax.swing.JDialog;
-import javax.swing.JList;
-import javax.swing.JOptionPane;
-import javax.swing.JScrollPane;
-import javax.swing.SwingUtilities;
-
-import org.json.JSONException;
-import org.netbeans.spi.wizard.WizardPage;
-import org.nrg.xnat.upload.data.Project;
-import org.nrg.xnat.upload.data.Subject;
-import org.nrg.xnat.upload.net.RestServer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public class SelectSubjectPage extends WizardPage {
-
-	private static final long serialVersionUID = 1L;
-
-    public static final String PRODUCT_NAME = "subject";
     private static final String STEP_DESCRIPTION = "Select subject";
     private static final String LONG_DESCRIPTION = "Select the subject for the session to be uploaded";
 
@@ -47,17 +35,15 @@ public class SelectSubjectPage extends WizardPage {
     private final JList<Subject> list;
     private final DefaultListModel<Subject> listModel = new DefaultListModel<>();
     private final Dimension  dimension;
-    private final RestServer xnat;
 
     public static String getDescription() {
         return STEP_DESCRIPTION;
     }
 
-    public SelectSubjectPage(final RestServer xnat, final Dimension dimension) {
-        this.xnat = xnat;
+    public SelectSubjectPage(final Dimension dimension) {
         this.dimension = dimension;
         list = new JList<>(listModel);
-        list.setName(PRODUCT_NAME);
+        list.setName("subject");
         list.addMouseListener(new DoubleClickListener(this));
         setLongDescription(LONG_DESCRIPTION);
     }
@@ -78,7 +64,7 @@ public class SelectSubjectPage extends WizardPage {
       */
     protected void renderingPage() {
         setBusy(true);
-        final Project project = (Project) getWizardData(SelectProjectPage.PRODUCT_NAME);
+        final Project project = getSettings().getCurrentProject();
         final JScrollPane subjectList = new JScrollPane(list);
         if (null != dimension) {
             subjectList.setPreferredSize(dimension);
@@ -88,7 +74,7 @@ public class SelectSubjectPage extends WizardPage {
         if (null != project && project.allowCreateSubject()) {
             final JButton newSubject = new JButton("Create new subject");
 
-            final JDialog newSubjectDialog = new NewSubjectDialog(this, xnat, project);
+            final JDialog newSubjectDialog = new NewSubjectDialog(this, project);
             newSubject.addActionListener(new ActionListener() {
                 public void actionPerformed(ActionEvent e) {
                     newSubjectDialog.setVisible(true);
@@ -105,7 +91,7 @@ public class SelectSubjectPage extends WizardPage {
       * @see org.netbeans.spi.wizard.WizardPage#validateContents(java.awt.Component, java.lang.Object)
       */
     protected String validateContents(final Component component, final Object o) {
-        return null == getWizardData(PRODUCT_NAME) ? "" : null;
+        return null == getSettings().getCurrentSubject() ? "" : null;
     }
 
     /**
@@ -115,17 +101,15 @@ public class SelectSubjectPage extends WizardPage {
      */
     void refreshSubjectList(final Object selection) {
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        final Project project = (Project) getWizardData(SelectProjectPage.PRODUCT_NAME);
-        putWizardData(PRODUCT_NAME, null);
+        final Project project = getSettings().getCurrentProject();
+        getSettings().setCurrentSubject(null);
         final Callable<Object> doRefresh = new Callable<Object>() {
             public Object call() throws IOException, JSONException {
                 for (; ; ) {
                     listModel.removeAllElements();
                     try {
                         final SortedSet<Subject> subjects = new TreeSet<>(new Subject.SubjectComparator());
-                        for (final Subject subject : project.getSubjects()) {
-                            subjects.add(subject);
-                        }
+                        subjects.addAll(project.getSubjects());
                         for (final Subject subject : subjects) {
                             listModel.addElement(subject);
                         }
@@ -137,7 +121,7 @@ public class SelectSubjectPage extends WizardPage {
                         if (cause instanceof IOException) {
                             final Object[] options = {"Retry", "Cancel"};
                             final int n = JOptionPane.showOptionDialog(SelectSubjectPage.this,
-                                    "Unable to contact " + xnat + ": " + cause.getMessage(),
+                                    "Unable to contact " + getSettings().getCurrentXnatServer().getAddress() + ": " + cause.getMessage(),
                                     "Network error",
                                     JOptionPane.YES_NO_OPTION,
                                     JOptionPane.ERROR_MESSAGE,
@@ -152,7 +136,7 @@ public class SelectSubjectPage extends WizardPage {
                         } else if (cause instanceof JSONException) {
                             final Object[] options = {"Retry", "Cancel"};
                             final int n = JOptionPane.showOptionDialog(SelectSubjectPage.this,
-                                    "Received invalid response from " + xnat,
+                                    "Received invalid response from " + getSettings().getCurrentXnatServer().getAddress(),
                                     "Server error",
                                     JOptionPane.YES_NO_OPTION,
                                     JOptionPane.ERROR_MESSAGE,
@@ -193,7 +177,7 @@ public class SelectSubjectPage extends WizardPage {
      * the current selection after refresh is complete.
      */
     void refreshSubjectList() {
-        refreshSubjectList(getWizardData(PRODUCT_NAME));
+        refreshSubjectList(getSettings().getCurrentSubject());
     }
 
     private void selectSubject(Object selection) {

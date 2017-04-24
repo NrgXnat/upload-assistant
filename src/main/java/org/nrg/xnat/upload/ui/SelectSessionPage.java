@@ -14,10 +14,10 @@ import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
+import org.nrg.framework.ui.SwingProgressMonitor;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.io.MasterTrawler;
-import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.net.xnat.SeriesImportFilterApplicatorRetriever;
 import org.nrg.xnat.upload.ui.SelectSessionAction.SessionSelectionListener;
 import org.slf4j.Logger;
@@ -35,17 +35,13 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
-public final class SelectSessionPage extends WizardPage implements SessionSelectionListener {
-    private static final long serialVersionUID = 1L;
+import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
-    public static final String PRODUCT_NAME = "*session*";
+public final class SelectSessionPage extends WizardPage implements SessionSelectionListener {
     private static final String STEP_DESCRIPTION = "Verify selected session";
     private static final String LONG_DESCRIPTION = "Review and verify selected session information";
 
-    private final UploadAssistantSettings _settings;
-    
     private SessionReviewPanel _current;
-    private RestServer _xnat;
     private SeriesImportFilterApplicatorRetriever _filter = null;
 
     public static String getDescription() {
@@ -56,18 +52,16 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
 
     private Future<List<Session>> sessionLister = null;
 
-    public SelectSessionPage(final RestServer xnat, final UploadAssistantSettings settings) throws Exception {
-        this(xnat, null, settings);
+    public SelectSessionPage() throws Exception {
+        this(null);
     }
 
-    public SelectSessionPage(final RestServer xnat, final String project, final UploadAssistantSettings settings) throws Exception {
+    public SelectSessionPage(final String project) throws Exception {
         setLayout(new BorderLayout());
         setLongDescription(LONG_DESCRIPTION);
-        _xnat = xnat;
         if (StringUtils.isNotBlank(project)) {
-            _filter = new SeriesImportFilterApplicatorRetriever(xnat, project);
+            _filter = new SeriesImportFilterApplicatorRetriever(project);
         }
-        _settings = settings;
     }
 
     /*
@@ -108,7 +102,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
     @Override
     public void isSelected(final Session session) {
         setProblem(null);
-        putWizardData(PRODUCT_NAME, session);
+        getSettings().setCurrentSession(session);
     }
 
     private class SessionLister implements Callable<List<Session>> {
@@ -129,25 +123,21 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
         @Override
         public List<Session> call() {
             if (_filter == null) {
-                Project project = (Project) getWizardData(SelectProjectPage.PRODUCT_NAME);
+                final Project project = getSettings().getCurrentProject();
                 try {
                     if (project == null) {
-                        _filter = new SeriesImportFilterApplicatorRetriever(_xnat, null);
+                        _filter = new SeriesImportFilterApplicatorRetriever(null);
                     } else {
-                        _filter = new SeriesImportFilterApplicatorRetriever(_xnat, project.toString());
+                        _filter = new SeriesImportFilterApplicatorRetriever(project.toString());
                     }
                 } catch (Exception exception) {
                     throw new RuntimeException("Error encountered retrieving series import filters", exception);
                 }
             }
 
-            if(getWizardData(Constants.EXPECTED_MODALITY_LABEL)!=null){
-            	_settings.put(Constants.EXPECTED_MODALITY_LABEL, getWizardData(Constants.EXPECTED_MODALITY_LABEL));
-            }
-
             setBusy(true);
             final SwingProgressMonitor progress = new SwingProgressMonitor(container, "Finding data files", "searching", 0, files.size());
-            final List<Session> sessions = new MasterTrawler(progress, files, _filter, _settings).call();
+            final List<Session> sessions = new MasterTrawler(progress, files, _filter).call();
             try {
                 SwingUtilities.invokeAndWait(new Runnable() {
                     @Override
@@ -163,7 +153,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
                                 instructions = "Please confirm the scans to be included:";
                                 final Session single = sessions.iterator().next();
                                 component = _current = new SessionReviewPanel(single);
-                                putWizardData(PRODUCT_NAME, single);
+                                getSettings().setCurrentSession(single);
                                 break;
                             default:
                                 instructions = "Multiple sessions: Select one and confirm the scans to be included:";
@@ -259,7 +249,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
      */
     @Override
     protected String validateContents(final Component component, final Object event) {
-        final Session session = (Session) getWizardData(PRODUCT_NAME);
+        final Session session = getSettings().getCurrentSession();
         if (null == session) {
             return null != sessionLister && sessionLister.isDone() ? "Select a session" : "Searching for sessions...";
         } else {

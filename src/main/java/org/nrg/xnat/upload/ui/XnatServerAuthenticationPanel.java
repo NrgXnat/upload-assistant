@@ -11,6 +11,7 @@ package org.nrg.xnat.upload.ui;
 import com.google.common.collect.Lists;
 import org.apache.commons.lang3.ArrayUtils;
 import org.nrg.framework.ui.TraceableGridBagPanel;
+import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.net.XnatServer;
 import org.nrg.xnat.upload.util.Messages;
 

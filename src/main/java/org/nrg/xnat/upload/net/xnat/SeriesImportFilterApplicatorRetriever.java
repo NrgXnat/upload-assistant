@@ -15,11 +15,12 @@ import org.nrg.dicomtools.filters.DicomFilterService;
 import org.nrg.dicomtools.filters.RegExBasedSeriesImportFilter;
 import org.nrg.dicomtools.filters.SeriesImportFilter;
 import org.nrg.xnat.upload.net.HttpException;
-import org.nrg.xnat.upload.net.RestServer;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+
+import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 
 public final class SeriesImportFilterApplicatorRetriever {
 
@@ -37,15 +38,12 @@ public final class SeriesImportFilterApplicatorRetriever {
         }
     }
 
-    private final RestServer _xnat;
-
     private final SeriesImportFilter _siteWideFilter;
     private final SeriesImportFilter _projectFilter;
     private final SeriesImportFilter _splitPetMrSessionsFilter;
     private final boolean _separatePetMr;
 
-	public SeriesImportFilterApplicatorRetriever(final RestServer xnat, final String project) throws Exception {
-        _xnat = xnat;
+	public SeriesImportFilterApplicatorRetriever(final String project) throws Exception {
         _siteWideFilter = extractSeriesImportFilters(SITE_WIDE_PATH);
         if (StringUtils.isNotBlank(project)) {
             _projectFilter = extractSeriesImportFilters(String.format(PROJECT_SPECIFIC_PATH, project));
@@ -89,7 +87,7 @@ public final class SeriesImportFilterApplicatorRetriever {
 
     private SeriesImportFilter extractSeriesImportFilters(final String path) throws IOException, JSONException {
         try {
-            final LinkedHashMap<String, String> keys = _xnat.getSeriesImportFilter(path);
+            final LinkedHashMap<String, String> keys = getRestServer().getSeriesImportFilter(path);
             return DicomFilterService.buildSeriesImportFilter(keys);
         } catch (HttpException exception) {
             // If it's a 404, that's totally cool, it can not exist.
@@ -102,8 +100,8 @@ public final class SeriesImportFilterApplicatorRetriever {
     }
 
     private boolean getSplitPetMrSetting(String project) throws Exception {
-        final Map<String, String> projectConfig = _xnat.getConfigurationProperties(String.format(SPLIT_PETMR_PROJECT_SETTING_PATH, project), "status", "contents");
-        return isSeparateConfig(projectConfig) || isSeparateConfig(_xnat.getConfigurationProperties(SPLIT_PETMR_SITE_SETTING_PATH, "status", "contents"));
+        final Map<String, String> projectConfig = getRestServer().getConfigurationProperties(String.format(SPLIT_PETMR_PROJECT_SETTING_PATH, project), "status", "contents");
+        return isSeparateConfig(projectConfig) || isSeparateConfig(getRestServer().getConfigurationProperties(SPLIT_PETMR_SITE_SETTING_PATH, "status", "contents"));
     }
 
     private boolean isSeparateConfig(final Map<String, String> config) {

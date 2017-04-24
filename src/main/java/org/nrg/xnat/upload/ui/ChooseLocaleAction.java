@@ -9,6 +9,7 @@
 
 package org.nrg.xnat.upload.ui;
 
+import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.util.LocaleWrapper;
 import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;

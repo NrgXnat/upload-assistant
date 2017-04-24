@@ -16,7 +16,7 @@ import org.nrg.xnat.upload.ecat.EcatSession;
 import org.nrg.ecat.MatrixDataFile;
 import org.nrg.xnat.upload.io.Trawler;
 import org.nrg.xnat.upload.data.Session;
-import org.nrg.util.EditProgressMonitor;
+import org.nrg.framework.io.EditProgressMonitor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

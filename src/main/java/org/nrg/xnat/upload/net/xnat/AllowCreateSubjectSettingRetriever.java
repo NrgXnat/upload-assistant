@@ -1,19 +1,15 @@
 package org.nrg.xnat.upload.net.xnat;
 
-import java.util.concurrent.Callable;
-
 import org.apache.commons.lang3.StringUtils;
-import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.net.StringResponseProcessor;
 
-public final class AllowCreateSubjectSettingRetriever implements Callable<Boolean> {
-    private final RestServer xnat;
-    private final String     projectPath;
-    private final String sitePath = "/REST/config/applet/allow-create-subject?contents=true";
+import java.util.concurrent.Callable;
 
-    public AllowCreateSubjectSettingRetriever(final RestServer xnat, final String project) {
-        this.xnat = xnat;
-        projectPath = "/REST/projects/" + project + "/config/applet/allow-create-subject?contents=true";
+import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
+
+public final class AllowCreateSubjectSettingRetriever implements Callable<Boolean> {
+    public AllowCreateSubjectSettingRetriever(final String project) {
+        _projectPath = String.format(URL_TEMPLATE_PROJECT, project);
     }
 
     public Boolean call() {
@@ -22,17 +18,21 @@ public final class AllowCreateSubjectSettingRetriever implements Callable<Boolea
             // check to see if we got back a status page instead of the setting
             // if so, there's no project specific list, so just get the site wide setting
             try {
-                xnat.doGet(projectPath, processor);
+                getRestServer().doGet(_projectPath, processor);
             } catch (Throwable t) {
-                xnat.doGet(sitePath, processor);
+                getRestServer().doGet(URL_TEMPLATE_SITE, processor);
             }
-            String setting = processor.toString();
-            
+
+            final String setting = processor.toString();
             return (StringUtils.equalsIgnoreCase("true", setting) || StringUtils.equalsIgnoreCase("true\n", setting));
         } catch (Throwable t) {
-        	//default to not required
+            //default to not required
             return true;
         }
     }
 
+    private static final String URL_TEMPLATE_SITE    = "/data/config/applet/allow-create-subject?contents=true";
+    private static final String URL_TEMPLATE_PROJECT = "/data/projects/%s/config/applet/allow-create-subject?contents=true";
+
+    private final String _projectPath;
 }

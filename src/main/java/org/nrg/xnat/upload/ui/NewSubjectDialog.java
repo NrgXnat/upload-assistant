@@ -14,7 +14,6 @@ import org.nrg.xnat.Labels;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.Subject;
 import org.nrg.xnat.upload.data.SubjectInformation;
-import org.nrg.xnat.upload.net.RestServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,16 +38,14 @@ public class NewSubjectDialog extends AssistantDialog {
 
     private final Logger _log = LoggerFactory.getLogger(NewSubjectDialog.class);
     private final SelectSubjectPage page;
-    private final RestServer        xnat;
     private final Project           project;
     private JPanel contents = null;
 
 
-    public NewSubjectDialog(final SelectSubjectPage page, final RestServer xnat, final Project project) {
+    public NewSubjectDialog(final SelectSubjectPage page, final Project project) {
         super(UIUtils.findParentFrame(page), TITLE, true);
         setLocationRelativeTo(getOwner());
         this.page = page;
-        this.xnat = xnat;
         this.project = project;
         setContentPane(getContents());
         pack();
@@ -57,7 +54,7 @@ public class NewSubjectDialog extends AssistantDialog {
     private void doCreateSubject(final String label) {
         final Callable<Subject> doCreate = new Callable<Subject>() {
             public Subject call() throws SubjectInformation.UploadSubjectException {
-                final SubjectInformation subjectInfo = new SubjectInformation(xnat, project);
+                final SubjectInformation subjectInfo = new SubjectInformation(project);
                 subjectInfo.setLabel(label);
                 try {
                     final Subject subject = subjectInfo.uploadTo();

@@ -69,8 +69,6 @@ public final class AssignedSessionVariable extends AbstractSessionVariable {
 	 * @see java.lang.Object#toString()
 	 */
 	public String toString() {
-		final StringBuilder sb = new StringBuilder(super.toString());
-		sb.append(" ").append(getName()).append(" = ").append(value);
-		return sb.toString();
+		return super.toString() + " " + getName() + " = " + value;
 	}
 }

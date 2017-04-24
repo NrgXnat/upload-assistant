@@ -17,7 +17,6 @@ import org.netbeans.spi.wizard.WizardPanelNavResult;
 import org.nrg.framework.ui.TraceableGridBagPanel;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.Subject;
-import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.util.Utils;
 import org.nrg.xnat.upload.util.VisitModalityI;
 import org.nrg.xnat.upload.util.VisitOccurenceI;
@@ -33,8 +32,12 @@ import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.IOException;
-import java.util.*;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
+
+import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public final class ConfirmSessionDatePage extends WizardPage implements PropertyChangeListener, ChangeListener {
     public static final String PRODUCT_NAME = "*session-date*";
@@ -67,20 +70,13 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
     private final JList<VisitModalityI> modalityList;
     private final DefaultListModel<VisitModalityI> listModalityModel = new DefaultListModel<>();
 
-    private final RestServer xnat;
-
-	private Dimension cachedSize;
-
     public static String getDescription() {
         return STEP_DESCRIPTION;
     }
 
-    public ConfirmSessionDatePage(final RestServer xnat) {
-        this.xnat = xnat;
-        
+    public ConfirmSessionDatePage() {
         setLongDescription(LONG_DESCRIPTION);
-        
-        
+
         _dateChooser.addPropertyChangeListener("date", this);
         _noDate.addChangeListener(this);
         
@@ -131,15 +127,15 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 						
 						if(selectedVisit==null || (!selectedVisit.isEnabled())){
 							putWizardData(Constants.MODALITY, null);
-							putWizardData(Constants.EXPECTED_MODALITY_LABEL, null);
+							getSettings().setExpectedModality(null);
 						}else{
 							logger.debug("selected modality "+ selectedVisit.getLabel());							
 							putWizardData(Constants.MODALITY, selectedVisit);
-							putWizardData(Constants.EXPECTED_MODALITY_LABEL, selectedVisit.getModality());
+                            getSettings().setExpectedModality(selectedVisit.getModality());
 						}
 					}else{
 						putWizardData(Constants.MODALITY, null);
-						putWizardData(Constants.EXPECTED_MODALITY_LABEL, null);
+                        getSettings().setExpectedModality(null);
 					}
 				} catch (Exception e1) {
 					logger.error("",e1);
@@ -195,7 +191,6 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
             return WizardPanelNavResult.REMAIN_ON_PAGE;
         }
         
-        cachedSize=container.getSize();
         logger.debug("Dimensions: " +  container.getSize().width +"x"+ container.getSize().height);
         
         return WizardPanelNavResult.PROCEED;
@@ -262,18 +257,18 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
     protected void recycle() {
         removeAll();
     }
-    
-    private void setDate(){
-    	if((_dateChooser.getDate()!=null)){
-	    	Date d= Utils.trimDate(_dateChooser.getDate());
-	    	if(spinner!=null){
-	    		Date time=(Date)spinner.getValue();
-	    		d.setHours(time.getHours());
-	    		d.setMinutes(time.getMinutes());
-	    	}
-	        putWizardData(PRODUCT_NAME, d);
-    	}
-    }
+
+	private void setDate() {
+		if ((_dateChooser.getDate() != null)) {
+			final Date date = Utils.trimDate(_dateChooser.getDate());
+			if (spinner != null) {
+				final Date time = (Date) spinner.getValue();
+				date.setHours(time.getHours());
+				date.setMinutes(time.getMinutes());
+			}
+			putWizardData(PRODUCT_NAME, date);
+		}
+	}
 
     /*
      * (non-Javadoc)
@@ -396,12 +391,10 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 		            insets = standardInsets; }});
 
 			}
-		} catch (InterruptedException e) {
-			logger.error("",e);
-		} catch (ExecutionException e) {
+		} catch (InterruptedException | ExecutionException e) {
 			logger.error("",e);
 		}
-        
+
         setProblem(SESSION_DATE_PROBLEM);
 	    
         setBusy(false);
@@ -425,9 +418,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 			        return "";
 			    }
 			}
-		} catch (InterruptedException e) {
-			logger.error("",e);
-		} catch (ExecutionException e) {
+		} catch (InterruptedException | ExecutionException e) {
 			logger.error("",e);
 		}
         return null;
@@ -437,19 +428,17 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
      * Initializes all incoming data from the wizard's data map.
      */
     private void initialize() {
-        project = (Project) getWizardData(SelectProjectPage.PRODUCT_NAME);
+        project = getSettings().getCurrentProject();
     }
     
 
     /**
-     * Refreshes the list of visits in the current project.
-     *
-     * @param selection item in the visits list to be selected after refresh
+     * Refreshes the list of visits in the current project, re-selecting the current selection after refresh completes.
      */
-    void refreshVisitList(final Object selection) {
+    private void refreshVisitList() {
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        final Project project = (Project) getWizardData(SelectProjectPage.PRODUCT_NAME);
-        final Subject subject = (Subject) getWizardData(SelectSubjectPage.PRODUCT_NAME);
+        final Project project = getSettings().getCurrentProject();
+        final Subject subject = getSettings().getCurrentSubject();
         putWizardData(Constants.VISIT, null);
 
         listVisitModel.removeAllElements();
@@ -464,8 +453,10 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
             final Throwable cause = e.getCause();
             if (cause instanceof IOException) {
                 final Object[] options = {"Retry", "Cancel"};
-                final int n = JOptionPane.showOptionDialog(ConfirmSessionDatePage.this,
-                        "Unable to contact " + xnat,
+                // TODO: Response on this option dialog is ignored. See SelectSubjectPage for working alternative.
+                // final int n = JOptionPane.showOptionDialog(ConfirmSessionDatePage.this,
+                JOptionPane.showOptionDialog(ConfirmSessionDatePage.this,
+                        "Unable to contact " + getSettings().getCurrentXnatServer().getAddress(),
                         "Network error",
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.ERROR_MESSAGE,
@@ -475,8 +466,10 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
                 logger.error("error getting visit list; retrying at user request", cause);
             } else if (cause instanceof JSONException) {
                 final Object[] options = {"Retry", "Cancel"};
-                final int n = JOptionPane.showOptionDialog(ConfirmSessionDatePage.this,
-                        "Received invalid response from " + xnat,
+                // TODO: Response on this option dialog is ignored. See SelectSubjectPage for working alternative.
+                // final int n = JOptionPane.showOptionDialog(ConfirmSessionDatePage.this,
+                JOptionPane.showOptionDialog(ConfirmSessionDatePage.this,
+                        "Received invalid response from " + getSettings().getCurrentXnatServer().getAddress(),
                         "Server error",
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.ERROR_MESSAGE,
@@ -498,23 +491,9 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
         setCursor(Cursor.getDefaultCursor());
     }
 
-    /**
-     * Refreshes the list of subjects in the current project, re-selecting
-     * the current selection after refresh is complete.
-     */
-    void refreshVisitList() {
-    	refreshVisitList(getWizardData(Constants.VISIT));
-    }
-    
-    private void selectVisit(Object selection) {
-        if (listVisitModel.contains(selection)) {
-            visitList.setSelectedValue(selection, true);
-        }
-    }
-
     private void refreshVisitModalityList(final VisitOccurenceI visit) {
     	setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        final Subject subject = (Subject) getWizardData(SelectSubjectPage.PRODUCT_NAME);
+        final Subject subject = getSettings().getCurrentSubject();
         putWizardData(Constants.MODALITY, null);
         listModalityModel.removeAllElements();
         if(visit!=null){

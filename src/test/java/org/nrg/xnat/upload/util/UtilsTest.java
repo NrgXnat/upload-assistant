@@ -17,7 +17,6 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import org.junit.Test;
-import org.nrg.xnat.upload.util.Utils;
 
 public class UtilsTest {
 

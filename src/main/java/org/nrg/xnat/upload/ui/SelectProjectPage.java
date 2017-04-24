@@ -12,7 +12,6 @@ import org.json.JSONException;
 import org.netbeans.spi.wizard.WizardPage;
 import org.nrg.framework.generics.GenericUtils;
 import org.nrg.xnat.upload.data.Project;
-import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,10 +26,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Vector;
 
-public final class SelectProjectPage extends WizardPage implements ListSelectionListener {
-    private static final long serialVersionUID = 1L;
+import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
+import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
-    public static final  String PRODUCT_NAME     = "project";
+public final class SelectProjectPage extends WizardPage implements ListSelectionListener {
     private static final String STEP_DESCRIPTION = "Select project";
     private static final String LONG_DESCRIPTION = "Select the project to which you will upload a session";
 
@@ -38,8 +37,6 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
 
     private final Logger logger = LoggerFactory.getLogger(SelectProjectPage.class);
 
-    private transient final UploadAssistantSettings _settings;
-    private transient final RestServer              xnat;
     private final           JList<String>           list;
     private final           Dimension               dimension;
 
@@ -47,11 +44,8 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
         return STEP_DESCRIPTION;
     }
 
-    public SelectProjectPage(final UploadAssistantSettings settings, final RestServer xnat, final Dimension dimension) throws IOException, JSONException {
+    public SelectProjectPage(final Dimension dimension) throws IOException, JSONException {
         super();
-
-        _settings = settings;
-        this.xnat = xnat;
 
         // We could just load the JList with Project objects.  Instead, we load it with
         // labels and create the Projects dynamically upon selection, because the Project
@@ -88,19 +82,19 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
         logger.trace("rendering SelectProjectPage");
         try {
             //noinspection unchecked
-            final List<String> projects = GenericUtils.convertToTypedList(xnat.getValues(PROJECTS_REST_PATH, "id"), String.class);
+            final List<String> projects = GenericUtils.convertToTypedList(getRestServer().getValues(PROJECTS_REST_PATH, "id"), String.class);
             if (projects.size() > 0) {
                 Collections.sort(projects);
                 list.setListData(new Vector<>(projects));
                 list.setEnabled(true);
                 logger.trace("SelectProjectPage ready with projects {}", Arrays.toString(list.getComponents()));
             } else {
-                list.setListData(new Vector<>(Collections.singletonList(Messages.getMessage("selectprojectpage.noprojects.message", _settings.getCurrentXnatServer().getAddress()))));
+                list.setListData(new Vector<>(Collections.singletonList(Messages.getMessage("selectprojectpage.noprojects.message", getSettings().getCurrentXnatServer().getAddress()))));
                 list.setEnabled(false);
-                logger.trace("SelectProjectPage has no projects for server ", _settings.getCurrentXnatServer().getAddress());
+                logger.trace("SelectProjectPage has no projects for server ", getSettings().getCurrentXnatServer().getAddress());
             }
         } catch (IOException e) {
-            logger.error("An error occurred trying to retrieve the list of projects from the current server at " + _settings.getCurrentXnatServer().getAddress(), e);
+            logger.error("An error occurred trying to retrieve the list of projects from the current server at " + getSettings().getCurrentXnatServer().getAddress(), e);
         }
         final JScrollPane pane = new JScrollPane(list);
         if (null != dimension) {
@@ -127,11 +121,11 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
      */
     public void valueChanged(final ListSelectionEvent e) {
         if (!e.getValueIsAdjusting()) {    // wait until selection is complete
-            final Project old = (Project) getWizardData(PRODUCT_NAME);
+            final Project old = getSettings().getCurrentProject();
             if (null != old) {
                 old.dispose();
             }
-            putWizardData(PRODUCT_NAME, new Project(list.getSelectedValue(), xnat, getWizardDataMap()));
+            getSettings().setCurrentProject(new Project(list.getSelectedValue()));
         }
     }
 
@@ -140,7 +134,7 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
      * @see java.awt.Component#toString()
      */
     public String toString() {
-        final Project old = (Project) getWizardData(PRODUCT_NAME);
+        final Project old = getSettings().getCurrentProject();
         return null == old ? "" : old.toString();
     }
 }

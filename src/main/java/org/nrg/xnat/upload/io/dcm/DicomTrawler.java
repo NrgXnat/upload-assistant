@@ -14,15 +14,13 @@ import org.dcm4che2.data.Tag;
 import org.dcm4che2.data.UID;
 import org.dcm4che2.io.StopTagInputHandler;
 import org.nrg.dcm.DicomUtils;
-import org.nrg.util.EditProgressMonitor;
+import org.nrg.framework.io.EditProgressMonitor;
 import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.dcm.Series;
 import org.nrg.xnat.upload.dcm.Study;
 import org.nrg.xnat.upload.io.Trawler;
 import org.nrg.xnat.upload.net.xnat.SeriesImportFilterApplicatorRetriever;
-import org.nrg.xnat.upload.ui.Constants;
 import org.nrg.xnat.upload.ui.SessionReviewPanel;
-import org.nrg.xnat.upload.ui.UploadAssistantSettings;
 import org.nrg.xnat.upload.util.MapRegistry;
 import org.nrg.xnat.upload.util.Registry;
 import org.slf4j.Logger;
@@ -34,6 +32,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
+
+import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public final class DicomTrawler implements Trawler {
 
@@ -51,12 +51,6 @@ public final class DicomTrawler implements Trawler {
         add(ZipSeriesUploader.MAX_TAG);
     }});
 
-    private final UploadAssistantSettings _settings;
-
-    public DicomTrawler(final UploadAssistantSettings settings) {
-        _settings = settings;
-    }
-
     private SeriesImportFilterApplicatorRetriever _filters;
     private final Logger logger = LoggerFactory.getLogger(DicomTrawler.class);
 
@@ -67,8 +61,9 @@ public final class DicomTrawler implements Trawler {
         final Registry<Study> studies = new MapRegistry<>();
 
         PETMRSplitter manualSplitter = null;
-        if (_settings.get(Constants.EXPECTED_MODALITY_LABEL) != null) {
-            manualSplitter = new PETMRSplitter((String) _settings.get(Constants.EXPECTED_MODALITY_LABEL));
+        final String expectedModality = getSettings().getExpectedModality();
+        if (StringUtils.isNotBlank(expectedModality)) {
+            manualSplitter = new PETMRSplitter(expectedModality);
         }
 
         while (files.hasNext()) {

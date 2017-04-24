@@ -13,7 +13,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
-import org.nrg.xnat.upload.net.RestServer;
+import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.net.XnatConnectionException;
 import org.nrg.xnat.upload.net.XnatServer;
 import org.nrg.xnat.upload.util.Messages;
@@ -21,6 +21,8 @@ import org.nrg.xnat.upload.util.Messages;
 import javax.swing.*;
 import java.awt.*;
 import java.util.Map;
+
+import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 
 public final class XnatServerAuthenticationPage extends WizardPage {
     public static final String PRODUCT_NAME              = "*authentication*";
@@ -31,12 +33,11 @@ public final class XnatServerAuthenticationPage extends WizardPage {
         return Messages.getMessage("xnatserverauthenticationpage.step");
     }
 
-    public XnatServerAuthenticationPage(final UploadAssistantSettings settings, final RestServer restServer) throws Exception {
+    public XnatServerAuthenticationPage(final UploadAssistantSettings settings) throws Exception {
         setLayout(_layout = new CardLayout());
         setLongDescription(Messages.getLongDescription(this.getClass()));
 
         _settings = settings;
-        _restServer = restServer;
 
         add(_authenticationPanel = new XnatServerAuthenticationPanel(this, _settings, false), AUTHENTICATION_PANEL_NAME);
         add(_configurationPanel = new XnatServerConfigurationPanel(this, _settings, false), CONFIGURATION_PANEL_NAME);
@@ -69,7 +70,7 @@ public final class XnatServerAuthenticationPage extends WizardPage {
         }
 
         try {
-            _restServer.verifyServer(server);
+            getRestServer().verifyServer(server);
             _settings.setCurrentXnatServer(server);
             return WizardPanelNavResult.PROCEED;
         } catch (XnatConnectionException e) {
@@ -185,7 +186,6 @@ public final class XnatServerAuthenticationPage extends WizardPage {
     }
 
     private final UploadAssistantSettings       _settings;
-    private final RestServer                    _restServer;
     private final CardLayout                    _layout;
     private final XnatServerAuthenticationPanel _authenticationPanel;
     private final XnatServerConfigurationPanel  _configurationPanel;

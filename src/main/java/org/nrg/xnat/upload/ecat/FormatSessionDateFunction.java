@@ -15,17 +15,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
+import org.nrg.dcm.edit.annotations.DicomEdit4Function;
 import org.nrg.ecat.edit.ScriptEvaluationException;
 import org.nrg.ecat.edit.ScriptFunction;
 import org.nrg.ecat.edit.Value;
 import org.nrg.xnat.upload.data.Session;
 
+@DicomEdit4Function(name = "formatSessionDate")
 public final class FormatSessionDateFunction implements ScriptFunction {
-    private static final String name="formatSessionDate";
-    private final Callable<Session> sessionSource;
-
     public FormatSessionDateFunction(final Callable<Session> sessionSource) {
-        this.sessionSource = sessionSource;
+        this._sessionSource = sessionSource;
     }
 
     /* (non-Javadoc)
@@ -37,7 +36,7 @@ public final class FormatSessionDateFunction implements ScriptFunction {
         try {
             return new DelayedSessionDateValue((Value)args.get(0));
         } catch (Exception e) {
-            throw new ScriptEvaluationException("unable to extract argument for function " + name, e);
+            throw new ScriptEvaluationException("unable to extract argument for formatSessionData function", e);
         }
     }
 
@@ -58,7 +57,7 @@ public final class FormatSessionDateFunction implements ScriptFunction {
             final String format = (String)fv.on(m);
             final Session session;
             try {
-                session = sessionSource.call();
+                session = _sessionSource.call();
             } catch (Exception e) {
                 throw new ScriptEvaluationException("unable to retrieve session", e);
             }
@@ -69,4 +68,6 @@ public final class FormatSessionDateFunction implements ScriptFunction {
             return null == d ? null : new SimpleDateFormat(format).format(d);
         }
     }
+
+    private final Callable<Session> _sessionSource;
 }

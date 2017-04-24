@@ -33,7 +33,6 @@ extends AbstractIndexedLabelFunction implements ScriptFunction {
 	 * sort of broken but prevents an ugly infinite loop situation.
 	 * @param label    The label to test.
 	 * @return Returns true if the label is available fo use.
-	 * @see org.nrg.dcm.edit.AbstractIndexedLabelFunction#isAvailable(java.lang.String)
 	 */
 	@SuppressWarnings("Duplicates")
 	@Override
@@ -41,9 +40,7 @@ extends AbstractIndexedLabelFunction implements ScriptFunction {
 		try {
 			final Map<String,String> m = sessions.get();
 			return !m.containsKey(label) && !m.containsValue(label);
-		} catch (InterruptedException e) {
-			return true;
-		} catch (ExecutionException e) {
+		} catch (InterruptedException | ExecutionException e) {
 			return true;
 		}
 	}

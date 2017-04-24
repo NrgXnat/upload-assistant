@@ -8,25 +8,17 @@
  */
 package org.nrg.xnat.upload.net.xnat;
 
+import org.json.JSONException;
+
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
-import org.json.JSONException;
-import org.nrg.xnat.upload.net.RestServer;
+import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 
 public final class ProjectSubjectLister implements Callable<Map<String,String>> {
-	private final RestServer xnat;
-	private final String uri;
-
-	public ProjectSubjectLister(final RestServer xnat, final String project) {
-		this.xnat = xnat;
-
-		final StringBuilder sb = new StringBuilder("/REST/projects/");
-		sb.append(project);
-		sb.append("/subjects?format=json");
-		sb.append("&columns=DEFAULT");	// for 1.4rc3 compatibility
-		uri = sb.toString();
+	public ProjectSubjectLister(final String project) {
+		_uri = String.format(URL_TEMPLATE, project);
 	}
 
 	/*
@@ -34,6 +26,10 @@ public final class ProjectSubjectLister implements Callable<Map<String,String>> 
 	 * @see java.util.concurrent.Callable#call()
 	 */
 	public Map<String,String> call() throws IOException, JSONException {
-		return xnat.getAliases(uri);
+		return getRestServer().getAliases(_uri);
 	}
+
+	private static final String URL_TEMPLATE = "/data/projects/%s/subjects?format=json";
+
+    private final String _uri;
 }
