@@ -17,6 +17,7 @@ import org.netbeans.spi.wizard.WizardPanelNavResult;
 import org.nrg.framework.ui.TraceableGridBagPanel;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.Subject;
+import org.nrg.xnat.upload.util.Messages;
 import org.nrg.xnat.upload.util.Utils;
 import org.nrg.xnat.upload.util.VisitModalityI;
 import org.nrg.xnat.upload.util.VisitOccurenceI;
@@ -38,28 +39,12 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
+import static org.nrg.xnat.upload.ui.Constants.NO_DATE;
 
 public final class ConfirmSessionDatePage extends WizardPage implements PropertyChangeListener, ChangeListener {
-    public static final String PRODUCT_NAME = "*session-date*";
-
-    private static final String STEP_DESCRIPTION = "Define visit details";
-    private static final String LONG_DESCRIPTION = "Enter the visit details of the session you plan to upload";
-    public static final String SESSION_DATE_MESSAGE = "<html><p>Please enter the date for the session you wish to upload. This date</p>" +
-            "<p>must match the session's date or you will <i>not</i> be able to upload the</p>" +
-            "<p>session to the XNAT server. The date will be verified once you have</p>" +
-            "<p>selected the session you want to upload.</p></html>";
-	public static final String SESSION_DATE_MESSAGE2 = "<html><p>Please enter the date and time for the session you wish to upload.</p>" +
-			"<p>These values must match the session's date or you will <i>not</i> be</p>" +
-			"<p>able to upload the session to the XNAT server. The date will be</p>" +
-			"<p>verified once you have selected the session you want to upload.</p></html>";
-	public static final String SESSION_DATE_LABEL = "<html><b>Verify session date:</b></html>";
-    public static final String VISIT_LABEL = "<html><b>Visit:</b></html>";
-    public static final String MODALITY_LABEL = "<html><b>Modality:</b></html>";
-    public static final String SESSION_DATE_PROBLEM = "Enter a date for the session you intend to upload.";
-    public static final String NO_DATE_DESCRIPTION = "I don't know the date or my session doesn't have a date.";
     private final Logger logger = LoggerFactory.getLogger(ConfirmSessionDatePage.class);
     private final JDateChooser _dateChooser = new JDateChooser(null, UIUtils.DEFAULT_DATE_FORMAT, JDateChooserTextFieldDataEditor.getInstance());
-    private final JCheckBox _noDate = new JCheckBox(NO_DATE_DESCRIPTION, false);
+    private final JCheckBox _noDate = new JCheckBox(Messages.getMessage("confirmsessiondatapage.no.date.description"), false);
     private JPanel container;
     private JSpinner spinner = null;
     private Project project;
@@ -71,38 +56,38 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
     private final DefaultListModel<VisitModalityI> listModalityModel = new DefaultListModel<>();
 
     public static String getDescription() {
-        return STEP_DESCRIPTION;
+        return Messages.getPageTitle(ConfirmSessionDatePage.class);
     }
 
     public ConfirmSessionDatePage() {
-        setLongDescription(LONG_DESCRIPTION);
+        setLongDescription(Messages.getPageDescription(ConfirmSessionDatePage.class));
 
         _dateChooser.addPropertyChangeListener("date", this);
         _noDate.addChangeListener(this);
         
         visitList = new JList<>(listVisitModel);
-        visitList.setName(Constants.VISIT);
+        visitList.setName("crVisit");
         visitList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-	    visitList.addListSelectionListener(new ListSelectionListener() {
-			@Override
-			public void valueChanged(ListSelectionEvent e) {
-				int selectedIndex=((JList)e.getSource()).getSelectedIndex();
-				if(selectedIndex>-1 && selectedIndex<listVisitModel.getSize()){
-					VisitOccurenceI selectedVisit= listVisitModel.get(selectedIndex);
-					logger.debug("selected visit "+ selectedVisit.getName());
-	
-			        putWizardData(Constants.VISIT, selectedVisit);
-			        
-					refreshVisitModalityList(selectedVisit); 
-					
-			        userInputReceived((Component) e.getSource(), e);
-				}else{
-					putWizardData(Constants.VISIT, null);
-			        userInputReceived((Component) e.getSource(), e);
-				}
-			}
-	    });
-	    visitList.setSelectionModel(new DefaultListSelectionModel() {
+        visitList.addListSelectionListener(new ListSelectionListener() {
+            @Override
+            public void valueChanged(ListSelectionEvent e) {
+                int selectedIndex = ((JList) e.getSource()).getSelectedIndex();
+                if (selectedIndex > -1 && selectedIndex < listVisitModel.getSize()) {
+                    final VisitOccurenceI selectedVisit = listVisitModel.get(selectedIndex);
+                    logger.debug("selected visit " + selectedVisit.getName());
+
+                    getSettings().setSelectedVisit(selectedVisit);
+
+                    refreshVisitModalityList(selectedVisit);
+
+                    userInputReceived((Component) e.getSource(), e);
+                } else {
+                    getSettings().clearSelectedVisit();
+                    userInputReceived((Component) e.getSource(), e);
+                }
+            }
+        });
+        visitList.setSelectionModel(new DefaultListSelectionModel() {
 			@Override
 			public boolean isSelectedIndex(int selectedIndex) {
 				if(selectedIndex>-1 && selectedIndex<listVisitModel.getSize()) {
@@ -115,7 +100,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 		});
 
         modalityList = new JList<>(listModalityModel);
-        modalityList.setName(Constants.MODALITY);
+        modalityList.setName("crVisit-modality");
         modalityList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 	    modalityList.addListSelectionListener(new ListSelectionListener() {
 			@Override
@@ -126,15 +111,15 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 						VisitModalityI selectedVisit= listModalityModel.get(selectedIndex);
 						
 						if(selectedVisit==null || (!selectedVisit.isEnabled())){
-							putWizardData(Constants.MODALITY, null);
+							getSettings().clearSelectedVisitModality();
 							getSettings().setExpectedModality(null);
 						}else{
-							logger.debug("selected modality "+ selectedVisit.getLabel());							
-							putWizardData(Constants.MODALITY, selectedVisit);
+							logger.debug("selected modality "+ selectedVisit.getLabel());
+							getSettings().setSelectedVisitModality(selectedVisit);
                             getSettings().setExpectedModality(selectedVisit.getModality());
 						}
 					}else{
-						putWizardData(Constants.MODALITY, null);
+						getSettings().clearSelectedVisitModality();
                         getSettings().setExpectedModality(null);
 					}
 				} catch (Exception e1) {
@@ -169,11 +154,11 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
     public WizardPanelNavResult allowNext(String stepName, Map settings, Wizard wizard) {
     	try {
 			if(project.getVisitTemplate()!=null){
-			    if (getWizardData(Constants.VISIT) == null) {
+			    if (!getSettings().hasSelectedVisit()) {
 			        setProblem("Please select a visit.");
 			        return WizardPanelNavResult.REMAIN_ON_PAGE;
 			    }
-			    if (getWizardData(Constants.MODALITY) == null) {
+			    if (!getSettings().hasSelectedVisitModality()) {
 			        setProblem("Please select a visit modality.");
 			        return WizardPanelNavResult.REMAIN_ON_PAGE;
 			    }
@@ -183,6 +168,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 		}
 
 		if(_noDate.isSelected()){
+    	    getSettings().setCurrentSessionDate(NO_DATE);
     		return WizardPanelNavResult.PROCEED;
     	}
         Date date = _dateChooser.getDate();
@@ -192,7 +178,8 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
         }
         
         logger.debug("Dimensions: " +  container.getSize().width +"x"+ container.getSize().height);
-        
+
+        getSettings().setCurrentSessionDate(date);
         return WizardPanelNavResult.PROCEED;
     }
 
@@ -238,7 +225,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
     	}
         
         if(_noDate.isSelected()){
-        	putWizardData(PRODUCT_NAME,"no_session_date");
+        	getSettings().setScanDate(null);
         	_dateChooser.setDate(null);
         	_dateChooser.setEnabled(false);
           	 
@@ -258,7 +245,8 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
         removeAll();
     }
 
-	private void setDate() {
+	@SuppressWarnings("deprecation")
+    private void setDate() {
 		if ((_dateChooser.getDate() != null)) {
 			final Date date = Utils.trimDate(_dateChooser.getDate());
 			if (spinner != null) {
@@ -266,7 +254,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 				date.setHours(time.getHours());
 				date.setMinutes(time.getMinutes());
 			}
-			putWizardData(PRODUCT_NAME, date);
+			getSettings().setScanDate(date);
 		}
 	}
 
@@ -292,7 +280,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 
         final Insets standardInsets = new Insets(5, 5, 5, 5);
             
-        container.add(new JLabel(SESSION_DATE_LABEL), new GridBagConstraints() {{
+        container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.session.date.label")), new GridBagConstraints() {{
             gridx = 0; gridy = 0; 
             ipadx = ipady = 5; 
             anchor = GridBagConstraints.FIRST_LINE_START; 
@@ -326,14 +314,14 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
             insets = standardInsets; }});
         
         if(requireDate){
-        	container.add(new JLabel(SESSION_DATE_MESSAGE), new GridBagConstraints() {{
+        	container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.session.date.message")), new GridBagConstraints() {{
 	            gridx = 1; gridy = 1;
 	            ipadx = ipady = 5;
 	            anchor = GridBagConstraints.FIRST_LINE_START;
 	            fill = GridBagConstraints.HORIZONTAL;
 	            insets = standardInsets; }});
         } else {
-        	container.add(new JLabel(SESSION_DATE_MESSAGE2), new GridBagConstraints() {{
+        	container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.session.date.message2")), new GridBagConstraints() {{
 	            gridx = 1; gridy = 1;
 	            ipadx = ipady = 5;
 	            anchor = GridBagConstraints.FIRST_LINE_START;
@@ -364,12 +352,12 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 		            fill = GridBagConstraints.HORIZONTAL;
 		            insets = standardInsets; }});
 				
-				container.add(new JLabel(VISIT_LABEL), new GridBagConstraints() {{
+				container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.visit.label")), new GridBagConstraints() {{
 					gridx = 0; gridy = 4; 
 		            ipadx = ipady = 5; 
 		            anchor = GridBagConstraints.FIRST_LINE_START; 
 		            insets = standardInsets; }});
-				container.add(new JLabel(MODALITY_LABEL), new GridBagConstraints() {{
+				container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.modality.label")), new GridBagConstraints() {{
 			    	gridx = 1; gridy = 4; 
 		            ipadx = ipady = 5; 
 		            anchor = GridBagConstraints.FIRST_LINE_START; 
@@ -395,7 +383,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 			logger.error("",e);
 		}
 
-        setProblem(SESSION_DATE_PROBLEM);
+        setProblem(Messages.getMessage("confirmsessiondatapage.session.date.problem"));
 	    
         setBusy(false);
     }
@@ -410,17 +398,12 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
         	return "";
         }
         try {
-			if(project.getVisitTemplate()!=null){
-			    if (getWizardData(Constants.VISIT) == null) {
-			        return "";
-			    }
-			    if (getWizardData(Constants.MODALITY) == null) {
-			        return "";
-			    }
-			}
-		} catch (InterruptedException | ExecutionException e) {
-			logger.error("",e);
-		}
+            if (project.getVisitTemplate() != null) {
+                return !getSettings().hasSelectedVisit() ? "" : (!getSettings().hasSelectedVisitModality() ? "" : null);
+            }
+        } catch (InterruptedException | ExecutionException e) {
+            logger.error("", e);
+        }
         return null;
     }
     
@@ -439,7 +422,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         final Project project = getSettings().getCurrentProject();
         final Subject subject = getSettings().getCurrentSubject();
-        putWizardData(Constants.VISIT, null);
+        getSettings().clearSelectedVisit();
 
         listVisitModel.removeAllElements();
         try {
@@ -494,7 +477,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
     private void refreshVisitModalityList(final VisitOccurenceI visit) {
     	setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         final Subject subject = getSettings().getCurrentSubject();
-        putWizardData(Constants.MODALITY, null);
+        getSettings().clearSelectedVisitModality();
         listModalityModel.removeAllElements();
         if(visit!=null){
 	        for (final VisitModalityI vo : visit.getModalities()) {

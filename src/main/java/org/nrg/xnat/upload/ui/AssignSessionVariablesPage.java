@@ -18,19 +18,22 @@ import com.google.common.collect.Sets;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.netbeans.spi.wizard.Wizard;
+import org.netbeans.spi.wizard.WizardController;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
 import org.nrg.dcm.SOPModel;
+import org.nrg.dcm.edit.MultipleInitializationException;
+import org.nrg.framework.constants.PrearchiveCode;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.data.SessionVariable.InvalidValueException;
+import org.nrg.xnat.upload.dcm.DicomSessionVariable;
+import org.nrg.xnat.upload.dcm.SessionVariableValue;
+import org.nrg.xnat.upload.ecat.EcatSessionVariable;
 import org.nrg.xnat.upload.net.xnat.PETTracerRetriever;
 import org.nrg.xnat.upload.net.xnat.ProjectSession;
 import org.nrg.xnat.upload.net.xnat.SessionMergingSetting;
 import org.nrg.xnat.upload.net.xnat.SessionScanCount;
-import org.nrg.xnat.upload.util.AutoArchive;
-import org.nrg.xnat.upload.util.PrearchiveCode;
-import org.nrg.xnat.upload.util.VisitModalityI;
-import org.nrg.xnat.upload.util.VisitOccurenceI;
+import org.nrg.xnat.upload.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -41,6 +44,7 @@ import java.beans.PropertyChangeListener;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 import static org.nrg.xnat.upload.data.SessionVariableNames.*;
@@ -50,51 +54,6 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     private static final long serialVersionUID = -2786166512597463435L;
 
     public static final String PRODUCT_NAME = "*session-variables*";
-
-    private static final String   STEP_DESCRIPTION                           = "Enter session details";
-    private static final String   LONG_DESCRIPTION                           = "Review session information and enter session details if applicable";
-    private static final String   DUP_SESSION_ID_TITLE                       = "Session ID Already Exists";
-    private static final String   DUP_SESSION_ID_MESSAGE_WITH_OVERWRITE      =
-            "<html><p>The session ID you've specified is already present in your project.</p>" +
-            "<p>Would you like to overwrite the existing session, append to the existing</p>" +
-            "<p>session, or provide a new session ID?</p></html>";
-    private static final String[] DUP_SESSION_ID_OPTIONS_WITH_OVERWRITE      = {"Overwrite existing", "Append to existing", "Provide new session ID"};
-    private static final String   DUP_SESSION_ID_MESSAGE                     =
-            "<html><p>The session ID you've specified is already present in your project.</p>" +
-            "<p>Would you like to append to the existing session, or provide a</p>" +
-            "new session ID?</p></html>";
-    private static final String[] DUP_SESSION_ID_OPTIONS                     = {"Append to existing", "Provide new session ID"};
-    private static final String   DUP_SESSION_ID_WO_APPEND_MESSAGE           =
-            "<html><p>The session ID you've specified is already present in your project.</p>" +
-            "<p>This project does not allow merging into existing sessions. You can</p>" +
-            "specify a new session ID or consult the project manager.</p></html>";
-    private static final String   LOCKED_SESSION_ID_WO_APPEND_MESSAGE        =
-            "<html><p>The session you've specified is already present in your project and the session is locked.</p>" +
-            "<p>You can " +
-            "specify a new session ID or consult the project manager.</p></html>";
-    private static final String   SCAN_CONFLICT_SESSION_ID_WO_APPEND_MESSAGE =
-            "<html><p>The session you've specified is already present in your project and contains scan data.</p>" +
-            "<p>You can " +
-            "specify a new session ID or consult the project manager.</p></html>";
-    private static final String   NULL_SESSION_DATE_TITLE                    = "Session Has No Associated Date";
-    private static final String   NULL_SESSION_DATE_MESSAGE                  =
-            "<html><p>The session you selected has no date associated with it, but you specified a date" +
-            "<p>for the session. This can happen when data has been anonymized or when scan data has been" +
-            "<p>corrupted. Please verify that you've selected the correct session for upload. If not," +
-            "<p>click the <b>Prev</b> button to return to the previous screen to select a different" +
-            "<p>session or click <b>Next</b> or <b>Finish</b> to continue with the existing session.</p></html>";
-    private static final String   INVALID_SESSION_DATE_TITLE                 = "Invalid Session Date/Time";
-    private static final String   INVALID_SESSION_DATE_MESSAGE               =
-            "<html><p>The date and/or time you indicated for your scan session does</p>" +
-            "<p>not match the date of the selected session. Please re-check</p>" +
-            "<p>the date for your new session and start over or click <b>Prev</b></p>" +
-            "<p>and select another session that matches the indicated date.</p></html>";
-    private static final String   UNEXPECTED_MODALITY_TITLE                  = "Unexpected Modality";
-    private static final String   UNEXPECTED_MODALITY_MESSAGE                =
-            "<html><p>The expected modality does not match that of the session.</p>" +
-            "<p>Please re-check the modality of your new session and start</p>" +
-            "<p>over or click <b>Prev</b> and select another session that matches</p>" +
-            "<p>the indicated modality.</p></html>";
 
     private final Logger               logger  = LoggerFactory.getLogger(AssignSessionVariablesPage.class);
     private final Set<SessionVariable> invalid = Sets.newLinkedHashSet();
@@ -159,7 +118,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
      * @return The step description.
      */
     public static String getDescription() {
-        return STEP_DESCRIPTION;
+        return Messages.getPageTitle(AssignSessionVariablesPage.class);
     }
 
     /**
@@ -167,7 +126,8 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
      */
     public AssignSessionVariablesPage() {
         setLayout(new BorderLayout());
-        setLongDescription(LONG_DESCRIPTION);
+        setLongDescription(Messages.getPageDescription(AssignSessionVariablesPage.class));
+        setForwardNavigationMode(WizardController.MODE_CAN_FINISH);
     }
 
     /**
@@ -185,20 +145,6 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             setProblem(v.getValueMessage());
         }
         setProblem(validateContents(null, null));
-    }
-
-    /**
-     * Verifies whether or not user wants to proceed in the case of a verification date mismatch.
-     *
-     * @param stepName The name of the current step.
-     * @param settings Any settings for the current step.
-     * @param wizard   The current wizard.
-     *
-     * @return Returns <b>WizardPanelNavResult.REMAIN_ON_PAGE</b> if the user doesn't confirm, <b>WizardPanelNavResult.PROCEED</b> otherwise.
-     */
-    @Override
-    public WizardPanelNavResult allowNext(String stepName, @SuppressWarnings("rawtypes") Map settings, Wizard wizard) {
-        return isOkToProceed() ? WizardPanelNavResult.PROCEED : WizardPanelNavResult.REMAIN_ON_PAGE;
     }
 
     /**
@@ -250,12 +196,12 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             (!modalities.contains(expectedModality) ||
              (("PT".equalsIgnoreCase(expectedModality) || "PET".equalsIgnoreCase(expectedModality) || "PETMR".equalsIgnoreCase(expectedModality)) &&
               (!(modalities.contains("PT") || modalities.contains("PET")))))) {
-            JOptionPane.showMessageDialog(this, UNEXPECTED_MODALITY_MESSAGE, UNEXPECTED_MODALITY_TITLE, JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, Messages.getMessage("assignsessionvariablespage.unexpected.modality.message"), Messages.getMessage("assignsessionvariablespage.unexpected.modality.title"), JOptionPane.WARNING_MESSAGE);
         }
         if (sessionDate == null && confirmedDate != null) {
-            JOptionPane.showMessageDialog(this, NULL_SESSION_DATE_MESSAGE, NULL_SESSION_DATE_TITLE, JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, Messages.getMessage("assignsessionvariablespage.null.session.date.message"), Messages.getMessage("assignsessionvariablespage.null.session.date.title"), JOptionPane.WARNING_MESSAGE);
         } else if (!isSessionDateOk(confirmedDate, sessionDate, session.getTimeZone())) {
-            JOptionPane.showMessageDialog(this, INVALID_SESSION_DATE_MESSAGE, INVALID_SESSION_DATE_TITLE, JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, Messages.getMessage("assignsessionvariablespage.invalid.session.date.message"), Messages.getMessage("assignsessionvariablespage.invalid.session.date.title"), JOptionPane.ERROR_MESSAGE);
         } else {
             add(addContent(new JPanel(new GridBagLayout())), BorderLayout.CENTER);
         }
@@ -310,33 +256,20 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         session = getSettings().getCurrentSession();
         sessionDate = session.getDateTime();
         sessionLabel = getSettings().getSessionLabel();
-        if (getWizardDataMap().containsKey(SessionVariableNames.WARN_ON_DUPE_SESSION_LABELS)) {
-            warnOnDupeSessionLabels = Boolean.parseBoolean(((AssignedSessionVariable) getWizardData(SessionVariableNames.WARN_ON_DUPE_SESSION_LABELS)).getValue());
-        }
-        if (getWizardDataMap().containsKey(SessionVariableNames.ALLOW_OVERWRITE_ON_DUPE_SESSION_LABELS)) {
-            allowOverwriteOnDupeSessionLabels = Boolean.parseBoolean(((AssignedSessionVariable) getWizardData(SessionVariableNames.ALLOW_OVERWRITE_ON_DUPE_SESSION_LABELS)).getValue());
-        }
-        if (getWizardDataMap().containsKey(SessionVariableNames.ALLOW_APPEND_ON_DUPE_SESSION_LABELS)) {
-            allowAppendOnDupeSessionLabels = Boolean.parseBoolean(((AssignedSessionVariable) getWizardData(SessionVariableNames.ALLOW_APPEND_ON_DUPE_SESSION_LABELS)).getValue());
-        }
-        Object candidate = getWizardData(ConfirmSessionDatePage.PRODUCT_NAME);
+        warnOnDupeSessionLabels = getSettings().isWarnOnDupeSessionLabels();
+        allowOverwriteOnDupeSessionLabels = getSettings().isAllowOverwriteOnDupeSessionLabels();
+        allowAppendOnDupeSessionLabels = getSettings().isAllowAppendOnDupeSessionLabels();
+
+        confirmedDate = getSettings().getCurrentSessionDate();
         // If we got a candidate for the confirmed date...
-        if (candidate != null) {
-            // See if it's a date.
-            if (candidate instanceof Date) {
-                // If so, stash that.
-                confirmedDate = (Date) candidate;
+        if (confirmedDate == null) {
+            // So if it's no session date, there's a good chance the session date is null. If so, initialize both
+            // of the dates so that they're matching and we can pass through the date-check logic cleanly.
+            if (sessionDate == null) {
+                sessionDate = new Date();
             }
-            // If it wasn't a date, check if it's a string and is the no_session_date qualifier.
-            else if (candidate instanceof String && "no_session_date".equals(candidate)) {
-                // So if it's no session date, there's a good chance the session date is null. If so, initialize both
-                // of the dates so that they're matching and we can pass through the date-check logic cleanly.
-                if (sessionDate == null) {
-                    sessionDate = new Date();
-                }
-                confirmedDate = sessionDate;
-                unsetDate = true;
-            }
+            confirmedDate = sessionDate;
+            unsetDate = true;
         }
     }
 
@@ -352,25 +285,24 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         final Map<String, SessionVariable> predefinedMappings = Maps.newLinkedHashMap();
         predefinedMappings.put(PROJECT, new AssignedSessionVariable(PROJECT, project.toString()).fixValue());
         predefinedMappings.put(SUBJECT, new AssignedSessionVariable(SUBJECT, subject.toString()).fixValue());
-        SessionVariable vSession = (SessionVariable) getWizardData(PREDEF_SESSION);
-        if (null != vSession) {
-            // TODO: SESSION_LABEL
-            predefinedMappings.put("session-label", vSession);
+        final String sessionLabel = getSettings().getSessionLabel();
+        SessionVariable vSession = null;
+        if (StringUtils.isNotBlank(sessionLabel)) {
+            vSession = new AssignedSessionVariable(SESSION_LABEL, sessionLabel);
+            predefinedMappings.put(SESSION_LABEL, vSession);
         }
 
         try {
-            if (getWizardData(Constants.VISIT) != null && getWizardData(Constants.MODALITY) != null) {
-                // TODO: SESSION_LABEL
-                predefinedMappings.put("session-label", vSession = buildSessionVariableFromVisit());
+            if (getSettings().hasSelectedVisit() && getSettings().hasSelectedVisitModality()) {
+                predefinedMappings.put(SESSION_LABEL, vSession = buildSessionVariableFromVisit());
             }
         } catch (InterruptedException | ExecutionException e) {
             logger.error("", e);
         }
 
-        //noinspection unchecked
-        final LinkedList<SessionVariable> vars = Lists.newLinkedList(session.getVariables(getWizardDataMap()));
-        putWizardData(PRODUCT_NAME, vars);
-        logger.trace("initialized session variables: {}", vars);
+        final LinkedList<SessionVariable> variables = Lists.newLinkedList(session.getVariables(getSettings().getCurrentProject()));
+        getSettings().setSessionVariables(variables);
+        logger.trace("initialized session variables: {}", variables);
 
         final Set<String> modalities = session.getModalities();
 
@@ -381,13 +313,12 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         // display them separately.  Also check whether session has been defined;
         // we'll use the existing variable if so, or add a new one if not.
         SessionVariable modalityLabel = null;
-        for (final ListIterator<SessionVariable> i = vars.listIterator(); i.hasNext(); ) {
+        for (final ListIterator<SessionVariable> i = variables.listIterator(); i.hasNext(); ) {
             final SessionVariable v = i.next();
             final String name = v.getName();
-            // TODO: SESSION_LABEL
-            if ("session-label".equals(name)) {
+            if (SESSION_LABEL.equals(name)) {
                 vSession = v;
-            } // no else clause: session might also be a predef and we want normal predef handling
+            } // no else clause: session might also be predefined and we want normal handling for that.
 
             if (predefinedMappings.containsKey(name)) {
                 final SessionVariable predef = predefinedMappings.get(name);
@@ -414,8 +345,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         }
 
         // If this is a PET study, allow the user to specify a tracer.
-        // TODO: SESSION_LABEL
-        final boolean hasPETNoLabel = !predefinedMappings.containsKey("session-label") && (modalities.contains("PET") || modalities.contains("PT"));
+        final boolean hasPETNoLabel = !predefinedMappings.containsKey(SESSION_LABEL) && (modalities.contains("PET") || modalities.contains("PT"));
         if (hasPETNoLabel) {
             logger.trace("Found PET in session without predefined label");
             final Set<String> tracers = Sets.newLinkedHashSet();
@@ -433,7 +363,6 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             }
         }
 
-        /*
         if (null != modalityLabel) {
             if (modalityLabel instanceof DicomSessionVariable) {
                 final DicomSessionVariable dsv = (DicomSessionVariable) modalityLabel;
@@ -464,7 +393,6 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                 }
             }
         }
-        */
 
         final ExcludingValueValidator excludeExistingSessions = getSessionExcluder(project);
 
@@ -481,16 +409,13 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             // use the tracer instead of the modality string for PET
             assert null != tracer;
             logger.trace("building indexed tracer default session label from {}", tracer);
-            // TODO: SESSION_LABEL
-            defaultSessionLabel = new IndexedDependentSessionVariable("session-label", tracer,
-                                                                      subject + "_%s%d", excludeExistingSessions);
+            defaultSessionLabel = new IndexedDependentSessionVariable(SESSION_LABEL, tracer, subject + "_%s%d", excludeExistingSessions);
         } else {
             logger.trace("building indexed modality default session label from {}", leadModality);
-            // TODO: SESSION_LABEL
-            defaultSessionLabel = new IndexedDependentSessionVariable("session-label", predefinedMappings.get(SUBJECT), "%s_" + leadModality + "%d", excludeExistingSessions);
+            defaultSessionLabel = new IndexedDependentSessionVariable(SESSION_LABEL, predefinedMappings.get(SUBJECT), "%s_" + leadModality + "%d", excludeExistingSessions);
         }
         if (null == vSession) {
-            vars.addFirst(vSession = defaultSessionLabel);
+            variables.addFirst(vSession = defaultSessionLabel);
         } else {
             if (vSession.isMutable() && !LabelValueValidator.getInstance().isValid(vSession.getValue())) {
                 // The existing session variable doesn't have a useful initial value,
@@ -504,7 +429,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
 
                 defaultSessionLabel.addShadow(vSession);
                 vSession = defaultSessionLabel;
-                for (final ListIterator<SessionVariable> li = vars.listIterator(); li.hasNext(); ) {
+                for (final ListIterator<SessionVariable> li = variables.listIterator(); li.hasNext(); ) {
                     if (scriptSession == li.next()) {
                         li.set(vSession);
                         break;
@@ -529,15 +454,15 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
 
         if (hasPETNoLabel) {
             assert null != tracer;
-            if (!vars.contains(tracer)) {
-                vars.addFirst(tracer);
+            if (!variables.contains(tracer)) {
+                variables.addFirst(tracer);
             }
         }
 
         // Session name, like project and subject, must be available in the wizard params.
-        putWizardData(vSession.getName(), vSession);
+        getSettings().setSessionLabel(vSession.getValue());
 
-        addSessionIdentifiers(panel, predefinedMappings, vars);
+        addSessionIdentifiers(panel, predefinedMappings, variables);
 
         return panel;
     }
@@ -557,10 +482,10 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         substitutions.put("SUBJECT_ID", subject.getId());
         substitutions.put("SUBJECT_LABEL", subject.getLabel());
         substitutions.put("SUBJECTLABEL", subject.getLabel());//added for backwards compatibility
-        substitutions.put("VISIT", ((VisitOccurenceI) getWizardData(Constants.VISIT)).getCode());
-        substitutions.put("MOD", ((VisitModalityI) getWizardData(Constants.MODALITY)).getLabel());
-        Object sessionDate = getWizardData(ConfirmSessionDatePage.PRODUCT_NAME);
-        if (sessionDate instanceof Date) {
+        substitutions.put("VISIT", getSettings().getSelectedVisit().getCode());
+        substitutions.put("MOD", getSettings().getSelectedVisitModality().getLabel());
+        final Date sessionDate = getSettings().getScanDate();
+        if (sessionDate != null) {
             SimpleDateFormat formatter = new SimpleDateFormat("yyMMdd");
             substitutions.put("SESSION_DATE", formatter.format(sessionDate));
 
@@ -579,8 +504,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             s = StringUtils.replace(s, "{" + entry.getKey() + "}", entry.getValue());
         }
 
-        // TODO: SESSION_LABEL
-        return new AssignedSessionVariable("session-label", s);
+        return new AssignedSessionVariable(SESSION_LABEL, s);
     }
 
     /**
@@ -601,30 +525,43 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                 if (StringUtils.isNotBlank(candidate) && labels.containsKey(candidate)) {
                     if (showDialog) {
                         if (allowOverwriteOnDupeSessionLabels) {
-                            int selected = JOptionPane.showOptionDialog(this, DUP_SESSION_ID_MESSAGE_WITH_OVERWRITE, DUP_SESSION_ID_TITLE, JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE, null, DUP_SESSION_ID_OPTIONS_WITH_OVERWRITE, DUP_SESSION_ID_OPTIONS_WITH_OVERWRITE[2]);
+                            final List<String> options = Messages.getMessages("assignsessionvariablespage.dup.session.id.options.overwrite", "assignsessionvariablespage.dup.session.id.options.append", "assignsessionvariablespage.dup.session.id.options.new");
+                            int selected = JOptionPane.showOptionDialog(this,
+                                                                        Messages.getMessage("assignsessionvariablespage.dup.session.id.message.with.overwrite"),
+                                                                        Messages.getMessage("assignsessionvariablespage.dup.session.id.title"),
+                                                                        JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE, null,
+                                                                        options.toArray(new String[3]), options.get(2));
                             switch (selected) {
                                 case JOptionPane.YES_OPTION:
-                                    putWizardData(Project.AUTO_ARCHIVE, AutoArchive.Overwrite);
+                                    getSettings().setPrearchiveCodeOverride(PrearchiveCode.AutoArchiveOverwrite);
                                     break;
                                 case JOptionPane.NO_OPTION:
-                                    putWizardData(Project.AUTO_ARCHIVE, AutoArchive.Append);
+                                    getSettings().setPrearchiveCodeOverride(PrearchiveCode.AutoArchive);
                                     break;
                                 case JOptionPane.CLOSED_OPTION:
                                 case JOptionPane.CANCEL_OPTION:
                                     return true;
                             }
                         } else if (allowAppendOnDupeSessionLabels) {
-                            int selected = JOptionPane.showOptionDialog(this, DUP_SESSION_ID_MESSAGE, DUP_SESSION_ID_TITLE, JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, DUP_SESSION_ID_OPTIONS, DUP_SESSION_ID_OPTIONS[1]);
+                            final List<String> options = Messages.getMessages("assignsessionvariablespage.dup.session.id.options.append", "assignsessionvariablespage.dup.session.id.options.new");
+                            int selected = JOptionPane.showOptionDialog(this,
+                                                                        Messages.getMessage("assignsessionvariablespage.dup.session.id.message"),
+                                                                        Messages.getMessage("assignsessionvariablespage.dup.session.id.title"),
+                                                                        JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null,
+                                                                        options.toArray(new String[2]), options.get(1));
                             switch (selected) {
                                 case JOptionPane.YES_OPTION:
-                                    putWizardData(Project.AUTO_ARCHIVE, AutoArchive.Append);
+                                    getSettings().setPrearchiveCodeOverride(PrearchiveCode.AutoArchive);
                                     break;
                                 case JOptionPane.NO_OPTION:
                                 case JOptionPane.CLOSED_OPTION:
                                     return true;
                             }
                         } else {
-                            JOptionPane.showMessageDialog(this, DUP_SESSION_ID_WO_APPEND_MESSAGE, DUP_SESSION_ID_TITLE, JOptionPane.WARNING_MESSAGE);
+                            JOptionPane.showMessageDialog(this,
+                                                          Messages.getMessage("assignsessionvariablespage.dup.session.id.wo.append.message"),
+                                                          Messages.getMessage("assignsessionvariablespage.dup.session.id.title"),
+                                                          JOptionPane.WARNING_MESSAGE);
                             return true;
                         }
                     } else {
@@ -682,7 +619,10 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             //block reupload of locked sessions
             for (ProjectSession ps : project.getSessionLabels().getSessions()) {
                 if (StringUtils.equals(userSessionLabel, ps.getLabel()) && !StringUtils.equals("active", ps.getStatus())) {
-                    JOptionPane.showMessageDialog(this, LOCKED_SESSION_ID_WO_APPEND_MESSAGE, DUP_SESSION_ID_TITLE, JOptionPane.WARNING_MESSAGE);
+                    JOptionPane.showMessageDialog(this,
+                                                  Messages.getMessage("assignsessionvariablespage.locked.session.id.wo.append.message"),
+                                                  Messages.getMessage("assignsessionvariablespage.dup.session.id.title"),
+                                                  JOptionPane.WARNING_MESSAGE);
                     return false;
                 }
             }
@@ -694,19 +634,25 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             //scan overwrite is not allowed
             //confirm if this session exists with scans
             if (hasScans(project.toString(), userSessionLabel)) {
-                JOptionPane.showMessageDialog(this, SCAN_CONFLICT_SESSION_ID_WO_APPEND_MESSAGE, DUP_SESSION_ID_TITLE, JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(this,
+                                              Messages.getMessage("assignsessionvariablespage.scan.conflict.session.id.wo.append.message"),
+                                              Messages.getMessage("assignsessionvariablespage.dup.session.id.title"),
+                                              JOptionPane.WARNING_MESSAGE);
                 return false;
             }
         } else {
-
             // If we have a duplicate session label we have to check to see if they've
             // selected an appropriate autoarchive setting. If so, we can let them proceed.
             final boolean stop = stopForDuplicateSessionId(userSessionLabel, true);
-            AutoArchive autoArchive = null;
-            if (stop) {
-                autoArchive = (AutoArchive) getWizardData(Project.AUTO_ARCHIVE);
+            if (!stop) {
+                return true;
             }
-            return !stop || autoArchive != null;
+            try {
+                return project.getPrearchiveCode() != null;
+            } catch (InterruptedException | ExecutionException e) {
+                logger.error("An error occurred retrieving the project " + project.toString() + " prearchive code.", e);
+            }
+            return false;
         }
 
         return true;

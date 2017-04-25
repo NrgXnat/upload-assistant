@@ -19,12 +19,16 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import org.apache.commons.lang3.StringUtils;
+import org.nrg.framework.constants.PrearchiveCode;
 import org.nrg.framework.pinto.*;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.Session;
+import org.nrg.xnat.upload.data.SessionVariable;
 import org.nrg.xnat.upload.data.Subject;
 import org.nrg.xnat.upload.net.XnatServer;
 import org.nrg.xnat.upload.util.Messages;
+import org.nrg.xnat.upload.util.VisitModalityI;
+import org.nrg.xnat.upload.util.VisitOccurenceI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -678,6 +682,70 @@ public class UploadAssistantSettings extends AbstractPintoBean {
         _preferences.put(CURRENT_DIRECTORY, currentDirectory.getAbsolutePath());
     }
 
+    public Date getCurrentSessionDate() {
+        return _currentSessionDate;
+    }
+
+    public void setCurrentSessionDate(final Date currentSessionDate) {
+        _currentSessionDate = currentSessionDate;
+    }
+
+    public List<File> getSelectedFiles() {
+        return _selectedFiles;
+    }
+
+    public void setSelectedFiles(final List<File> selectedFiles) {
+        _selectedFiles = selectedFiles;
+    }
+
+    public PrearchiveCode getPrearchiveCodeOverride() {
+        return _prearchiveCodeOverride;
+    }
+
+    public void setPrearchiveCodeOverride(final PrearchiveCode prearchiveCodeOverride) {
+        _prearchiveCodeOverride = prearchiveCodeOverride;
+    }
+
+    public void setSelectedVisit(final VisitOccurenceI selectedVisit) {
+        _selectedVisit = selectedVisit;
+    }
+
+    public void clearSelectedVisit() {
+        _selectedVisit = null;
+    }
+
+    public VisitOccurenceI getSelectedVisit() {
+        return _selectedVisit;
+    }
+
+    public boolean hasSelectedVisit() {
+        return _selectedVisit != null;
+    }
+
+    public void setSelectedVisitModality(final VisitModalityI selectedVisitModality) {
+        _selectedVisitModality = selectedVisitModality;
+    }
+
+    public void clearSelectedVisitModality() {
+        _selectedVisitModality = null;
+    }
+
+    public VisitModalityI getSelectedVisitModality() {
+        return _selectedVisitModality;
+    }
+
+    public boolean hasSelectedVisitModality() {
+        return _selectedVisitModality != null;
+    }
+
+    public void setSessionVariables(final List<SessionVariable> sessionVariables) {
+        _sessionVariables = sessionVariables;
+    }
+
+    public List<SessionVariable> getSessionVariables() {
+        return _sessionVariables;
+    }
+
     private static final Logger _log = LoggerFactory.getLogger(UploadAssistantSettings.class);
 
     private final Preferences _preferences;
@@ -691,24 +759,30 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     private final List<String> _fileSpecs = Lists.newArrayList();
     private final List<File>   _files     = Lists.newArrayList();
 
-    private XnatServer _currentXnatServer;
-    private File       _currentDirectory;
-    private String     _jSessionId;
-    private String     _server;
-    private String     _address;
-    private String     _username;
-    private String     _password;
-    private String     _project;
-    private String     _subject;
-    private String     _sessionLabel;
-    private Date       _scanDate;
-    private String     _visit;
-    private String     _protocol;
-    private String     _expectedModality;
-    private String     _log4jUrl;
-    private Project    _currentProject;
-    private Subject    _currentSubject;
-    private Session    _currentSession;
+    private XnatServer            _currentXnatServer;
+    private File                  _currentDirectory;
+    private String                _jSessionId;
+    private String                _server;
+    private String                _address;
+    private String                _username;
+    private String                _password;
+    private String                _project;
+    private String                _subject;
+    private String                _sessionLabel;
+    private Date                  _scanDate;
+    private String                _visit;
+    private String                _protocol;
+    private String                _expectedModality;
+    private String                _log4jUrl;
+    private Project               _currentProject;
+    private Subject               _currentSubject;
+    private Session               _currentSession;
+    private Date                  _currentSessionDate;
+    private List<File>            _selectedFiles;
+    private PrearchiveCode        _prearchiveCodeOverride;
+    private VisitOccurenceI       _selectedVisit;
+    private VisitModalityI        _selectedVisitModality;
+    private List<SessionVariable> _sessionVariables;
 
     private boolean _warnOnDupeSessionLabels;
     private boolean _allowOverwriteOnDupeSessionLabels;

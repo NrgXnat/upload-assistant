@@ -23,9 +23,10 @@ import javax.swing.*;
 import java.awt.*;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Map;
+import java.util.*;
+import java.util.List;
+
+import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public class UIUtils {
     private UIUtils() {
@@ -202,24 +203,19 @@ public class UIUtils {
 
     private static final Logger _log = LoggerFactory.getLogger(UIUtils.class);
 
-    // TODO: this is duplicate of method in Study
-    public static JSONObject buildCommitEntity(final Map<?, ?> params) {
+    public static JSONObject buildCommitEntity() {
         final JSONObject entity = new JSONObject();
-        final Collection<?> vars = (Collection<?>) params.get(AssignSessionVariablesPage.PRODUCT_NAME);
-        if (null == vars) {
-            _log.error("session variables not assigned in {}", params);
+        final List<SessionVariable> variables = getSettings().getSessionVariables();
+        if (null == variables) {
+            _log.error("session variables not assigned");
         } else {
-            for (final Object o : vars) {
-                if (o instanceof SessionVariable) {
-                    final SessionVariable v = (SessionVariable) o;
-                    final String path = v.getExportField();
-                    if (!Strings.isNullOrEmpty(path)) {
-                        try {
-                            entity.put(path, v.getValue());
-                        } catch (JSONException exception) {
-                            String message = "unable to assign session variable " + path;
-                            _log.error(message, exception);
-                        }
+            for (final SessionVariable variable : variables) {
+                final String path = variable.getExportField();
+                if (!Strings.isNullOrEmpty(path)) {
+                    try {
+                        entity.put(path, variable.getValue());
+                    } catch (JSONException exception) {
+                        _log.error("unable to assign session variable " + path, exception);
                     }
                 }
             }

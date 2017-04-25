@@ -12,10 +12,12 @@ import org.json.JSONException;
 import org.netbeans.spi.wizard.WizardPage;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.Subject;
+import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
+import javax.swing.event.ListSelectionEvent;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -28,16 +30,15 @@ import java.util.concurrent.ExecutionException;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public class SelectSubjectPage extends WizardPage {
-    private static final String STEP_DESCRIPTION = "Select subject";
-    private static final String LONG_DESCRIPTION = "Select the subject for the session to be uploaded";
 
-    private final Logger logger = LoggerFactory.getLogger(SelectSubjectPage.class);
+    private static final Logger logger = LoggerFactory.getLogger(SelectSubjectPage.class);
     private final JList<Subject> list;
     private final DefaultListModel<Subject> listModel = new DefaultListModel<>();
-    private final Dimension  dimension;
+    private final Dimension dimension;
+    private Project _project;
 
     public static String getDescription() {
-        return STEP_DESCRIPTION;
+        return Messages.getPageTitle(SelectSubjectPage.class);
     }
 
     public SelectSubjectPage(final Dimension dimension) {
@@ -45,7 +46,7 @@ public class SelectSubjectPage extends WizardPage {
         list = new JList<>(listModel);
         list.setName("subject");
         list.addMouseListener(new DoubleClickListener(this));
-        setLongDescription(LONG_DESCRIPTION);
+        setLongDescription(Messages.getPageDescription(SelectSubjectPage.class));
     }
 
     /*
@@ -64,17 +65,17 @@ public class SelectSubjectPage extends WizardPage {
       */
     protected void renderingPage() {
         setBusy(true);
-        final Project project = getSettings().getCurrentProject();
+        _project = getSettings().getCurrentProject();
         final JScrollPane subjectList = new JScrollPane(list);
         if (null != dimension) {
             subjectList.setPreferredSize(dimension);
         }
         add(subjectList);
         refreshSubjectList();
-        if (null != project && project.allowCreateSubject()) {
+        if (_project != null && _project.allowCreateSubject()) {
             final JButton newSubject = new JButton("Create new subject");
 
-            final JDialog newSubjectDialog = new NewSubjectDialog(this, project);
+            final JDialog newSubjectDialog = new NewSubjectDialog(this, _project);
             newSubject.addActionListener(new ActionListener() {
                 public void actionPerformed(ActionEvent e) {
                     newSubjectDialog.setVisible(true);
@@ -91,7 +92,10 @@ public class SelectSubjectPage extends WizardPage {
       * @see org.netbeans.spi.wizard.WizardPage#validateContents(java.awt.Component, java.lang.Object)
       */
     protected String validateContents(final Component component, final Object o) {
-        return null == getSettings().getCurrentSubject() ? "" : null;
+        if (o instanceof ListSelectionEvent) {
+            getSettings().setCurrentSubject(list.isSelectionEmpty() ? null : list.getSelectedValue());
+        }
+        return getSettings().getCurrentSubject() == null ? "Select a subject to proceed" : null;
     }
 
     /**
@@ -101,7 +105,6 @@ public class SelectSubjectPage extends WizardPage {
      */
     void refreshSubjectList(final Object selection) {
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        final Project project = getSettings().getCurrentProject();
         getSettings().setCurrentSubject(null);
         final Callable<Object> doRefresh = new Callable<Object>() {
             public Object call() throws IOException, JSONException {
@@ -109,7 +112,7 @@ public class SelectSubjectPage extends WizardPage {
                     listModel.removeAllElements();
                     try {
                         final SortedSet<Subject> subjects = new TreeSet<>(new Subject.SubjectComparator());
-                        subjects.addAll(project.getSubjects());
+                        subjects.addAll(_project.getSubjects());
                         for (final Subject subject : subjects) {
                             listModel.addElement(subject);
                         }
@@ -121,13 +124,13 @@ public class SelectSubjectPage extends WizardPage {
                         if (cause instanceof IOException) {
                             final Object[] options = {"Retry", "Cancel"};
                             final int n = JOptionPane.showOptionDialog(SelectSubjectPage.this,
-                                    "Unable to contact " + getSettings().getCurrentXnatServer().getAddress() + ": " + cause.getMessage(),
-                                    "Network error",
-                                    JOptionPane.YES_NO_OPTION,
-                                    JOptionPane.ERROR_MESSAGE,
-                                    null,
-                                    options,
-                                    options[0]);
+                                                                       "Unable to contact " + getSettings().getCurrentXnatServer().getAddress() + ": " + cause.getMessage(),
+                                                                       "Network error",
+                                                                       JOptionPane.YES_NO_OPTION,
+                                                                       JOptionPane.ERROR_MESSAGE,
+                                                                       null,
+                                                                       options,
+                                                                       options[0]);
                             if (JOptionPane.NO_OPTION == n) {
                                 throw new IOException(cause);
                             } else {
@@ -136,20 +139,20 @@ public class SelectSubjectPage extends WizardPage {
                         } else if (cause instanceof JSONException) {
                             final Object[] options = {"Retry", "Cancel"};
                             final int n = JOptionPane.showOptionDialog(SelectSubjectPage.this,
-                                    "Received invalid response from " + getSettings().getCurrentXnatServer().getAddress(),
-                                    "Server error",
-                                    JOptionPane.YES_NO_OPTION,
-                                    JOptionPane.ERROR_MESSAGE,
-                                    null,
-                                    options,
-                                    options[0]);
+                                                                       "Received invalid response from " + getSettings().getCurrentXnatServer().getAddress(),
+                                                                       "Server error",
+                                                                       JOptionPane.YES_NO_OPTION,
+                                                                       JOptionPane.ERROR_MESSAGE,
+                                                                       null,
+                                                                       options,
+                                                                       options[0]);
                             if (JOptionPane.NO_OPTION == n) {
                                 throw new IOException(cause);
                             } else {
                                 logger.error("error getting subject list; retrying at user request", cause);
                             }
                         } else {
-                            logger.error("error getting subject list for " + project, cause);
+                            logger.error("error getting subject list for " + _project, cause);
                             logger.info("will retry in 1000 ms");
                             try {
                                 Thread.sleep(1000);
@@ -168,7 +171,7 @@ public class SelectSubjectPage extends WizardPage {
                 return selection;
             }
         };
-        project.submit(doRefresh);
+        _project.submit(doRefresh);
         setCursor(Cursor.getDefaultCursor());
     }
 

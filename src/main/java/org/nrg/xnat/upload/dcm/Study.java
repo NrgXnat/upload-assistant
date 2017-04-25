@@ -19,6 +19,7 @@ import org.netbeans.spi.wizard.Summary;
 import org.nrg.dcm.edit.Variable;
 import org.nrg.dicom.mizer.service.DEScript;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
+import org.nrg.framework.constants.PrearchiveCode;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.io.HttpUploadException;
 import org.nrg.xnat.upload.io.UploadStatisticsReporter;
@@ -26,10 +27,7 @@ import org.nrg.xnat.upload.io.dcm.ZipSeriesUploader;
 import org.nrg.xnat.upload.net.HttpException;
 import org.nrg.xnat.upload.net.JSONRequestConnectionProcessor;
 import org.nrg.xnat.upload.ui.*;
-import org.nrg.xnat.upload.util.AutoArchive;
-import org.nrg.xnat.upload.util.MapRegistry;
-import org.nrg.xnat.upload.util.Registry;
-import org.nrg.xnat.upload.util.Utils;
+import org.nrg.xnat.upload.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -333,12 +331,13 @@ public class Study extends MapEntity implements Entity, Session {
                     buffer.append("&PROTOCOL=").append(protocol);
                 }
                 buffer.append("&rename=true&" + PREVENT_ANON + "=true&" + PREVENT_AUTO_COMMIT + "=true&" + SOURCE + "=uploader");
-                if (params.containsKey(Project.AUTO_ARCHIVE)) {
-                    AutoArchive autoArchive = (AutoArchive) params.get(Project.AUTO_ARCHIVE);
-                    buffer.append("&").append(Project.AUTO_ARCHIVE).append("=").append(autoArchive);
+                // TODO I'm not sure that this part will work at all. Check compatibility with Importer query variables.
+                final PrearchiveCode prearchiveCode = getPrearchiveCode(project);
+                if (prearchiveCode != null) {
+                    buffer.append("&autoArchive=").append(prearchiveCode);
                 }
                 dataPostURL = new URL(buffer.toString());
-            } catch (MalformedURLException e) {
+            } catch (Exception e) {
                 throw new RuntimeException(e);
             }
 
@@ -359,8 +358,8 @@ public class Study extends MapEntity implements Entity, Session {
                     scripts.add(siteWide);
                 }
                 final DEScript projectSpecific = project.getProjectAnonScript();
-                if (siteWide != null) {
-                    scripts.add(siteWide);
+                if (projectSpecific != null) {
+                    scripts.add(projectSpecific);
                 }
                 final ZipSeriesUploader uploader = new ZipSeriesUploader(dataPostURL, series, scripts, stats);
                 uploaders.put(completionService.submit(uploader), uploader);
@@ -484,6 +483,51 @@ public class Study extends MapEntity implements Entity, Session {
         }
     }
 
+    public static String formatServer(final URL url) {
+        final StringBuilder buffer = new StringBuilder(url.getProtocol());
+        buffer.append("://").append(url.getHost());
+        final int httpPort = url.getPort();
+        if (-1 != httpPort && httpPort != url.getDefaultPort()) {
+            buffer.append(":").append(httpPort);
+        }
+        return buffer.toString();
+    }
+
+    public static <T> String buildFailureMessage(final Map<?, T> failures) {
+        final StringBuilder sb = new StringBuilder("<html>");
+        buildHTMLFailureMessage(sb, failures);
+        return sb.append("</html>").toString();
+    }
+
+    /*
+     * (non-Javadoc)
+     * @see org.nrg.xnat.upload.data.Session#getVariables()
+     */
+    public List<SessionVariable> getVariables(final Project project) {
+        final LinkedHashSet<Variable> dvs = Sets.newLinkedHashSet();
+        try {
+            // This replaces variables in later scripts with similarly-name variables from
+            // earlier scripts. Therefore scripts whose variables should take precedence
+            // must appear earlier in the list.
+            // final Iterable<ScriptApplicator> applicators = project.getDicomScriptApplicators();
+            // for (final ScriptApplicator a : applicators) {
+            //    for (final Variable v : dvs) {
+            //        a.unify(v);
+            //    }
+            //    dvs.addAll(a.getVariables().values());
+            //}
+        } catch (Throwable t) {
+            logger.warn("unable to load script", t);
+            return Collections.emptyList();
+        }
+        final DicomObject o = series.isEmpty() ? null : series.get(0).getSampleObject();
+        final List<SessionVariable> vs = Lists.newArrayList();
+        for (final Variable dv : dvs) {
+            vs.add(DicomSessionVariable.getSessionVariable(dv, o));
+        }
+        return vs;
+    }
+
     private boolean closeSession(final URL url, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {
         final String session = getSettings().getSessionLabel();
 
@@ -492,7 +536,7 @@ public class Study extends MapEntity implements Entity, Session {
             if (failures.isEmpty()) {
                 progress.setBusy("Committing session");
                 logger.trace("committing session {}", url);
-                final JSONRequestConnectionProcessor handler = new JSONRequestConnectionProcessor(buildCommitEntity(params));
+                final JSONRequestConnectionProcessor handler = new JSONRequestConnectionProcessor(buildCommitEntity());
 
                 String queryParams = "?action=commit&SOURCE=uploader";
                 //add visit
@@ -527,71 +571,34 @@ public class Study extends MapEntity implements Entity, Session {
             logger.error("session commit failed", e);
             switch (e.getResponseCode()) {
                 case HttpURLConnection.HTTP_NOT_FOUND: {
-                    final StringBuilder sb = new StringBuilder("<h3>Resource not found (404)</h3>");
-                    sb.append("<p>The server at ");
-                    appendServer(sb, url);
-                    sb.append(" is accessible but reports that the session resource ");
-                    sb.append(url.getPath());
-                    sb.append(" does not exist.</p>");
-                    sb.append("<p>Contact your XNAT system administrators for help.</p>");
-                    progress.failed(sb.toString(), true);
+                    progress.failed(Messages.getMessage("error.http.notfound", formatServer(url), url.getPath()), true);
                     return false;
                 }
 
                 case HttpURLConnection.HTTP_INTERNAL_ERROR: {
-                    final StringBuilder sb = new StringBuilder("<h3>Internal Server Error (500)</h3>");
-                    sb.append("<p>The server at ");
-                    appendServer(sb, url);
-                    sb.append(" is accessible but was unable to commit the requested session");
-                    sb.append(" due to an internal error.</p>");
-                    sb.append("<p>Please contact your XNAT system administrators for help.");
-                    sb.append(" A detailed description of the problem should be available");
-                    sb.append(" in the DICOM receiver log or the XNAT logs.</p>");
-                    progress.failed(sb.toString(), true);
+                    progress.failed(Messages.getMessage("error.http.internal", formatServer(url)), true);
                     return false;
                 }
 
                 case HttpURLConnection.HTTP_CONFLICT: {
-                    final StringBuilder sb = new StringBuilder("<h3>Session data conflict</h3>");
-                    sb.append("<p>The server at ");
-                    appendServer(sb, url);
-                    sb.append(" reports a conflict between the uploaded data and a session in the archive.</p>");
-                    sb.append("<p>All or part of this session was previously uploaded. Go to the prearchive page ");
-                    sb.append("to archive the data just uploaded as a new session, or to merge it into an existing session.");
-                    progress.failed(sb.toString(), true);
+                    progress.failed(Messages.getMessage("error.http.conflict", formatServer(url)), true);
                     return false;
                 }
 
                 default: {
-                    progress.failed("<h3>Unexpected error " + e.getResponseCode() + ": " + e.getMessage() + "</h3>" + "<p>Unable to commit uploaded session</p>" + "<p>Please contact your XNAT system administrators for help.</p>", true);
+                    progress.failed(Messages.getMessage("error.http.unknown", e.getResponseCode(), e.getMessage()), true);
                     return false;
                 }
             }
         } catch (IOException e) {
             logger.error("Session commit failed", e);
-            final StringBuilder sb = new StringBuilder("<h3>Communications error</h3>");
-            sb.append("<p>The server at ");
-            appendServer(sb, url);
-            sb.append(" is inaccessible (");
-            sb.append(e.getMessage());
-            sb.append("). Please contact your XNAT system administrators for help.</p>");
-            progress.failed(sb.toString(), false);
+            progress.failed(Messages.getMessage("error.io.exception", formatServer(url), e.getMessage()), false);
             return false;
         } catch (Throwable t) {
             logger.error("Session commit failed", t);
-            progress.failed("<h3>Application Error</h3>" + "<p>An error in the uploader (" + t + " prevented the session from being committed." + " Please contact your XNAT system administrators for help.</p>", false);
+            progress.failed(Messages.getMessage("error.total.failure", t.getMessage()), false);
             return false;
         }
-    }
-
-    public static StringBuilder appendServer(final StringBuilder sb, final URL url) {
-        sb.append(url.getProtocol()).append("://");
-        sb.append(url.getHost());
-        final int httpPort = url.getPort();
-        if (-1 != httpPort && httpPort != url.getDefaultPort()) {
-            sb.append(":").append(httpPort);
-        }
-        return sb;
     }
 
     private static <T> StringBuilder buildHTMLFailureMessage(final StringBuilder sb, final Map<?, T> failures) {
@@ -620,40 +627,8 @@ public class Study extends MapEntity implements Entity, Session {
         return sb;
     }
 
-    public static <T> String buildFailureMessage(final Map<?, T> failures) {
-        final StringBuilder sb = new StringBuilder("<html>");
-        buildHTMLFailureMessage(sb, failures);
-        return sb.append("</html>").toString();
-    }
-
-
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.Session#getVariables()
-     */
-    public List<SessionVariable> getVariables(final Map<?, ?> params) {
-        final Project project = getSettings().getCurrentProject();
-        final LinkedHashSet<Variable> dvs = Sets.newLinkedHashSet();
-        try {
-            // This replaces variables in later scripts with similarly-name variables from
-            // earlier scripts. Therefore scripts whose variables should take precedence
-            // must appear earlier in the list.
-            // final Iterable<ScriptApplicator> applicators = project.getDicomScriptApplicators();
-            // for (final ScriptApplicator a : applicators) {
-            //    for (final Variable v : dvs) {
-            //        a.unify(v);
-            //    }
-            //    dvs.addAll(a.getVariables().values());
-            //}
-        } catch (Throwable t) {
-            logger.warn("unable to load script", t);
-            return Collections.emptyList();
-        }
-        final DicomObject o = series.isEmpty() ? null : series.get(0).getSampleObject();
-        final List<SessionVariable> vs = Lists.newArrayList();
-        for (final Variable dv : dvs) {
-            vs.add(DicomSessionVariable.getSessionVariable(dv, o));
-        }
-        return vs;
+    private PrearchiveCode getPrearchiveCode(final Project project) throws ExecutionException, InterruptedException {
+        final PrearchiveCode prearchiveCode = getSettings().getPrearchiveCodeOverride();
+        return prearchiveCode != null ? prearchiveCode : project.getPrearchiveCode();
     }
 }

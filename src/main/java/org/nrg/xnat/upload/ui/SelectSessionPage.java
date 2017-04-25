@@ -20,6 +20,7 @@ import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.io.MasterTrawler;
 import org.nrg.xnat.upload.net.xnat.SeriesImportFilterApplicatorRetriever;
 import org.nrg.xnat.upload.ui.SelectSessionAction.SessionSelectionListener;
+import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,14 +39,14 @@ import java.util.concurrent.Future;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public final class SelectSessionPage extends WizardPage implements SessionSelectionListener {
-    private static final String STEP_DESCRIPTION = "Verify selected session";
-    private static final String LONG_DESCRIPTION = "Review and verify selected session information";
+
+    private static final Logger logger = LoggerFactory.getLogger(SelectSessionPage.class);
 
     private SessionReviewPanel _current;
     private SeriesImportFilterApplicatorRetriever _filter = null;
 
     public static String getDescription() {
-        return STEP_DESCRIPTION;
+        return Messages.getPageTitle(SelectSessionPage.class);
     }
 
     private final ExecutorService executor = LoggingThreadPoolExecutor.newCachedThreadPool();
@@ -58,7 +59,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
 
     public SelectSessionPage(final String project) throws Exception {
         setLayout(new BorderLayout());
-        setLongDescription(LONG_DESCRIPTION);
+        setLongDescription(Messages.getPageDescription(SelectSessionPage.class));
         if (StringUtils.isNotBlank(project)) {
             _filter = new SeriesImportFilterApplicatorRetriever(project);
         }
@@ -106,7 +107,6 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
     }
 
     private class SessionLister implements Callable<List<Session>> {
-        private final Logger logger = LoggerFactory.getLogger(SessionLister.class);
         private final Container container;
         private final Collection<File> files;
 
@@ -114,10 +114,6 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
             this.container = container;
             this.files = Lists.newArrayList(files);
             logger.trace("initializing SessionLister from {}", files);
-        }
-
-        SessionLister(final Container container, final File[] files) {
-            this(container, Arrays.asList(files));
         }
 
         @Override
@@ -232,14 +228,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
     @Override
     protected void renderingPage() {
         if (null == sessionLister) {
-            final JFileChooser fc = (JFileChooser) getWizardData(SelectFilesPage.PRODUCT_NAME);
-            final File[] files, selected = fc.getSelectedFiles();
-            if (0 == selected.length) {
-                files = new File[]{fc.getCurrentDirectory()};
-            } else {
-                files = selected;
-            }
-            sessionLister = executor.submit(new SessionLister(this, files));
+            sessionLister = executor.submit(new SessionLister(this, getSettings().getSelectedFiles()));
         }
     }
 

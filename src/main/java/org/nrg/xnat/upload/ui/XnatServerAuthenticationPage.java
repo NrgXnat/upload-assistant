@@ -35,7 +35,7 @@ public final class XnatServerAuthenticationPage extends WizardPage {
 
     public XnatServerAuthenticationPage(final UploadAssistantSettings settings) throws Exception {
         setLayout(_layout = new CardLayout());
-        setLongDescription(Messages.getLongDescription(this.getClass()));
+        setLongDescription(Messages.getPageDescription(this.getClass()));
 
         _settings = settings;
 

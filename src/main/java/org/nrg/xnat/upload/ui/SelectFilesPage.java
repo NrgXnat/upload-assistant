@@ -11,36 +11,35 @@ package org.nrg.xnat.upload.ui;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
-import org.nrg.xnat.upload.application.UploadAssistantSettings;
+import org.nrg.xnat.upload.util.Messages;
 
 import javax.swing.*;
+import java.io.File;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Map;
 
-public class SelectFilesPage extends WizardPage {
-    public static final  String PRODUCT_NAME     = "*file-chooser*";
-    private static final String STEP_DESCRIPTION = "Select files";
-    private static final String LONG_DESCRIPTION = "Select the directory containing the session to be uploaded";
+import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
-    private final UploadAssistantSettings _settings;
-    private final JFileChooser            _chooser;
+public class SelectFilesPage extends WizardPage {
+    private final JFileChooser _chooser;
 
     public static String getDescription() {
-        return STEP_DESCRIPTION;
+        return Messages.getPageTitle(SelectFilesPage.class);
     }
 
-    public SelectFilesPage(final UploadAssistantSettings settings) {
-        _settings = settings;
+    public SelectFilesPage() {
         _chooser = new JFileChooser();
         _chooser.setControlButtonsAreShown(false);
         _chooser.setMultiSelectionEnabled(true);
         _chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
         _chooser.setAcceptAllFileFilterUsed(false);
         _chooser.setFileHidingEnabled(true);
-        _chooser.setName(PRODUCT_NAME);
-        if (_settings.getCurrentDirectory() != null) {
-            _chooser.setCurrentDirectory(_settings.getCurrentDirectory());
+        final File currentDirectory = getSettings().getCurrentDirectory();
+        if (currentDirectory != null) {
+            _chooser.setCurrentDirectory(currentDirectory);
         }
-        setLongDescription(LONG_DESCRIPTION);
+        setLongDescription(Messages.getPageDescription(SelectFilesPage.class));
     }
 
     /**
@@ -57,7 +56,6 @@ public class SelectFilesPage extends WizardPage {
     @Override
     public void renderingPage() {
         add(_chooser);
-        putWizardData(PRODUCT_NAME, _chooser);
     }
 
     /**
@@ -73,7 +71,11 @@ public class SelectFilesPage extends WizardPage {
      */
     @Override
     public WizardPanelNavResult allowNext(final String stepName, final Map settings, final Wizard wizard) {
-        _settings.setCurrentDirectory(_chooser.getCurrentDirectory());
+        getSettings().setCurrentDirectory(_chooser.getCurrentDirectory());
+
+        final File[] selected = _chooser.getSelectedFiles();
+        getSettings().setSelectedFiles(selected.length > 0 ? Arrays.asList(selected) : Collections.singletonList(_chooser.getCurrentDirectory()));
+
         return WizardPanelNavResult.PROCEED;
     }
 }

@@ -23,6 +23,7 @@ import org.nrg.xnat.upload.dcm.Study;
 import org.nrg.xnat.upload.net.*;
 import org.nrg.xnat.upload.ui.AssignSessionVariablesPage;
 import org.nrg.xnat.upload.ui.UploadResultPanel;
+import org.nrg.xnat.upload.util.Messages;
 import org.nrg.xnat.upload.util.Utils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -231,8 +232,7 @@ public final class EcatSession implements Session {
      * @see org.nrg.xnat.upload.data.Session#getVariables(java.util.Map)
      */
     @SuppressWarnings("unchecked")
-    public List<SessionVariable> getVariables(Map<?,?> params) {
-        final Project project = getSettings().getCurrentProject();
+    public List<SessionVariable> getVariables(final Project project) {
         final List<Variable> evs;
         try {
             final ScriptApplicator applicator = project.getEcatScriptApplicator();
@@ -438,7 +438,7 @@ public final class EcatSession implements Session {
     }
 
     // TODO: this is (almost) duplicate of method in Study
-    private boolean closeSession(final String path, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {
+    private void closeSession(final String path, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {
         final String session = getSettings().getSessionLabel();
         final URL baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();
 
@@ -447,7 +447,7 @@ public final class EcatSession implements Session {
             if (failures.isEmpty()) {
                 progress.setBusy("Committing session");
                 logger.trace("committing session {}", path);
-                final JSONRequestConnectionProcessor handler = new JSONRequestConnectionProcessor(buildCommitEntity(params));
+                final JSONRequestConnectionProcessor handler = new JSONRequestConnectionProcessor(buildCommitEntity());
                 
                 String queryParams = "?action=commit&SOURCE=uploader";
                 //add visit
@@ -471,72 +471,39 @@ public final class EcatSession implements Session {
                 // TODO: build summary, notify user
                 final UploadResultPanel resultPanel = new UploadResultPanel(session, Study.buildSessionViewURL(result, resultPath));
                 progress.finished(Summary.create(resultPanel, path));
-                return true;
             } else {
                 progress.failed(Study.buildFailureMessage(failures), false);
-                return false;
             }
         } catch (JSONException e) {
             logger.error("unable to write commit request entity", e);
-            return false;
         } catch (HttpException e) {
             logger.error("session commit failed", e);
             switch (e.getResponseCode()) {
                 case HttpURLConnection.HTTP_NOT_FOUND: {
-                    final StringBuilder sb = new StringBuilder("<h3>Resource not found (404)</h3>");
-                    sb.append("<p>The server at ");
-                    Study.appendServer(sb, baseURL);
-                sb.append(" is accessible but reports that the session resource ");
-                    sb.append(path);
-                    sb.append(" does not exist.</p>");
-                    sb.append("<p>Contact your XNAT system administrators for help.</p>");
-                    progress.failed(sb.toString(), true);
-                    return false;
+                    progress.failed(Messages.getMessage("error.http.notfound", Study.formatServer(baseURL), baseURL.getPath()), true);
+                    return;
                 }
 
                 case HttpURLConnection.HTTP_INTERNAL_ERROR: {
-                    final StringBuilder sb = new StringBuilder("<h3>Internal Server Error (500)</h3>");
-                    sb.append("<p>The server at ");
-                    Study.appendServer(sb, baseURL);
-                    sb.append(" is accessible but was unable to commit the requested session");
-                    sb.append(" due to an internal error.</p>");
-                    sb.append("<p>Please contact your XNAT system administrators for help.");
-                    sb.append(" A detailed description of the problem should be available");
-                    sb.append(" in the DICOM receiver log or the XNAT logs.</p>");
-                    progress.failed(sb.toString(), true);
-                    return false;
+                    progress.failed(Messages.getMessage("error.http.internal", Study.formatServer(baseURL)), true);
+                    return;
                 }
 
                 case HttpURLConnection.HTTP_CONFLICT: {
-                    final StringBuilder sb = new StringBuilder("<h3>Session data conflict</h3>");
-                    sb.append("<p>The server at ");
-                    Study.appendServer(sb, baseURL);
-                    sb.append(" reports a conflict between the uploaded data and a session in the archive.</p>");
-                    sb.append("<p>All or part of this session was previously uploaded. Go to the prearchive page ");
-                    sb.append("to archive the data just uploaded as a new session, or to merge it into an existing session.");
-                    progress.failed(sb.toString(), true);
-                    return false;
+                    progress.failed(Messages.getMessage("error.http.conflict", Study.formatServer(baseURL)), true);
+                    return;
                 }
 
                 default: {
-                    progress.failed("<h3>Unexpected error " + e.getResponseCode() + ": " + e.getMessage() + "</h3><p>Unable to commit uploaded session</p><p>Please contact your XNAT system administrators for help.</p>", true);
-                    return false;
+                    progress.failed(Messages.getMessage("error.http.unknown", e.getResponseCode(), e.getMessage()), true);
                 }
             }
         } catch (IOException e) {
             logger.error("Session commit failed", e);
-            final StringBuilder sb = new StringBuilder("<h3>Communications error</h3>");
-            sb.append("<p>The server at ");
-            Study.appendServer(sb, baseURL);
-            sb.append(" is inaccessible (");
-            sb.append(e.getMessage());
-            sb.append("). Please contact your XNAT system administrators for help.</p>");
-            progress.failed(sb.toString(), false);
-            return false;
+            progress.failed(Messages.getMessage("error.io.exception", Study.formatServer(baseURL), e.getMessage()), false);
         } catch (Throwable t) {
             logger.error("Session commit failed", t);
-            progress.failed("<h3>Application Error</h3><p>An error in the uploader (" + t + " prevented the session from being committed. Please contact your XNAT system administrators for help.</p>", false);
-            return false;
+            progress.failed(Messages.getMessage("error.total.failure", t.getMessage()), false);
         }
     }
 
@@ -544,7 +511,7 @@ public final class EcatSession implements Session {
         return "User canceled upload";
     }
 
-    private static <T> StringBuilder buildFailureMessage(final StringBuilder sb, final Map<File,T> failures) {
+    private static <T> void buildFailureMessage(final StringBuilder sb, final Map<File,T> failures) {
         final Multimap<T,File> inverse = LinkedHashMultimap.create();
         Multimaps.invertFrom(Multimaps.forMap(failures), inverse);
         final Multimap<Object,File> causes = Utils.consolidateKeys(inverse, 4);
@@ -553,6 +520,5 @@ public final class EcatSession implements Session {
             sb.append(files.size()).append(" files not uploaded: ").append(key);
             sb.append(LINE_SEPARATOR);
         }
-        return sb;
     }
 }

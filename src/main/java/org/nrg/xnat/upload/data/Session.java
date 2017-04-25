@@ -26,7 +26,7 @@ public interface Session {
 	long getSize();
 	Set<String> getModalities();
 	String getFormat();
-	List<SessionVariable> getVariables(Map<?,?> params);
+	List<SessionVariable> getVariables(final Project project);
 	boolean uploadTo(Map<?,?> params, UploadFailureHandler handler, ResultProgressHandle progress);
 	TimeZone getTimeZone();
 }

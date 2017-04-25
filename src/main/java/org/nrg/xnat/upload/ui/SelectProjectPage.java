@@ -30,9 +30,6 @@ import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public final class SelectProjectPage extends WizardPage implements ListSelectionListener {
-    private static final String STEP_DESCRIPTION = "Select project";
-    private static final String LONG_DESCRIPTION = "Select the project to which you will upload a session";
-
     private static final String PROJECTS_REST_PATH = "/data/projects?permissions=edit&dataType=xnat:subjectData";
 
     private final Logger logger = LoggerFactory.getLogger(SelectProjectPage.class);
@@ -41,7 +38,7 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
     private final           Dimension               dimension;
 
     public static String getDescription() {
-        return STEP_DESCRIPTION;
+        return Messages.getPageTitle(SelectProjectPage.class);
     }
 
     public SelectProjectPage(final Dimension dimension) throws IOException, JSONException {
@@ -62,7 +59,7 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
         this.dimension = dimension;
 
         setOpaque(true);
-        setLongDescription(LONG_DESCRIPTION);
+        setLongDescription(Messages.getPageDescription(SelectProjectPage.class));
         setCursor(Cursor.getDefaultCursor());
     }
 

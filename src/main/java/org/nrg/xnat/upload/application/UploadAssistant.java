@@ -47,8 +47,6 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.prefs.BackingStoreException;
 
-import static org.nrg.xnat.upload.data.SessionVariableNames.PREDEF_SESSION;
-
 @PintoApplication(value = "XNAT Upload Assistant", version = "property:version", copyright = "Copyright (c) 2017, Washington University School of Medicine")
 public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
@@ -241,28 +239,17 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                 params.put(SessionVariableNames.PROTOCOL_LABEL, new AssignedSessionVariable(SessionVariableNames.PROTOCOL_LABEL, protocolLabel));
             }
 
-            final String sessionLabel = _settings.getSessionLabel();
-            if (StringUtils.isNotBlank(sessionLabel)) {
-                _log.trace("session: {}", sessionLabel);
-                // TODO: SESSION_LABEL
-                params.put(PREDEF_SESSION, new AssignedSessionVariable("session-label", sessionLabel));
-            }
-
-            params.put(SessionVariableNames.WARN_ON_DUPE_SESSION_LABELS, new AssignedSessionVariable(SessionVariableNames.WARN_ON_DUPE_SESSION_LABELS, Boolean.toString(_settings.isWarnOnDupeSessionLabels())));
-            params.put(SessionVariableNames.ALLOW_OVERWRITE_ON_DUPE_SESSION_LABELS, new AssignedSessionVariable(SessionVariableNames.ALLOW_OVERWRITE_ON_DUPE_SESSION_LABELS, Boolean.toString(_settings.isAllowOverwriteOnDupeSessionLabels())));
-            params.put(SessionVariableNames.ALLOW_APPEND_ON_DUPE_SESSION_LABELS, new AssignedSessionVariable(SessionVariableNames.ALLOW_APPEND_ON_DUPE_SESSION_LABELS, Boolean.toString(_settings.isAllowAppendOnDupeSessionLabels())));
-
             // Allow the system configuration to override the session date confirmation page, but default to showing it.
             final Date scanDate = _settings.getScanDate();
             if (UIUtils.getConfirmSessionDatePage()) {
                 if (scanDate == null) {
-                    params.put(ConfirmSessionDatePage.PRODUCT_NAME, "no_session_date");
+                    getSettings().setCurrentSessionDate(Constants.NO_DATE);
                     pages.add(new ConfirmSessionDatePage());
                 } else if (scanDate.getTime() == 0) {
-                    params.put(ConfirmSessionDatePage.PRODUCT_NAME, scanDate);
+                    getSettings().setCurrentSessionDate(scanDate);
                 }
             }
-            pages.add(new SelectFilesPage(_settings));
+            pages.add(new SelectFilesPage());
             _log.trace("files");
             if (StringUtils.isBlank(projectName)) {
                 pages.add(new SelectSessionPage());

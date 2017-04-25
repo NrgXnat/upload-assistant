@@ -9,8 +9,8 @@
 
 package org.nrg.xnat.upload.net.xnat;
 
+import org.nrg.framework.constants.PrearchiveCode;
 import org.nrg.xnat.upload.net.StringResponseProcessor;
-import org.nrg.xnat.upload.util.PrearchiveCode;
 
 import java.util.concurrent.Callable;
 

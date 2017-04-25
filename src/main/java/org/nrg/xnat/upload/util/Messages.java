@@ -29,11 +29,11 @@ public class Messages {
     public static final String ERROR_TITLE_NOURLSUPPORT    = "error.title.nourlsupport";
     public static final String ERROR_MSG_NOURLSUPPORT      = "error.msg.nourlsupport";
 
-    public static String getStepDescription(final Class<?> clazz) {
-        return getResourceBundle().getString(StringUtils.lowerCase(clazz.getSimpleName()) + ".step");
+    public static String getPageTitle(final Class<?> clazz) {
+        return getResourceBundle().getString(StringUtils.lowerCase(clazz.getSimpleName()) + ".title");
     }
 
-    public static String getLongDescription(final Class<?> clazz) {
+    public static String getPageDescription(final Class<?> clazz) {
         return getResourceBundle().getString(StringUtils.lowerCase(clazz.getSimpleName()) + ".description");
     }
 
@@ -58,6 +58,21 @@ public class Messages {
      */
     public static String getMessage(final String key, final Object... args) {
         return MessageFormat.format(getResourceBundle().getString(key), args);
+    }
+
+    /**
+     * Gets an array of messages from the current locale with the specified keys.
+     *
+     * @param keys The keys for the resources to be retrieved.
+     *
+     * @return The requested resources in the same order as specified in the parameters.
+     */
+    public static List<String> getMessages(final String... keys) {
+        final List<String> messages = new ArrayList<>();
+        for (final String key : keys) {
+            messages.add(getMessage(getResourceBundle().getString(key)));
+        }
+        return messages;
     }
 
     /**
