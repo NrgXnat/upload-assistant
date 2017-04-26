@@ -16,16 +16,19 @@ import org.dcm4che2.data.Tag;
 import org.json.JSONException;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
-import org.nrg.dcm.edit.Variable;
+import org.nrg.dicom.mizer.service.AnonException;
 import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.framework.constants.PrearchiveCode;
+import org.nrg.xnat.upload.application.UploadAssistant;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.io.HttpUploadException;
 import org.nrg.xnat.upload.io.UploadStatisticsReporter;
 import org.nrg.xnat.upload.io.dcm.ZipSeriesUploader;
 import org.nrg.xnat.upload.net.HttpException;
 import org.nrg.xnat.upload.net.JSONRequestConnectionProcessor;
+import org.nrg.xnat.upload.net.XnatServer;
 import org.nrg.xnat.upload.ui.*;
 import org.nrg.xnat.upload.util.*;
 import org.slf4j.Logger;
@@ -42,6 +45,7 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.concurrent.*;
 
+import static org.nrg.xnat.upload.application.UploadAssistant.getMizerService;
 import static org.nrg.xnat.upload.ui.UIUtils.buildCommitEntity;
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
@@ -316,7 +320,8 @@ public class Study extends MapEntity implements Entity, Session {
             }
 
             // Build the URL for POSTing zips
-            final URL baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();
+            final XnatServer server = getSettings().getCurrentXnatServer();
+            final URL baseURL = server.getValidatedUrl();
             final URL dataPostURL;
             try {
                 final StringBuilder buffer = new StringBuilder(baseURL.toString());
@@ -353,7 +358,7 @@ public class Study extends MapEntity implements Entity, Session {
             for (final Series series : uploads) {
                 stats.addToSend(series.getSize());
                 final List<DEScript> scripts = new ArrayList<>();
-                final DEScript siteWide = getSettings().getCurrentXnatServer().getSiteWideAnonScript();
+                final DEScript siteWide = server.getSiteWideAnonScript();
                 if (siteWide != null) {
                     scripts.add(siteWide);
                 }
@@ -499,32 +504,36 @@ public class Study extends MapEntity implements Entity, Session {
         return sb.append("</html>").toString();
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.Session#getVariables()
+    /**
+     * {@inheritDoc}
      */
+    @Override
     public List<SessionVariable> getVariables(final Project project) {
-        final LinkedHashSet<Variable> dvs = Sets.newLinkedHashSet();
-        try {
-            // This replaces variables in later scripts with similarly-name variables from
-            // earlier scripts. Therefore scripts whose variables should take precedence
-            // must appear earlier in the list.
-            // final Iterable<ScriptApplicator> applicators = project.getDicomScriptApplicators();
-            // for (final ScriptApplicator a : applicators) {
-            //    for (final Variable v : dvs) {
-            //        a.unify(v);
-            //    }
-            //    dvs.addAll(a.getVariables().values());
-            //}
-        } catch (Throwable t) {
-            logger.warn("unable to load script", t);
-            return Collections.emptyList();
+        return Collections.emptyList();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<SessionVariable> getVariables(final DEScript... scripts) {
+        final MizerService service = getMizerService();
+        final Set<String> variables = Sets.newLinkedHashSet();
+        for (final DEScript script : scripts) {
+            if (script != null) {
+                try {
+                    variables.addAll(service.getReferencedVariables(script));
+                } catch (AnonException e) {
+                    logger.error("An error occurred processing an anonymization script: " + script.asString(), e);
+                }
+            }
         }
+
         final DicomObject o = series.isEmpty() ? null : series.get(0).getSampleObject();
         final List<SessionVariable> vs = Lists.newArrayList();
-        for (final Variable dv : dvs) {
-            vs.add(DicomSessionVariable.getSessionVariable(dv, o));
-        }
+//        for (final Variable dv : dvs) {
+//            vs.add(DicomSessionVariable.getSessionVariable(dv, o));
+//        }
         return vs;
     }
 

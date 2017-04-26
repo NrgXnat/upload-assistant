@@ -29,7 +29,7 @@ public class TextDicomVariableTest {
 	public void testSetValue() throws InvalidValueException {
 		final String val = "foo";
 		final Variable var = mock(Variable.class);
-		final TextDicomVariable tdv = new TextDicomVariable(var, mock(DicomObject.class));
+		final TextDicomVariable tdv = new TextDicomVariable(val, mock(DicomObject.class));
 		tdv.setValue(val);
 		verify(var).setValue(val);
 		assertEquals(val, tdv.getEditor().getText());
@@ -43,7 +43,7 @@ public class TextDicomVariableTest {
 		final Variable var = mock(Variable.class);
 		final ValueListener listener = mock(ValueListener.class);
 		final DocumentEvent docev = mock(DocumentEvent.class);
-		final TextDicomVariable tdv = new TextDicomVariable(var, mock(DicomObject.class));
+		final TextDicomVariable tdv = new TextDicomVariable("var", mock(DicomObject.class));
 		tdv.addListener(listener);
 		tdv.changedUpdate(docev);
 		verify(var).setValue(anyString());
@@ -58,7 +58,7 @@ public class TextDicomVariableTest {
 		final Variable var = mock(Variable.class);
 		final ValueListener listener = mock(ValueListener.class);
 		final DocumentEvent docev = mock(DocumentEvent.class);
-		final TextDicomVariable tdv = new TextDicomVariable(var, mock(DicomObject.class));
+		final TextDicomVariable tdv = new TextDicomVariable("var", mock(DicomObject.class));
 		tdv.addListener(listener);
 		tdv.insertUpdate(docev);
 		verify(var).setValue(anyString());
@@ -73,7 +73,7 @@ public class TextDicomVariableTest {
 		final Variable var = mock(Variable.class);
 		final ValueListener listener = mock(ValueListener.class);
 		final DocumentEvent docev = mock(DocumentEvent.class);
-		final TextDicomVariable tdv = new TextDicomVariable(var, mock(DicomObject.class));
+		final TextDicomVariable tdv = new TextDicomVariable("var", mock(DicomObject.class));
 		tdv.addListener(listener);
 		tdv.removeUpdate(docev);
 		verify(var).setValue(anyString());

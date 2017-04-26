@@ -175,17 +175,24 @@
 
     <dependencies>
 
-        <!-- NRG dependencies -->
+        <!-- Include the mizer but keep DE4 and DE6 out of scope for compilation. -->
         <dependency>
             <groupId>org.nrg.dicom</groupId>
             <artifactId>mizer</artifactId>
-            <!-- exclusions>
-                <exclusion>
-                    <groupId>org.nrg.dicom</groupId>
-                    <artifactId>dicom-edit4</artifactId>
-                </exclusion>
-            </exclusions -->
         </dependency>
+        <!-- This is to keep DE4- and DE6-isms from creeping into the code. -->
+        <!-- dependency>
+            <groupId>org.nrg.dicom</groupId>
+            <artifactId>dicom-edit4</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.nrg.dicom</groupId>
+            <artifactId>dicom-edit6</artifactId>
+            <scope>runtime</scope>
+        </dependency -->
+
+        <!-- NRG dependencies -->
         <dependency>
             <groupId>org.nrg</groupId>
             <artifactId>config</artifactId>
@@ -253,6 +260,7 @@
         <dependency>
             <groupId>org.swinglabs</groupId>
             <artifactId>wizard</artifactId>
+            <version>1.2-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>org.json</groupId>

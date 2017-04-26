@@ -22,18 +22,19 @@ import org.netbeans.spi.wizard.WizardController;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
 import org.nrg.dcm.SOPModel;
-import org.nrg.dcm.edit.MultipleInitializationException;
 import org.nrg.framework.constants.PrearchiveCode;
+import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.data.SessionVariable.InvalidValueException;
 import org.nrg.xnat.upload.dcm.DicomSessionVariable;
-import org.nrg.xnat.upload.dcm.SessionVariableValue;
+import org.nrg.xnat.upload.dcm.Study;
+import org.nrg.xnat.upload.ecat.EcatSession;
 import org.nrg.xnat.upload.ecat.EcatSessionVariable;
 import org.nrg.xnat.upload.net.xnat.PETTracerRetriever;
 import org.nrg.xnat.upload.net.xnat.ProjectSession;
 import org.nrg.xnat.upload.net.xnat.SessionMergingSetting;
 import org.nrg.xnat.upload.net.xnat.SessionScanCount;
-import org.nrg.xnat.upload.util.*;
+import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -47,8 +48,8 @@ import java.util.*;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
-import static org.nrg.xnat.upload.data.SessionVariableNames.*;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
+import static org.nrg.xnat.upload.data.SessionVariableNames.*;
 
 public final class AssignSessionVariablesPage extends WizardPage implements SessionVariableConsumer, PropertyChangeListener {
     private static final long serialVersionUID = -2786166512597463435L;
@@ -285,7 +286,11 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         final Map<String, SessionVariable> predefinedMappings = Maps.newLinkedHashMap();
         predefinedMappings.put(PROJECT, new AssignedSessionVariable(PROJECT, project.toString()).fixValue());
         predefinedMappings.put(SUBJECT, new AssignedSessionVariable(SUBJECT, subject.toString()).fixValue());
-        final String sessionLabel = getSettings().getSessionLabel();
+
+        final UploadAssistantSettings settings = getSettings();
+        final Project project = settings.getCurrentProject();
+
+        final String sessionLabel = settings.getSessionLabel();
         SessionVariable vSession = null;
         if (StringUtils.isNotBlank(sessionLabel)) {
             vSession = new AssignedSessionVariable(SESSION_LABEL, sessionLabel);
@@ -293,15 +298,23 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         }
 
         try {
-            if (getSettings().hasSelectedVisit() && getSettings().hasSelectedVisitModality()) {
+            if (settings.hasSelectedVisit() && settings.hasSelectedVisitModality()) {
                 predefinedMappings.put(SESSION_LABEL, vSession = buildSessionVariableFromVisit());
             }
         } catch (InterruptedException | ExecutionException e) {
             logger.error("", e);
         }
 
-        final LinkedList<SessionVariable> variables = Lists.newLinkedList(session.getVariables(getSettings().getCurrentProject()));
-        getSettings().setSessionVariables(variables);
+        final LinkedList<SessionVariable> variables;
+        if (session instanceof Study) {
+            variables = Lists.newLinkedList(session.getVariables(settings.getCurrentXnatServer().getSiteWideAnonScript(), project.getProjectAnonScript()));
+        } else if (session instanceof EcatSession) {
+            variables = Lists.newLinkedList(session.getVariables(project));
+        } else {
+            throw new RuntimeException("I don't know how to handle a session of type " + session.getClass().getName());
+        }
+
+        settings.setSessionVariables(variables);
         logger.trace("initialized session variables: {}", variables);
 
         final Set<String> modalities = session.getModalities();
@@ -350,7 +363,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             logger.trace("Found PET in session without predefined label");
             final Set<String> tracers = Sets.newLinkedHashSet();
             try {
-                tracers.addAll(project.getPETTracers());
+                tracers.addAll(this.project.getPETTracers());
             } catch (Throwable t) {
                 logger.error("error retrieving PET tracers", t);
                 tracers.clear();
@@ -366,19 +379,15 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         if (null != modalityLabel) {
             if (modalityLabel instanceof DicomSessionVariable) {
                 final DicomSessionVariable dsv = (DicomSessionVariable) modalityLabel;
-                try {
-                    if (null == tracer) {
-                        logger.trace("setting (hidden) modality label from lead modality {}", leadModality);
-                        dsv.setInitialValue(new org.nrg.dcm.edit.ConstantValue(leadModality));
-                    } else {
-                        logger.trace("setting (hidden) modality label from tracer variable {}", tracer);
-                        dsv.setInitialValue(new SessionVariableValue(tracer));
-                        tracer.addListener(dsv);
-                    }
-                    dsv.setIsHidden(true);
-                } catch (MultipleInitializationException exception) {
-                    logger.debug("Got MultipleInitializationException", exception);
+                if (null == tracer) {
+                    logger.trace("setting (hidden) modality label from lead modality {}", leadModality);
+                    dsv.setInitialValue(leadModality);
+                } else {
+                    logger.trace("setting (hidden) modality label from tracer variable {}", tracer);
+                    dsv.setInitialValue(tracer.getValue());
+                    tracer.addListener(dsv);
                 }
+                dsv.setIsHidden(true);
             } else if (modalityLabel instanceof EcatSessionVariable) {
                 final EcatSessionVariable esv = (EcatSessionVariable) modalityLabel;
                 try {
@@ -394,7 +403,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             }
         }
 
-        final ExcludingValueValidator excludeExistingSessions = getSessionExcluder(project);
+        final ExcludingValueValidator excludeExistingSessions = getSessionExcluder(this.project);
 
         logger.trace("starting upload for {}", predefinedMappings);
 
@@ -460,7 +469,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         }
 
         // Session name, like project and subject, must be available in the wizard params.
-        getSettings().setSessionLabel(vSession.getValue());
+        settings.setSessionLabel(vSession.getValue());
 
         addSessionIdentifiers(panel, predefinedMappings, variables);
 

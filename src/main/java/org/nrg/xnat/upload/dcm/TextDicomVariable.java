@@ -14,7 +14,6 @@ import javax.swing.event.DocumentListener;
 import javax.swing.text.Document;
 
 import org.dcm4che2.data.DicomObject;
-import org.nrg.dcm.edit.Variable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,9 +21,13 @@ final class TextDicomVariable extends DicomSessionVariable implements DocumentLi
 	private final Logger logger = LoggerFactory.getLogger(TextDicomVariable.class);
 	private final JTextField text;
 	
-	TextDicomVariable(final Variable v, final DicomObject sample) {
-		super(v, sample);
-		text = new JTextField(v.getValue());
+	TextDicomVariable(final String name, final DicomObject sample) {
+		this(name, null, sample);
+	}
+
+	TextDicomVariable(final String name, final String value, final DicomObject sample) {
+		super(name, sample);
+		text = new JTextField(value);
 		text.getDocument().addDocumentListener(this);
 	}
 	

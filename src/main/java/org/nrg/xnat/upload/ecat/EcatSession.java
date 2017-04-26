@@ -15,6 +15,7 @@ import org.joda.time.DateTimeZone;
 import org.json.JSONException;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
+import org.nrg.dicom.mizer.service.DEScript;
 import org.nrg.ecat.MatrixDataFile;
 import org.nrg.ecat.edit.ScriptApplicator;
 import org.nrg.ecat.edit.Variable;
@@ -195,6 +196,11 @@ public final class EcatSession implements Session {
      * @see org.nrg.xnat.upload.data.Session#getFormat()
      */
     public String getFormat() { return FORMAT; }
+
+    @Override
+    public List<SessionVariable> getVariables(final DEScript... scripts) {
+        return null;
+    }
 
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getID()

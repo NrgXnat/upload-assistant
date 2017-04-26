@@ -8,8 +8,11 @@
  */
 package org.nrg.xnat.upload.ui;
 
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONException;
+import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
+import org.netbeans.spi.wizard.WizardPanelNavResult;
 import org.nrg.framework.generics.GenericUtils;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.util.Messages;
@@ -17,31 +20,20 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
 import java.awt.*;
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.Collections;
+import java.util.*;
 import java.util.List;
-import java.util.Vector;
 
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
-public final class SelectProjectPage extends WizardPage implements ListSelectionListener {
-    private static final String PROJECTS_REST_PATH = "/data/projects?permissions=edit&dataType=xnat:subjectData";
-
-    private final Logger logger = LoggerFactory.getLogger(SelectProjectPage.class);
-
-    private final           JList<String>           list;
-    private final           Dimension               dimension;
-
+public final class SelectProjectPage extends WizardPage {
     public static String getDescription() {
         return Messages.getPageTitle(SelectProjectPage.class);
     }
 
-    public SelectProjectPage(final Dimension dimension) throws IOException, JSONException {
+    public SelectProjectPage(final Dimension dimensions) throws IOException, JSONException {
         super();
 
         // We could just load the JList with Project objects.  Instead, we load it with
@@ -51,87 +43,101 @@ public final class SelectProjectPage extends WizardPage implements ListSelection
         // creating lots of Projects.
         logger.trace("initializing SelectProjectPage; querying XNAT for project labels");
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        list = new JList<>();
-        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        list.addListSelectionListener(this);
-        list.addMouseListener(new DoubleClickListener(this));
+        _projects = new JList<>();
+        _projects.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        _projects.addMouseListener(new DoubleClickListener(this));
 
-        this.dimension = dimension;
+        this._dimensions = dimensions;
 
         setOpaque(true);
         setLongDescription(Messages.getPageDescription(SelectProjectPage.class));
         setCursor(Cursor.getDefaultCursor());
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.netbeans.spi.wizard.WizardPage#recycle()
+    /**
+     * Removes all existing controls to trigger re-rendering of the page.
      */
     public void recycle() {
         removeAll();
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.netbeans.spi.wizard.WizardPage#renderingPage()
+    /**
+     * {@inheritDoc}
      */
     public void renderingPage() {
         logger.trace("rendering SelectProjectPage");
         try {
-            //noinspection unchecked
             final List<String> projects = GenericUtils.convertToTypedList(getRestServer().getValues(PROJECTS_REST_PATH, "id"), String.class);
             if (projects.size() > 0) {
                 Collections.sort(projects);
-                list.setListData(new Vector<>(projects));
-                list.setEnabled(true);
-                logger.trace("SelectProjectPage ready with projects {}", Arrays.toString(list.getComponents()));
+                _projects.setListData(new Vector<>(projects));
+                _projects.setEnabled(true);
+                logger.trace("SelectProjectPage ready with projects {}", Arrays.toString(_projects.getComponents()));
             } else {
-                list.setListData(new Vector<>(Collections.singletonList(Messages.getMessage("selectprojectpage.noprojects.message", getSettings().getCurrentXnatServer().getAddress()))));
-                list.setEnabled(false);
+                _projects.setListData(new Vector<>(Collections.singletonList(Messages.getMessage("selectprojectpage.noprojects.message", getSettings().getCurrentXnatServer().getAddress()))));
+                _projects.setEnabled(false);
                 logger.trace("SelectProjectPage has no projects for server ", getSettings().getCurrentXnatServer().getAddress());
             }
         } catch (IOException e) {
             logger.error("An error occurred trying to retrieve the list of projects from the current server at " + getSettings().getCurrentXnatServer().getAddress(), e);
         }
-        final JScrollPane pane = new JScrollPane(list);
-        if (null != dimension) {
-            pane.setPreferredSize(dimension);
+        final JScrollPane pane = new JScrollPane(_projects);
+        if (null != _dimensions) {
+            pane.setPreferredSize(_dimensions);
         }
         add(pane);
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.netbeans.spi.wizard.WizardPage#validateContents(java.awt.Component, java.lang.Object)
+    /**
+     * Indicates whether the state of the page is valid.
+     *
+     * @param component The component to be validated.
+     * @param object    The object, usually an event.
+     *
+     * @return Returns null if the page state is valid, otherwise returns a message indicating what needs to be done.
      */
-    protected String validateContents(final Component component, final Object o) {
-        if (1 != list.getSelectedIndices().length) {
-            return "";
-        } else {
-            return null;
-        }
+    protected String validateContents(final Component component, final Object object) {
+        return _projects.isSelectionEmpty() ? "" : null;
     }
 
-    /*
-     * (non-Javadoc)
-     * @see javax.swing.event.ListSelectionListener#valueChanged(javax.swing.event.ListSelectionEvent)
+    /**
+     * Indicates whether the user can proceed to the next page. For this page, the current directory in the file chooser
+     * is set as the current directory in preferences to be reused for future operations. There are no checks that block
+     * the user's ability to proceed.
+     *
+     * @param stepName The name of the current step.
+     * @param settings Any settings for the current step.
+     * @param wizard   The current wizard.
+     *
+     * @return Returns <b>WizardPanelNavResult.PROCEED</b> in all cases.
      */
-    public void valueChanged(final ListSelectionEvent e) {
-        if (!e.getValueIsAdjusting()) {    // wait until selection is complete
-            final Project old = getSettings().getCurrentProject();
-            if (null != old) {
-                old.dispose();
-            }
-            getSettings().setCurrentProject(new Project(list.getSelectedValue()));
+    @Override
+    public WizardPanelNavResult allowNext(final String stepName, final Map settings, final Wizard wizard) {
+        final Project current = getSettings().getCurrentProject();
+        if (null != current) {
+            current.dispose();
         }
+        final String projectId = _projects.getSelectedValue();
+        if (StringUtils.isNotBlank(projectId)) {
+            final Project project = new Project(projectId);
+            getSettings().setCurrentProject(project);
+            return WizardPanelNavResult.PROCEED;
+        }
+        return WizardPanelNavResult.REMAIN_ON_PAGE;
     }
 
-    /*
-     * (non-Javadoc)
-     * @see java.awt.Component#toString()
+    /**
+     * {@inheritDoc}
      */
     public String toString() {
-        final Project old = getSettings().getCurrentProject();
-        return null == old ? "" : old.toString();
+        final Project project = getSettings().getCurrentProject();
+        return project != null ? project.toString() : "";
     }
+
+    private static final String PROJECTS_REST_PATH = "/data/projects?permissions=edit&dataType=xnat:subjectData";
+
+    private final Logger logger = LoggerFactory.getLogger(SelectProjectPage.class);
+
+    private final JList<String> _projects;
+    private final Dimension     _dimensions;
 }

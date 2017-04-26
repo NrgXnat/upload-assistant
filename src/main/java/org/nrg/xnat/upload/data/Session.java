@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.TimeZone;
 
 import org.netbeans.spi.wizard.ResultProgressHandle;
+import org.nrg.dicom.mizer.service.DEScript;
 
 public interface Session {
 	String getID();
@@ -26,6 +27,7 @@ public interface Session {
 	long getSize();
 	Set<String> getModalities();
 	String getFormat();
+	List<SessionVariable> getVariables(final DEScript... scripts);
 	List<SessionVariable> getVariables(final Project project);
 	boolean uploadTo(Map<?,?> params, UploadFailureHandler handler, ResultProgressHandle progress);
 	TimeZone getTimeZone();

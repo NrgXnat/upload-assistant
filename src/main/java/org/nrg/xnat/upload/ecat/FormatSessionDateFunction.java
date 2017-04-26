@@ -15,13 +15,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
-import org.nrg.dcm.edit.annotations.DicomEdit4Function;
 import org.nrg.ecat.edit.ScriptEvaluationException;
 import org.nrg.ecat.edit.ScriptFunction;
 import org.nrg.ecat.edit.Value;
 import org.nrg.xnat.upload.data.Session;
 
-@DicomEdit4Function(name = "formatSessionDate")
 public final class FormatSessionDateFunction implements ScriptFunction {
     public FormatSessionDateFunction(final Callable<Session> sessionSource) {
         this._sessionSource = sessionSource;
