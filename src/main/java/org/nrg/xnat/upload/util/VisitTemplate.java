@@ -15,7 +15,7 @@ import java.util.List;
 
 public class VisitTemplate implements VisitTemplateI {
 	private final String key;
-	private List<VisitOccurenceI> visits=Lists.newArrayList();
+	private List<VisitOccurrenceI> visits =Lists.newArrayList();
 	private final Project project;
 	
 	
@@ -24,7 +24,7 @@ public class VisitTemplate implements VisitTemplateI {
 		this.project=project;
 	}
 	
-	public void addVisit(VisitOccurenceI v){
+	public void addVisit(VisitOccurrenceI v){
 		this.visits.add(v);
 	}
 
@@ -32,18 +32,18 @@ public class VisitTemplate implements VisitTemplateI {
 	 * @see org.nrg.util.VisitTemplateI#getVisits()
 	 */
 	@Override
-	public List<VisitOccurenceI> getVisits() {
+	public List<VisitOccurrenceI> getVisits() {
 		return visits;
 	}
 
-	public void setVisits(List<VisitOccurenceI> visits) {
+	public void setVisits(List<VisitOccurrenceI> visits) {
 		this.visits = visits;
 	}
 
 	public void setVisits(JSONArray visits2) {
 		for(int i=0;i<visits2.length();i++){
 			JSONObject mod= visits2.getJSONObject(i);
-			addVisit(new VisitOccurence(mod,project));
+			addVisit(new VisitOccurrence(mod, project));
 		}
 	}
 
@@ -60,20 +60,20 @@ public class VisitTemplate implements VisitTemplateI {
 		this.project=project;
 	}
 		
-	public static class VisitOccurence implements VisitOccurenceI{
+	public static class VisitOccurrence implements VisitOccurrenceI {
 		private final String key;
 		private final String name;
 		private final String code;
 		private List<VisitModalityI> modalities =Lists.newArrayList();
 		private Subject              subject    =null;
 		
-		public VisitOccurence(String key, String name, String code){
+		public VisitOccurrence(String key, String name, String code){
 			this.name=name;
 			this.code=code;
 			this.key=key;
 		}
 		
-		public VisitOccurence(JSONObject json, Project project) throws JSONException{
+		public VisitOccurrence(JSONObject json, Project project) throws JSONException{
 			this(json.getString("key"),json.getString("name"),json.getString("code"));
 			
 			JSONArray modalities=json.getJSONArray("modalities");
@@ -84,7 +84,7 @@ public class VisitTemplate implements VisitTemplateI {
 		}
 
 		/* (non-Javadoc)
-		 * @see org.nrg.util.VisitOccurenceI#getModalities()
+		 * @see org.nrg.util.VisitOccurrenceI#getModalities()
 		 */
 		@Override
 		public List<VisitModalityI> getModalities() {
@@ -100,7 +100,7 @@ public class VisitTemplate implements VisitTemplateI {
 		}
 
 		/* (non-Javadoc)
-		 * @see org.nrg.util.VisitOccurenceI#getKey()
+		 * @see org.nrg.util.VisitOccurrenceI#getKey()
 		 */
 		@Override
 		public String getKey() {
@@ -108,7 +108,7 @@ public class VisitTemplate implements VisitTemplateI {
 		}
 
 		/* (non-Javadoc)
-		 * @see org.nrg.util.VisitOccurenceI#getName()
+		 * @see org.nrg.util.VisitOccurrenceI#getName()
 		 */
 		@Override
 		public String getName() {
@@ -116,7 +116,7 @@ public class VisitTemplate implements VisitTemplateI {
 		}
 
 		/* (non-Javadoc)
-		 * @see org.nrg.util.VisitOccurenceI#getCode()
+		 * @see org.nrg.util.VisitOccurrenceI#getCode()
 		 */
 		@Override
 		public String getCode() {
@@ -128,10 +128,10 @@ public class VisitTemplate implements VisitTemplateI {
 	     * @see java.lang.Object#equals(java.lang.Object)
 	     */
 	    public boolean equals(final Object o) {
-	        return o instanceof VisitOccurence
-	                && Objects.equal(key, ((VisitOccurence) o).getKey())
-	                && Objects.equal(name, ((VisitOccurence) o).getName())
-	                && Objects.equal(code, ((VisitOccurence) o).getCode());
+	        return o instanceof VisitOccurrence
+	                && Objects.equal(key, ((VisitOccurrence) o).getKey())
+	                && Objects.equal(name, ((VisitOccurrence) o).getName())
+	                && Objects.equal(code, ((VisitOccurrence) o).getCode());
 	    }
 
 	    /*
@@ -203,15 +203,15 @@ public class VisitTemplate implements VisitTemplateI {
 	}
 	
 	public static class VisitModality implements VisitModalityI{
-		private final String key;
-		private final String label;
-		private final String modality;
-		private final String display;
-		private final Project project;
-		private final VisitOccurenceI parent;
+		private final String           key;
+		private final String           label;
+		private final String           modality;
+		private final String           display;
+		private final Project          project;
+		private final VisitOccurrenceI parent;
 		private Subject subject=null;
 		
-		public VisitModality(String key, String label, String modality, String display, VisitOccurenceI parent, Project project){
+		public VisitModality(String key, String label, String modality, String display, VisitOccurrenceI parent, Project project){
 			this.label=label;
 			this.modality=modality;
 			this.display=display;
@@ -220,7 +220,7 @@ public class VisitTemplate implements VisitTemplateI {
 			this.project=project;
 		}
 		
-		public VisitModality(JSONObject json, VisitOccurenceI parent, Project project) throws JSONException {
+		public VisitModality(JSONObject json, VisitOccurrenceI parent, Project project) throws JSONException {
 			this(json.getString("key"),json.getString("label"),json.getString("type"),json.optString("display"),parent,project);
 		}
 		

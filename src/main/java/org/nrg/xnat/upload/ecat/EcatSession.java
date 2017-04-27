@@ -15,7 +15,7 @@ import org.joda.time.DateTimeZone;
 import org.json.JSONException;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
-import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.ecat.MatrixDataFile;
 import org.nrg.ecat.edit.ScriptApplicator;
 import org.nrg.ecat.edit.Variable;

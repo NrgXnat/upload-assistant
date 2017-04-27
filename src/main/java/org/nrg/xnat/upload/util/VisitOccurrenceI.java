@@ -6,24 +6,24 @@ import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.xnat.upload.data.Subject;
 
-public interface VisitOccurenceI {
+public interface VisitOccurrenceI {
 
-	List<VisitModalityI> getModalities();
+    List<VisitModalityI> getModalities();
 
-	String getKey();
+    String getKey();
 
-	String getName();
+    String getName();
 
-	String getCode();
-	
-	void setSubject(Subject subject);
+    String getCode();
 
-	Subject getSubject();
-	
+    void setSubject(Subject subject);
 
-	class VisitComparator implements Comparator<VisitOccurenceI> {
+    Subject getSubject();
+
+    @SuppressWarnings("unused")
+    class VisitComparator implements Comparator<VisitOccurrenceI> {
         @Override
-        public int compare(final VisitOccurenceI visit1, final VisitOccurenceI visit2) {
+        public int compare(final VisitOccurrenceI visit1, final VisitOccurrenceI visit2) {
             if (visit1.equals(visit2)) {
                 return 0;
             }
@@ -48,7 +48,5 @@ public interface VisitOccurenceI {
         }
     }
 
-
-	String getStatus();
-
+    String getStatus();
 }

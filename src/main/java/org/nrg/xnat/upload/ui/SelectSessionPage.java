@@ -207,6 +207,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
                 UIUtils.handleApplicationError(SelectSessionPage.this, exception);
             }
             setBusy(false);
+            userInputReceived(container, sessions);
             return sessions;
         }
     }

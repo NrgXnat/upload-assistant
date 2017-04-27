@@ -28,7 +28,7 @@ import org.nrg.xnat.upload.data.Subject;
 import org.nrg.xnat.upload.net.XnatServer;
 import org.nrg.xnat.upload.util.Messages;
 import org.nrg.xnat.upload.util.VisitModalityI;
-import org.nrg.xnat.upload.util.VisitOccurenceI;
+import org.nrg.xnat.upload.util.VisitOccurrenceI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -706,7 +706,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
         _prearchiveCodeOverride = prearchiveCodeOverride;
     }
 
-    public void setSelectedVisit(final VisitOccurenceI selectedVisit) {
+    public void setSelectedVisit(final VisitOccurrenceI selectedVisit) {
         _selectedVisit = selectedVisit;
     }
 
@@ -714,7 +714,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
         _selectedVisit = null;
     }
 
-    public VisitOccurenceI getSelectedVisit() {
+    public VisitOccurrenceI getSelectedVisit() {
         return _selectedVisit;
     }
 
@@ -780,7 +780,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     private Date                  _currentSessionDate;
     private List<File>            _selectedFiles;
     private PrearchiveCode        _prearchiveCodeOverride;
-    private VisitOccurenceI       _selectedVisit;
+    private VisitOccurrenceI      _selectedVisit;
     private VisitModalityI        _selectedVisitModality;
     private List<SessionVariable> _sessionVariables;
 

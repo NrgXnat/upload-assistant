@@ -85,29 +85,29 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     //to see if both dates occurred on the same day.  If there is data
     //in the hours and minutes, we return true if both dates are within
     // a 61 minute window of each other.
-    private boolean isSessionDateOk(Date d1, Date session, TimeZone sessionTimeZone) {
+    private boolean isSessionDateOk(final Date confirmed, final Date session, final TimeZone sessionTimeZone) {
         // if no date was passed into the application, confirmedDate has already been set to equal sessionDate
         if (unsetDate) {
             return true;
         } else {
-            Calendar cal = Calendar.getInstance();
-            cal.setTime(d1);
-            int hour = cal.get(Calendar.HOUR_OF_DAY);
-            int minute = cal.get(Calendar.MINUTE);
+            final Calendar calendar = Calendar.getInstance();
+            calendar.setTime(confirmed);
+            final int hour = calendar.get(Calendar.HOUR_OF_DAY);
+            final int minute = calendar.get(Calendar.MINUTE);
             if (hour == 0 && minute == 0) {
-                return DateUtils.isSameDay(d1, session);
+                return DateUtils.isSameDay(confirmed, session);
             } else {
                 //check the 61 minute window
                 if (sessionTimeZone != null) {
                     //if the session has a time zone, we have to deal with conversion...
-                    Calendar sessionCal = Calendar.getInstance();
+                    final Calendar sessionCal = Calendar.getInstance();
                     sessionCal.setTimeZone(sessionTimeZone);
                     sessionCal.setTime(session);
                     int sessionHour = sessionCal.get(Calendar.HOUR_OF_DAY);
                     //make sure the date is the same day (within 24 hours) and assure the hour is within 1 hour.
-                    return Math.abs(d1.getTime() - session.getTime()) < 86400000 && Math.abs(hour - sessionHour) <= 2;
+                    return Math.abs(confirmed.getTime() - session.getTime()) < 86400000 && Math.abs(hour - sessionHour) <= 2;
                 } else {
-                    return Math.abs(d1.getTime() - session.getTime()) < 7320000;
+                    return Math.abs(confirmed.getTime() - session.getTime()) < 7320000;
                 }
             }
         }
@@ -199,7 +199,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
               (!(modalities.contains("PT") || modalities.contains("PET")))))) {
             JOptionPane.showMessageDialog(this, Messages.getMessage("assignsessionvariablespage.unexpected.modality.message"), Messages.getMessage("assignsessionvariablespage.unexpected.modality.title"), JOptionPane.WARNING_MESSAGE);
         }
-        if (sessionDate == null && confirmedDate != null) {
+        if (sessionDate == null && confirmedDate != null && confirmedDate != Constants.NO_DATE) {
             JOptionPane.showMessageDialog(this, Messages.getMessage("assignsessionvariablespage.null.session.date.message"), Messages.getMessage("assignsessionvariablespage.null.session.date.title"), JOptionPane.WARNING_MESSAGE);
         } else if (!isSessionDateOk(confirmedDate, sessionDate, session.getTimeZone())) {
             JOptionPane.showMessageDialog(this, Messages.getMessage("assignsessionvariablespage.invalid.session.date.message"), Messages.getMessage("assignsessionvariablespage.invalid.session.date.title"), JOptionPane.ERROR_MESSAGE);
@@ -261,15 +261,13 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         allowOverwriteOnDupeSessionLabels = getSettings().isAllowOverwriteOnDupeSessionLabels();
         allowAppendOnDupeSessionLabels = getSettings().isAllowAppendOnDupeSessionLabels();
 
+        // Get the confirmed date that the user set in ConfirmSessionDatePage.
         confirmedDate = getSettings().getCurrentSessionDate();
-        // If we got a candidate for the confirmed date...
-        if (confirmedDate == null) {
-            // So if it's no session date, there's a good chance the session date is null. If so, initialize both
-            // of the dates so that they're matching and we can pass through the date-check logic cleanly.
-            if (sessionDate == null) {
-                sessionDate = new Date();
-            }
-            confirmedDate = sessionDate;
+
+        // If that confirmed date is NO_DATE (i.e. no date specified or unknown)...
+        if (confirmedDate == Constants.NO_DATE) {
+            // Then we're ignoring the session date. Set the two to the same value and set unsetDate to true.
+            sessionDate = confirmedDate;
             unsetDate = true;
         }
     }

@@ -12,8 +12,8 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Sets;
 import org.dcm4che2.data.Tag;
-import org.nrg.dicom.mizer.service.AnonException;
-import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.dicom.dicomedit.DEScript;
+import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.xnat.upload.dcm.Series;
 import org.nrg.xnat.upload.io.HttpUploadException;
 import org.nrg.xnat.upload.io.HttpUtils;
@@ -136,8 +136,8 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
                 logger.trace("sending {}", file);
                 try {
                     _zipper.addFileToZip(file, zipOutputStream, _zipper.getStopTagInputHandler());
-                } catch (AnonException e) {
-                    e.printStackTrace();
+                } catch (MizerException e) {
+                    logger.error("An exception occurred during anonymization of " + file.getAbsolutePath(), e);
                 }
             }
             if (SUCCESS_CODES.contains(connection.getResponseCode())) {

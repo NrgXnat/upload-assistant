@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.TimeZone;
 
 import org.netbeans.spi.wizard.ResultProgressHandle;
-import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.dicom.dicomedit.DEScript;
 
 public interface Session {
 	String getID();

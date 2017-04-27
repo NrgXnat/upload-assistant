@@ -16,12 +16,11 @@ import org.dcm4che2.data.Tag;
 import org.json.JSONException;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
-import org.nrg.dicom.mizer.service.AnonException;
-import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.dicom.dicomedit.DEScript;
+import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.framework.constants.PrearchiveCode;
-import org.nrg.xnat.upload.application.UploadAssistant;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.io.HttpUploadException;
 import org.nrg.xnat.upload.io.UploadStatisticsReporter;
@@ -357,8 +356,8 @@ public class Study extends MapEntity implements Entity, Session {
             final UploadStatisticsReporter stats = new UploadStatisticsReporter(progress);
             for (final Series series : uploads) {
                 stats.addToSend(series.getSize());
-                final List<DEScript> scripts = new ArrayList<>();
-                final DEScript siteWide = server.getSiteWideAnonScript();
+                final List<DEScript> scripts  = new ArrayList<>();
+                final DEScript       siteWide = server.getSiteWideAnonScript();
                 if (siteWide != null) {
                     scripts.add(siteWide);
                 }
@@ -523,7 +522,7 @@ public class Study extends MapEntity implements Entity, Session {
             if (script != null) {
                 try {
                     variables.addAll(service.getReferencedVariables(script));
-                } catch (AnonException e) {
+                } catch (MizerException e) {
                     logger.error("An error occurred processing an anonymization script: " + script.asString(), e);
                 }
             }

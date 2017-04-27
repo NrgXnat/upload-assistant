@@ -10,10 +10,11 @@
  */
 package org.nrg.xnat.upload.data;
 
+import com.google.common.base.Joiner;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
-import org.nrg.dicom.mizer.service.AnonException;
-import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.dicom.dicomedit.AnonException;
+import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.ecat.edit.ScriptApplicator;
 import org.nrg.ecat.edit.ScriptFunction;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
@@ -37,9 +38,6 @@ import java.util.concurrent.Future;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public class Project {
-    // IMPORTANT: This must stay in sync with the AUTO_ARCHIVE constant defined in org.nrg.xnat.archive.GradualDicomImporter.
-    public static final String AUTO_ARCHIVE = "autoArchive";
-
     public Project(final String name) {
         _name = name;
         _sessions = _executor.submit(new ProjectSessionLister(name));
@@ -68,7 +66,6 @@ public class Project {
         public Map<String, String> call() throws Exception {
             return _sessions.get().toMap();
         }
-
     }
 
     /**
@@ -92,9 +89,17 @@ public class Project {
     }
 
     public Collection<Subject> getSubjects() throws ExecutionException, InterruptedException {
+        final Map<String, String> subjectMap = _subjects.get();
+        _log.info("Adding {} subjects", subjectMap.size());
         final Collection<Subject> subjects = Sets.newLinkedHashSet();
-        for (final Map.Entry<String, String> subjectEntry : _subjects.get().entrySet()) {
+        for (final Map.Entry<String, String> subjectEntry : subjectMap.entrySet()) {
+            _log.info("Adding subject {}:{}", subjectEntry.getKey(), subjectEntry.getValue());
             subjects.add(new Subject(subjectEntry.getKey(), subjectEntry.getValue()));
+        }
+        if (_log.isInfoEnabled()) {
+            if (_newSubjects.size() > 0) {
+                _log.info("Adding new subjects {}", Joiner.on(", ").join(_newSubjects));
+            }
         }
         subjects.addAll(_newSubjects);
         return subjects;

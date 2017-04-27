@@ -114,7 +114,9 @@ public class SelectSubjectPage extends WizardPage {
                         final SortedSet<Subject> subjects = new TreeSet<>(new Subject.SubjectComparator());
                         subjects.addAll(_project.getSubjects());
                         for (final Subject subject : subjects) {
-                            listModel.addElement(subject);
+                            if (!listModel.contains(subject)) {
+                                listModel.addElement(subject);
+                            }
                         }
                         break;
                     } catch (InterruptedException retry) {

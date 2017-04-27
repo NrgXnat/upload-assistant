@@ -101,6 +101,20 @@ public final class SelectProjectPage extends WizardPage {
     }
 
     /**
+     * This always allows the user to go back, but removes the project object set in the settings object.
+     *
+     * @param stepName The name of the current step.
+     * @param settings Any settings for the current step.
+     * @param wizard   The current wizard.
+     *
+     * @return Returns <b>WizardPanelNavResult.PROCEED</b> in all cases.
+     */
+    public WizardPanelNavResult allowBack(String stepName, Map settings, Wizard wizard) {
+        getSettings().setCurrentProject(null);
+        return WizardPanelNavResult.PROCEED;
+    }
+
+    /**
      * Indicates whether the user can proceed to the next page. For this page, the current directory in the file chooser
      * is set as the current directory in preferences to be reused for future operations. There are no checks that block
      * the user's ability to proceed.

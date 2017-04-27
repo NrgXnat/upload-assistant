@@ -11,8 +11,8 @@ package org.nrg.xnat.upload.io.dcm;
 import com.google.common.io.ByteStreams;
 import org.dcm4che2.data.*;
 import org.dcm4che2.io.*;
-import org.nrg.dicom.mizer.service.AnonException;
-import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.dicom.dicomedit.DEScript;
+import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.xnat.upload.dcm.Series;
 import org.slf4j.Logger;
@@ -55,7 +55,7 @@ public class SeriesZipper {
         try {
             final int top = Collections.max(_mizer.getScriptTags(scripts));
             return new StopTagInputHandler(top + 1);
-        } catch (AnonException e) {
+        } catch (MizerException e) {
             return new StopTagInputHandler(Tag.PixelData - 1);
         }
     }
@@ -72,7 +72,7 @@ public class SeriesZipper {
             for (final File file : series.getFiles()) {
                 try {
                     addFileToZip(file, zos, getStopTagInputHandler());
-                } catch (AnonException e) {
+                } catch (MizerException e) {
                     logger.warn("An error occurred anonymizing the file " + file.getAbsolutePath(), e);
                 }
             }
@@ -95,7 +95,7 @@ public class SeriesZipper {
         }
     }
 
-    public void addFileToZip(final File file, final ZipOutputStream output, final DicomInputHandler handler) throws IOException, AnonException {
+    public void addFileToZip(final File file, final ZipOutputStream output, final DicomInputHandler handler) throws IOException, MizerException {
         final long remainder;
 
         // TODO: Not sure if this is the right place for this to happen, but it seems like it needs to be anonymized in the file before creating the DICOM input stream.
