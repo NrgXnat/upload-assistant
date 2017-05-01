@@ -32,16 +32,17 @@ public class ProjectAnonScriptRetriever implements Callable<String> {
         values.put("resource", "status");
         final Collection<?> status = getRestServer().getValues(new StrSubstitutor(values).replace(URL_TEMPLATE), "edit");
         _log.trace("project {} script status: {}", _project, status);
-        if (status.contains("true")) {
-            values.put("resource", "script");
-            final Collection<?> scripts = getRestServer().getValues(new StrSubstitutor(values).replace(URL_TEMPLATE), "script");
-            _log.trace("project {} script text: {}", _project, scripts);
-            for (final Object script : scripts) {
-                if (null == script) {
-                    continue;
-                }
-                return script.toString();
+        if (status.contains("false")) {
+            return null;
+        }
+        values.put("resource", "script");
+        final Collection<?> scripts = getRestServer().getValues(new StrSubstitutor(values).replace(URL_TEMPLATE), "script");
+        _log.trace("project {} script text: {}", _project, scripts);
+        for (final Object script : scripts) {
+            if (null == script) {
+                continue;
             }
+            return script.toString();
         }
         return null;
     }

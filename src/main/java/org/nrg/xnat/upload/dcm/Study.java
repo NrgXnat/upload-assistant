@@ -16,7 +16,7 @@ import org.dcm4che2.data.Tag;
 import org.json.JSONException;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
-import org.nrg.dicom.dicomedit.DEScript;
+import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
@@ -28,8 +28,11 @@ import org.nrg.xnat.upload.io.dcm.ZipSeriesUploader;
 import org.nrg.xnat.upload.net.HttpException;
 import org.nrg.xnat.upload.net.JSONRequestConnectionProcessor;
 import org.nrg.xnat.upload.net.XnatServer;
-import org.nrg.xnat.upload.ui.*;
-import org.nrg.xnat.upload.util.*;
+import org.nrg.xnat.upload.ui.UploadResultPanel;
+import org.nrg.xnat.upload.util.MapRegistry;
+import org.nrg.xnat.upload.util.Messages;
+import org.nrg.xnat.upload.util.Registry;
+import org.nrg.xnat.upload.util.Utils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -44,10 +47,8 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.concurrent.*;
 
-import static org.nrg.xnat.upload.application.UploadAssistant.getMizerService;
+import static org.nrg.xnat.upload.application.UploadAssistant.*;
 import static org.nrg.xnat.upload.ui.UIUtils.buildCommitEntity;
-import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
-import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public class Study extends MapEntity implements Entity, Session {
 
@@ -354,15 +355,22 @@ public class Study extends MapEntity implements Entity, Session {
             final Map<Future<Set<String>>, ZipSeriesUploader> uploaders = Maps.newHashMap();
             logger.trace("submitting uploaders for {}", uploads);
             final UploadStatisticsReporter stats = new UploadStatisticsReporter(progress);
+            final Properties properties = new Properties();
+            properties.setProperty("project", project.toString());
+            properties.setProperty("subject", subject.getLabel());
+            properties.setProperty("session", session);
+            properties.setProperty("modalitylabel", "MR");
             for (final Series series : uploads) {
                 stats.addToSend(series.getSize());
-                final List<DEScript> scripts  = new ArrayList<>();
-                final DEScript       siteWide = server.getSiteWideAnonScript();
+                final List<MizerContext> scripts  = new ArrayList<>();
+                final MizerContext siteWide = server.getSiteWideAnonScript();
                 if (siteWide != null) {
+                    siteWide.add(properties);
                     scripts.add(siteWide);
                 }
-                final DEScript projectSpecific = project.getProjectAnonScript();
+                final MizerContext projectSpecific = project.getProjectAnonScript();
                 if (projectSpecific != null) {
+                    projectSpecific.add(properties);
                     scripts.add(projectSpecific);
                 }
                 final ZipSeriesUploader uploader = new ZipSeriesUploader(dataPostURL, series, scripts, stats);
@@ -515,25 +523,25 @@ public class Study extends MapEntity implements Entity, Session {
      * {@inheritDoc}
      */
     @Override
-    public List<SessionVariable> getVariables(final DEScript... scripts) {
+    public List<SessionVariable> getVariables(final List<MizerContext> contexts) {
         final MizerService service = getMizerService();
         final Set<String> variables = Sets.newLinkedHashSet();
-        for (final DEScript script : scripts) {
-            if (script != null) {
+        for (final MizerContext context : contexts) {
+            if (context != null) {
                 try {
-                    variables.addAll(service.getReferencedVariables(script));
+                    variables.addAll(service.getReferencedVariables(context));
                 } catch (MizerException e) {
-                    logger.error("An error occurred processing an anonymization script: " + script.asString(), e);
+                    logger.error("An error occurred processing an anonymization script: " + context.toString(), e);
                 }
             }
         }
 
-        final DicomObject o = series.isEmpty() ? null : series.get(0).getSampleObject();
-        final List<SessionVariable> vs = Lists.newArrayList();
-//        for (final Variable dv : dvs) {
-//            vs.add(DicomSessionVariable.getSessionVariable(dv, o));
-//        }
-        return vs;
+        final DicomObject object = series.isEmpty() ? null : series.get(0).getSampleObject();
+        final List<SessionVariable> sessionVariables = Lists.newArrayList();
+        for (final String variable : variables) {
+            sessionVariables.add(DicomSessionVariable.getSessionVariable(variable, object));
+        }
+        return sessionVariables;
     }
 
     private boolean closeSession(final URL url, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {

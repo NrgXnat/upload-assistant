@@ -22,6 +22,7 @@ import org.netbeans.spi.wizard.WizardController;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
 import org.nrg.dcm.SOPModel;
+import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.framework.constants.PrearchiveCode;
 import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.data.*;
@@ -291,13 +292,13 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         final String sessionLabel = settings.getSessionLabel();
         SessionVariable vSession = null;
         if (StringUtils.isNotBlank(sessionLabel)) {
-            vSession = new AssignedSessionVariable(SESSION_LABEL, sessionLabel);
-            predefinedMappings.put(SESSION_LABEL, vSession);
+            vSession = new AssignedSessionVariable(SESSION, sessionLabel);
+            predefinedMappings.put(SESSION, vSession);
         }
 
         try {
             if (settings.hasSelectedVisit() && settings.hasSelectedVisitModality()) {
-                predefinedMappings.put(SESSION_LABEL, vSession = buildSessionVariableFromVisit());
+                predefinedMappings.put(SESSION, vSession = buildSessionVariableFromVisit());
             }
         } catch (InterruptedException | ExecutionException e) {
             logger.error("", e);
@@ -305,7 +306,16 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
 
         final LinkedList<SessionVariable> variables;
         if (session instanceof Study) {
-            variables = Lists.newLinkedList(session.getVariables(settings.getCurrentXnatServer().getSiteWideAnonScript(), project.getProjectAnonScript()));
+            final List<MizerContext> scripts = Lists.newArrayList();
+            final MizerContext siteWideAnonScript = settings.getCurrentXnatServer().getSiteWideAnonScript();
+            if (siteWideAnonScript != null) {
+                scripts.add(siteWideAnonScript);
+            }
+            final MizerContext projectAnonScript = project.getProjectAnonScript();
+            if (projectAnonScript != null) {
+                scripts.add(projectAnonScript);
+            }
+            variables = scripts.size() > 0 ? Lists.newLinkedList(session.getVariables(scripts)) : Lists.<SessionVariable>newLinkedList();
         } else if (session instanceof EcatSession) {
             variables = Lists.newLinkedList(session.getVariables(project));
         } else {
@@ -327,7 +337,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         for (final ListIterator<SessionVariable> i = variables.listIterator(); i.hasNext(); ) {
             final SessionVariable v = i.next();
             final String name = v.getName();
-            if (SESSION_LABEL.equals(name)) {
+            if (SESSION.equals(name)) {
                 vSession = v;
             } // no else clause: session might also be predefined and we want normal handling for that.
 
@@ -356,7 +366,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         }
 
         // If this is a PET study, allow the user to specify a tracer.
-        final boolean hasPETNoLabel = !predefinedMappings.containsKey(SESSION_LABEL) && (modalities.contains("PET") || modalities.contains("PT"));
+        final boolean hasPETNoLabel = !predefinedMappings.containsKey(SESSION) && (modalities.contains("PET") || modalities.contains("PT"));
         if (hasPETNoLabel) {
             logger.trace("Found PET in session without predefined label");
             final Set<String> tracers = Sets.newLinkedHashSet();
@@ -416,10 +426,10 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             // use the tracer instead of the modality string for PET
             assert null != tracer;
             logger.trace("building indexed tracer default session label from {}", tracer);
-            defaultSessionLabel = new IndexedDependentSessionVariable(SESSION_LABEL, tracer, subject + "_%s%d", excludeExistingSessions);
+            defaultSessionLabel = new IndexedDependentSessionVariable(SESSION, tracer, subject + "_%s%d", excludeExistingSessions);
         } else {
             logger.trace("building indexed modality default session label from {}", leadModality);
-            defaultSessionLabel = new IndexedDependentSessionVariable(SESSION_LABEL, predefinedMappings.get(SUBJECT), "%s_" + leadModality + "%d", excludeExistingSessions);
+            defaultSessionLabel = new IndexedDependentSessionVariable(SESSION, predefinedMappings.get(SUBJECT), "%s_" + leadModality + "%d", excludeExistingSessions);
         }
         if (null == vSession) {
             variables.addFirst(vSession = defaultSessionLabel);
@@ -511,7 +521,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             s = StringUtils.replace(s, "{" + entry.getKey() + "}", entry.getValue());
         }
 
-        return new AssignedSessionVariable(SESSION_LABEL, s);
+        return new AssignedSessionVariable(SESSION, s);
     }
 
     /**

@@ -11,7 +11,8 @@ package org.nrg.xnat.upload.io.dcm;
 import com.google.common.io.ByteStreams;
 import org.dcm4che2.data.*;
 import org.dcm4che2.io.*;
-import org.nrg.dicom.dicomedit.DEScript;
+import org.nrg.dicom.dicomedit.dicomObject.DicomObjectFactory;
+import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.xnat.upload.dcm.Series;
@@ -21,7 +22,6 @@ import org.slf4j.LoggerFactory;
 import java.io.*;
 import java.util.Collections;
 import java.util.List;
-import java.util.Properties;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -36,22 +36,20 @@ public class SeriesZipper {
     private final Logger logger = LoggerFactory.getLogger(SeriesZipper.class);
 
     private final MizerService        _mizer;
-    private final Properties          _context;
-    private final List<DEScript>      _scripts;
+    private final List<MizerContext>  _contexts;
     private final StopTagInputHandler _stopTagInputHandler;
 
-    public SeriesZipper(final List<DEScript> scripts) {
+    public SeriesZipper(final List<MizerContext> contexts) {
         _mizer = getMizerService();
-        _context = new Properties();
-        _scripts = scripts;
-        _stopTagInputHandler = makeStopTagInputHandler(scripts);
+        _contexts = contexts;
+        _stopTagInputHandler = makeStopTagInputHandler(contexts);
     }
 
     private static String removeCompressionSuffix(final String path) {
         return path.replaceAll("\\.[gG][zZ]$", "");
     }
 
-    private StopTagInputHandler makeStopTagInputHandler(final List<DEScript> scripts) {
+    private StopTagInputHandler makeStopTagInputHandler(final List<MizerContext> scripts) {
         try {
             final int top = Collections.max(_mizer.getScriptTags(scripts));
             return new StopTagInputHandler(top + 1);
@@ -98,9 +96,6 @@ public class SeriesZipper {
     public void addFileToZip(final File file, final ZipOutputStream output, final DicomInputHandler handler) throws IOException, MizerException {
         final long remainder;
 
-        // TODO: Not sure if this is the right place for this to happen, but it seems like it needs to be anonymized in the file before creating the DICOM input stream.
-        _mizer.anonymize(file, _context, _scripts);
-
         try (final FileInputStream fileInputStream = new FileInputStream(file);
              final BufferedInputStream buffer = new BufferedInputStream(file.getName().endsWith(".gz") ? new GZIPInputStream(fileInputStream) : fileInputStream);
              final DicomInputStream dicomInputStream = new DicomInputStream(buffer)) {
@@ -110,7 +105,6 @@ public class SeriesZipper {
             }
 
             final DicomObject dicomObject = dicomInputStream.readDicomObject();
-
             final TransferSyntax transferSyntax = TransferSyntax.valueOf(dicomObject.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian));
             if (transferSyntax.deflated() && null != handler) {
                 // Can't do a simple binary copy with deflated transfer syntax.
@@ -127,13 +121,17 @@ public class SeriesZipper {
             final TransferSyntax transferSyntaxDeflated = transferSyntax.deflated() ? TransferSyntax.ExplicitVRLittleEndian : transferSyntax;
 
             output.putNextEntry(new ZipEntry(removeCompressionSuffix(file.getPath())));
-            try (final DicomOutputStream dicomOutputStream = new DicomOutputStream(output)) {
-                dicomOutputStream.setAutoFinish(false);          // Don't let DicomOutputStream finish the ZipOutputStream.
-                final DicomObject outputDicomObject = new BasicDicomObject();
-                outputDicomObject.initFileMetaInformation(dicomObject.getString(Tag.SOPClassUID), dicomObject.getString(Tag.SOPInstanceUID), transferSyntaxDeflated.uid());
-                dicomOutputStream.writeFileMetaInformation(outputDicomObject);
-                dicomOutputStream.writeDataset(dicomObject, transferSyntaxDeflated);
-            }
+
+            final DicomOutputStream dicomOutputStream = new DicomOutputStream(output);
+            dicomOutputStream.setAutoFinish(false);          // Don't let DicomOutputStream finish the ZipOutputStream.
+
+            final DicomObject outputDicomObject = new BasicDicomObject();
+            outputDicomObject.initFileMetaInformation(dicomObject.getString(Tag.SOPClassUID), dicomObject.getString(Tag.SOPInstanceUID), transferSyntaxDeflated.uid());
+            dicomOutputStream.writeFileMetaInformation(outputDicomObject);
+
+            _mizer.anonymize(DicomObjectFactory.newInstance(dicomObject), _contexts);
+            dicomOutputStream.writeDataset(dicomObject, transferSyntaxDeflated);
+
             if (null != handler) {
                 buffer.reset();
                 remainder = ByteStreams.copy(buffer, output);

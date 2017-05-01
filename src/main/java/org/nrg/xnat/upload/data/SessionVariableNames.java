@@ -14,12 +14,11 @@ import org.nrg.xnat.upload.ui.SelectSubjectPage;
 public final class SessionVariableNames {
 	private SessionVariableNames() {}
 	
-	public static final String PROJECT = "project";
-	public static final String SUBJECT = "subject";
-	public static final String SESSION = "session";
-	public static final String SESSION_LABEL = "session-label";
+	public static final String PROJECT        = "project";
+	public static final String SUBJECT        = "subject";
+	public static final String SESSION        = "session";
 	public static final String MODALITY_LABEL = "modalityLabel";
-	public static final String VISIT_LABEL = "*visit*";  //asterisks to avoid any problems with the anon script. this prevents visit from becoming a variable.
+	public static final String VISIT_LABEL    = "*visit*";  //asterisks to avoid any problems with the anon script. this prevents visit from becoming a variable.
 	public static final String PROTOCOL_LABEL = "*protocol*";  //asterisks to avoid any problems with the anon script. this prevents protocol from becoming a variable.
 
     public static final String TRACER = "tracer";

@@ -9,8 +9,9 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
-import org.nrg.dicom.dicomedit.AnonException;
-import org.nrg.dicom.dicomedit.DEScript;
+import org.nrg.dicom.mizer.service.MizerContext;
+import org.nrg.dicom.mizer.service.MizerException;
+import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.xnat.upload.ui.UIUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,8 +23,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static org.nrg.xnat.upload.ui.UIUtils.VERIFY_XNAT_PATH;
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
+import static org.nrg.xnat.upload.ui.UIUtils.VERIFY_XNAT_PATH;
 
 /**
  * Contains data about an XNAT server instance.
@@ -249,7 +250,7 @@ public class XnatServer {
      * @return The site-wide anonymization script.
      */
     @JsonIgnore
-    public DEScript getSiteWideAnonScript() {
+    public MizerContext getSiteWideAnonScript() {
         try {
             if (_siteWideAnonScript == null) {
                 try {
@@ -265,10 +266,16 @@ public class XnatServer {
                     throw e;
                 }
             }
-            return StringUtils.equals(_siteWideAnonScript, "disabled") ? null : new DEScript(_siteWideAnonScript);
+            if (StringUtils.equals(_siteWideAnonScript, "disabled")) {
+                return null;
+            }
+            final MizerContextWithScript context = new MizerContextWithScript();
+            context.setScript(_siteWideAnonScript);
+            return context;
         } catch (IOException e) {
             _log.error("An error occurred trying to read the site-wide anonymization script from " + getAddress(), e);
-        } catch (AnonException e) {
+        } catch (MizerException e) {
+            // TODO: Handle this better.
             _log.error("An error occurred parsing the site-wide anonymization script from " + getAddress(), e);
         }
         return null;
@@ -277,6 +284,7 @@ public class XnatServer {
     /**
      * Clears any saved site-wide anonymization script to allow for re-querying the server.
      */
+    @SuppressWarnings("unused")
     public void refreshSiteWideAnonScript() {
         _siteWideAnonScript = null;
     }

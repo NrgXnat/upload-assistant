@@ -12,7 +12,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Sets;
 import org.dcm4che2.data.Tag;
-import org.nrg.dicom.dicomedit.DEScript;
+import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.xnat.upload.dcm.Series;
 import org.nrg.xnat.upload.io.HttpUploadException;
@@ -28,10 +28,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.zip.ZipOutputStream;
 
@@ -57,11 +54,11 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
 
     public ZipSeriesUploader(final URL url,
                              final Series series,
-                             final List<DEScript> scripts,
+                             final List<MizerContext> contexts,
                              final UploadStatisticsReporter progress) {
         _url = url;
         _series = series;
-        _zipper = new SeriesZipper(scripts);
+        _zipper = new SeriesZipper(contexts);
         _progress = progress;
     }
 

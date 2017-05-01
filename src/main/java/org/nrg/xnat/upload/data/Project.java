@@ -13,8 +13,10 @@ package org.nrg.xnat.upload.data;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
-import org.nrg.dicom.dicomedit.AnonException;
-import org.nrg.dicom.dicomedit.DEScript;
+import org.apache.commons.lang3.StringUtils;
+import org.nrg.dicom.mizer.service.MizerContext;
+import org.nrg.dicom.mizer.service.MizerException;
+import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.ecat.edit.ScriptApplicator;
 import org.nrg.ecat.edit.ScriptFunction;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
@@ -118,13 +120,20 @@ public class Project {
         return _sessions.get();
     }
 
-    public DEScript getProjectAnonScript() {
+    public MizerContext getProjectAnonScript() {
         try {
             final String scriptAsString = _anonScript.get();
-            return new DEScript(scriptAsString);
+            if (StringUtils.isBlank(scriptAsString)) {
+                return null;
+            }
+            final MizerContextWithScript context = new MizerContextWithScript();
+            context.setScript(scriptAsString);
+            context.setElement("sessions", getSessionLabels().toMap());
+            return context;
         } catch (InterruptedException | ExecutionException e) {
             _log.error("An error occurred trying to retrieve the anonymization script for the project " + _name, e);
-        } catch (AnonException e) {
+        } catch (MizerException  e) {
+            // TODO: Handle this better.
             _log.error("An error occurred trying to parse the anonymization script for the project " + _name, e);
         }
         return null;
