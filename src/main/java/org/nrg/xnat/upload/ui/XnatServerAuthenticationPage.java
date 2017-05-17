@@ -25,6 +25,9 @@ import java.util.Map;
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 
 public final class XnatServerAuthenticationPage extends WizardPage {
+    public static final String AUTHENTICATION_PANEL_NAME = XnatServerAuthenticationPanel.class.getName();
+    public static final String CONFIGURATION_PANEL_NAME  = XnatServerConfigurationPanel.class.getName();
+
     public static String getDescription() {
         return Messages.getMessage("xnatserverauthenticationpage.step");
     }
@@ -59,8 +62,8 @@ public final class XnatServerAuthenticationPage extends WizardPage {
      */
     @Override
     public WizardPanelNavResult allowNext(final String stepName, final Map settings, final Wizard wizard) {
-        final XnatServer server   = _authenticationPanel.getSelectedXnatServer();
-        final char[]     password = _authenticationPanel.getPassword();
+        final XnatServer server = _authenticationPanel.getSelectedXnatServer();
+        final char[] password = _authenticationPanel.getPassword();
         if (ArrayUtils.isNotEmpty(password)) {
             server.setPassword(password);
         }
@@ -180,9 +183,6 @@ public final class XnatServerAuthenticationPage extends WizardPage {
         _layout.show(this, card);
         revalidate();
     }
-
-    private static final String AUTHENTICATION_PANEL_NAME = XnatServerAuthenticationPanel.class.getName();
-    private static final String CONFIGURATION_PANEL_NAME  = XnatServerConfigurationPanel.class.getName();
 
     private final UploadAssistantSettings       _settings;
     private final CardLayout                    _layout;

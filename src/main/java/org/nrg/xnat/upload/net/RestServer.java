@@ -254,7 +254,10 @@ public class RestServer {
         try {
             try {
                 final HttpURLConnection connection = getNewConnection(url, "GET", false, getConnectionHeaders(authentication));
-                connection.getResponseCode();
+                final int response = connection.getResponseCode();
+                if (response == 503) {
+                    throw new ConnectException();
+                }
                 return connection;
             } catch (SSLHandshakeException e) {
                 if (allowUnverifiedHttps) {
