@@ -11,6 +11,7 @@ package org.nrg.xnat.upload.dcm;
 import com.google.common.base.Predicate;
 import com.google.common.base.Strings;
 import com.google.common.collect.*;
+import org.apache.commons.lang3.StringUtils;
 import org.dcm4che2.data.DicomObject;
 import org.dcm4che2.data.Tag;
 import org.json.JSONException;
@@ -19,8 +20,10 @@ import org.netbeans.spi.wizard.Summary;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.MizerService;
+import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.framework.constants.PrearchiveCode;
+import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.io.HttpUploadException;
 import org.nrg.xnat.upload.io.UploadStatisticsReporter;
@@ -48,6 +51,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 import static org.nrg.xnat.upload.application.UploadAssistant.*;
+import static org.nrg.xnat.upload.data.SessionVariableNames.*;
 import static org.nrg.xnat.upload.ui.UIUtils.buildCommitEntity;
 
 public class Study extends MapEntity implements Entity, Session {
@@ -61,13 +65,16 @@ public class Study extends MapEntity implements Entity, Session {
         add(Tag.StudyTime);
     }});
 
-    public static final String PREVENT_ANON = "prevent_anon";
+    public static final String PREVENT_ANON        = "prevent_anon";
     public static final String PREVENT_AUTO_COMMIT = "prevent_auto_commit";
-    public static final String SOURCE = "SOURCE";
+    public static final String SOURCE              = "SOURCE";
 
-    private final Logger logger = LoggerFactory.getLogger(Study.class);
-    private final Registry<Series> series = new MapRegistry<>(new TreeMap<Series, Series>());
-    private final Date dateTime;
+    private static final Logger logger = LoggerFactory.getLogger(Study.class);
+
+    private final Registry<Series> _seriesRegistry = new MapRegistry<>(new TreeMap<Series, Series>());
+    private final Date                           dateTime;
+    private final XnatServer                     _server;
+    private final Future<MizerContextWithScript> _siteWideScript;
 
     public Study(final String uid, final Date dateTime, final String id, final String accessionNumber, final String description) {
         put(Tag.StudyInstanceUID, uid);
@@ -79,22 +86,25 @@ public class Study extends MapEntity implements Entity, Session {
         put(Tag.StudyID, id);
         put(Tag.AccessionNumber, accessionNumber);
         put(Tag.StudyDescription, description);
+
+        _server = getSettings().getCurrentXnatServer();
+        _siteWideScript = _server.getSiteWideAnonScript();
     }
 
     public Study(final DicomObject o) {
         this(o.getString(Tag.StudyInstanceUID),
-                Utils.getDateTime(o, Tag.StudyDate, Tag.StudyTime),
-                o.getString(Tag.StudyID),
-                o.getString(Tag.AccessionNumber),
-                o.getString(Tag.StudyDescription));
+             Utils.getDateTime(o, Tag.StudyDate, Tag.StudyTime),
+             o.getString(Tag.StudyID),
+             o.getString(Tag.AccessionNumber),
+             o.getString(Tag.StudyDescription));
     }
 
     public Study(final DicomObject o, final String suggestedModality) {
         this(o.getString(Tag.StudyInstanceUID),
-                Utils.getDateTime(o, Tag.StudyDate, Tag.StudyTime),
-                o.getString(Tag.StudyID),
-                o.getString(Tag.AccessionNumber),
-                o.getString(Tag.StudyDescription));
+             Utils.getDateTime(o, Tag.StudyDate, Tag.StudyTime),
+             o.getString(Tag.StudyID),
+             o.getString(Tag.AccessionNumber),
+             o.getString(Tag.StudyDescription));
         put(Tag.Modality, suggestedModality);
     }
 
@@ -137,7 +147,7 @@ public class Study extends MapEntity implements Entity, Session {
      */
     public int getFileCount() {
         int count = 0;
-        for (final Series s : series) {
+        for (final Series s : _seriesRegistry) {
             count += s.getFileCount();
         }
         return count;
@@ -165,7 +175,7 @@ public class Study extends MapEntity implements Entity, Session {
      */
     public Set<String> getModalities() {
         final Set<String> modalities = Sets.newLinkedHashSet();
-        for (final Series s : series) {
+        for (final Series s : _seriesRegistry) {
             modalities.addAll(s.getModalities());
         }
         return modalities;
@@ -176,21 +186,22 @@ public class Study extends MapEntity implements Entity, Session {
      * @see org.nrg.xnat.upload.data.Session#getScanCount()
      */
     public int getScanCount() {
-        return series.size();
+        return _seriesRegistry.size();
     }
 
-    public Series getSeries(final DicomObject o, final File f) {
-        final Series s = series.get(new Series(this, o));
-        s.addFile(f, o);
-        return s;
+    @SuppressWarnings("UnusedReturnValue")
+    public Series getSeries(final DicomObject object, final File file) {
+        final Series series = _seriesRegistry.get(new Series(this, object));
+        series.addFile(file, object);
+        return series;
     }
 
     /*
      * (non-Javadoc)
-     * @see Entity#getSeries()
+     * @see Entity#getSeriesRegistry()
      */
-    public Collection<Series> getSeries() {
-        return series.getAll();
+    public Collection<Series> getSeriesRegistry() {
+        return _seriesRegistry.getAll();
     }
 
     /*
@@ -199,7 +210,7 @@ public class Study extends MapEntity implements Entity, Session {
      */
     public long getSize() {
         long size = 0;
-        for (final Series s : series) {
+        for (final Series s : _seriesRegistry) {
             size += s.getSize();
         }
         return size;
@@ -226,7 +237,7 @@ public class Study extends MapEntity implements Entity, Session {
             return true;
         }
 
-        final Study that = (Study) o;
+        final Study  that                 = (Study) o;
         final Object thisStudyInstanceUid = get(Tag.StudyInstanceUID);
         final Object thatStudyInstanceUid = that.get(Tag.StudyInstanceUID);
 
@@ -251,20 +262,21 @@ public class Study extends MapEntity implements Entity, Session {
     public int hashCode() {
         final Object modality = get(Tag.Modality);
         return modality == null
-                ? com.google.common.base.Objects.hashCode(get(Tag.StudyInstanceUID))
-                : com.google.common.base.Objects.hashCode(get(Tag.StudyInstanceUID), get(Tag.Modality));
+               ? com.google.common.base.Objects.hashCode(get(Tag.StudyInstanceUID))
+               : com.google.common.base.Objects.hashCode(get(Tag.StudyInstanceUID), get(Tag.Modality));
     }
 
     /**
      * Provides a study identifier that is as unique and verbose as possible.
      *
      * @return The study identifier.
+     *
      * @see java.lang.Object#toString()
      */
     @Override
     public String toString() {
-        final StringBuilder builder = new StringBuilder("DICOM ");
-        final Object modality = get(Tag.Modality);
+        final StringBuilder builder  = new StringBuilder("DICOM ");
+        final Object        modality = get(Tag.Modality);
         if (modality != null) {
             builder.append(modality).append(" ");
         }
@@ -289,16 +301,16 @@ public class Study extends MapEntity implements Entity, Session {
      * (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#uploadTo(java.util.Map, org.nrg.upload.data.UploadFailureHandler, org.netbeans.spi.wizard.ResultProgressHandle)
      */
-    public boolean uploadTo(final Map<?, ?> params, final UploadFailureHandler failureHandler, final ResultProgressHandle progress) {
+    public boolean uploadTo(final Map<?, ?> parameters, final UploadFailureHandler failureHandler, final ResultProgressHandle progress) {
         final long uploadStart = new Date().getTime();
         try {
             int fileCount = getFileCount();
             progress.setProgress(0, fileCount);
             progress.setBusy("Building session manifest");
 
-            final List<Series> uploads = Lists.newArrayList(Iterables.filter(series, new Predicate<Series>() {
-                public boolean apply(final Series s) {
-                    return s.isUploadAllowed();
+            final List<Series> uploads = Lists.newArrayList(Iterables.filter(_seriesRegistry, new Predicate<Series>() {
+                public boolean apply(final Series series) {
+                    return series.isUploadAllowed();
                 }
             }));
             if (uploads.isEmpty()) {
@@ -306,22 +318,22 @@ public class Study extends MapEntity implements Entity, Session {
                 return false;
             }
 
-            final Project project = getSettings().getCurrentProject();
-            final Subject subject = getSettings().getCurrentSubject();
-            final String session = getSettings().getSessionLabel();
-            String visit = null;
-            if (params.get(SessionVariableNames.VISIT_LABEL) != null) {
-                visit = ((SessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue();
-            }
+            final UploadAssistantSettings settings = getSettings();
+            final Project                 project  = settings.getCurrentProject();
+            final Subject                 subject  = settings.getCurrentSubject();
+            final String                  session  = settings.getSessionLabel().getValue();
 
-            String protocol = null;
-            if (params.get(SessionVariableNames.PROTOCOL_LABEL) != null) {
-                protocol = ((SessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue();
-            }
+            final Map<String, SessionVariable> variables = settings.getSessionVariables();
+            final String                       visit     = variables.containsKey(VISIT_LABEL) ? variables.get(VISIT_LABEL).getValue() : null;
+            final String                       protocol  = variables.containsKey(PROTOCOL_LABEL) ? variables.get(PROTOCOL_LABEL).getValue() : null;
+
+            final Properties properties = new Properties();
+            properties.setProperty(PROJECT, project.toString());
+            properties.setProperty(SUBJECT, subject.getLabel());
+            properties.setProperty(SESSION, session);
 
             // Build the URL for POSTing zips
-            final XnatServer server = getSettings().getCurrentXnatServer();
-            final URL baseURL = server.getValidatedUrl();
+            final URL baseURL = _server.getValidatedUrl();
             final URL dataPostURL;
             try {
                 final StringBuilder buffer = new StringBuilder(baseURL.toString());
@@ -329,13 +341,16 @@ public class Study extends MapEntity implements Entity, Session {
                 buffer.append("&PROJECT_ID=").append(project);
                 buffer.append("&SUBJECT_ID=").append(subject);
                 buffer.append("&EXPT_LABEL=").append(session);
-                if (!Strings.isNullOrEmpty(visit)) {
+                if (StringUtils.isNotBlank(visit)) {
                     buffer.append("&VISIT=").append(visit);
+                    properties.setProperty(VISIT_LABEL, visit);
                 }
-                if (!Strings.isNullOrEmpty(protocol)) {
+                if (StringUtils.isNotBlank(protocol)) {
                     buffer.append("&PROTOCOL=").append(protocol);
+                    properties.setProperty(PROTOCOL_LABEL, visit);
                 }
                 buffer.append("&rename=true&" + PREVENT_ANON + "=true&" + PREVENT_AUTO_COMMIT + "=true&" + SOURCE + "=uploader");
+
                 // TODO I'm not sure that this part will work at all. Check compatibility with Importer query variables.
                 final PrearchiveCode prearchiveCode = getPrearchiveCode(project);
                 if (prearchiveCode != null) {
@@ -346,24 +361,28 @@ public class Study extends MapEntity implements Entity, Session {
                 throw new RuntimeException(e);
             }
 
-            final int nThreads = getSettings().getUploadThreads();
+            // Get any session variables that we haven't already set.
+            for (final String name : variables.keySet()) {
+                if (!StringUtils.equalsAny(name, PROJECT, SUBJECT, SESSION, VISIT_LABEL, PROTOCOL_LABEL)) {
+                    properties.setProperty(name, variables.get(name).getValue());
+                }
+            }
+
+            final int nThreads = settings.getUploadThreads();
 
             progress.setBusy("Preparing upload...");
             logger.trace("creating thread pool and executors");
-            final ExecutorService executor = LoggingThreadPoolExecutor.newFixedThreadPool(nThreads);
-            final CompletionService<Set<String>> completionService = new ExecutorCompletionService<>(executor);
-            final Map<Future<Set<String>>, ZipSeriesUploader> uploaders = Maps.newHashMap();
+            final ExecutorService                             executor          = LoggingThreadPoolExecutor.newFixedThreadPool(nThreads);
+            final CompletionService<Set<String>>              completionService = new ExecutorCompletionService<>(executor);
+            final Map<Future<Set<String>>, ZipSeriesUploader> uploaders         = Maps.newHashMap();
             logger.trace("submitting uploaders for {}", uploads);
             final UploadStatisticsReporter stats = new UploadStatisticsReporter(progress);
-            final Properties properties = new Properties();
-            properties.setProperty("project", project.toString());
-            properties.setProperty("subject", subject.getLabel());
-            properties.setProperty("session", session);
-            properties.setProperty("modalitylabel", "MR");
+
+            final MizerContext siteWide = getSiteWideAnonScript();
+
             for (final Series series : uploads) {
                 stats.addToSend(series.getSize());
                 final List<MizerContext> scripts  = new ArrayList<>();
-                final MizerContext siteWide = server.getSiteWideAnonScript();
                 if (siteWide != null) {
                     siteWide.add(properties);
                     scripts.add(siteWide);
@@ -377,7 +396,7 @@ public class Study extends MapEntity implements Entity, Session {
                 uploaders.put(completionService.submit(uploader), uploader);
             }
 
-            final Set<String> uris = Sets.newLinkedHashSet();
+            final Set<String>            uris     = Sets.newLinkedHashSet();
             final Map<Series, Throwable> failures = Maps.newLinkedHashMap();
             while (progress.isRunning() && !uploaders.isEmpty()) {
                 final Future<Set<String>> future;
@@ -428,7 +447,7 @@ public class Study extends MapEntity implements Entity, Session {
                 final String uri = uris.iterator().next();
                 try {
                     final URL url = new URL(baseURL.toString() + uri);
-                    return closeSession(url, params, progress, failures);
+                    return closeSession(url, parameters, progress, failures);
                 } catch (MalformedURLException e) {
                     progress.failed("<p>The XNAT server provided an invalid response</p>" + "<p>" + uri + "</p>" + "<p>Please contact your XNAT system administrators for help.</p>", false);
                     return false;
@@ -452,6 +471,7 @@ public class Study extends MapEntity implements Entity, Session {
      *
      * @param url  The URL to be inspected.
      * @param path The relative path to validate.
+     *
      * @return The relative path to the REST server URL, stripped of leading slashes.
      */
     public static String getWebAppRelativePath(final URL url, final String path) {
@@ -459,8 +479,8 @@ public class Study extends MapEntity implements Entity, Session {
         while ('/' == buffer.charAt(0)) {
             buffer.deleteCharAt(0);
         }
-        final String context = url.getPath();
-        boolean pathHasContext = true;
+        final String context        = url.getPath();
+        boolean      pathHasContext = true;
         for (int i = 0; i < context.length(); i++) {
             if (context.charAt(i) != path.charAt(i)) {
                 pathHasContext = false;
@@ -506,9 +526,28 @@ public class Study extends MapEntity implements Entity, Session {
     }
 
     public static <T> String buildFailureMessage(final Map<?, T> failures) {
-        final StringBuilder sb = new StringBuilder("<html>");
-        buildHTMLFailureMessage(sb, failures);
-        return sb.append("</html>").toString();
+        final StringBuilder       buffer  = new StringBuilder("<html>");
+        final Multimap<T, Object> inverse = LinkedHashMultimap.create();
+
+        Multimaps.invertFrom(Multimaps.forMap(failures), inverse);
+
+        final Multimap<Object, ?> causes = Utils.consolidateKeys(inverse, 4);
+        final MessageFormat       format = new MessageFormat("{0} not uploaded: {1}");
+
+        format.setFormatByArgumentIndex(0, new ChoiceFormat(new double[]{0, 1, 2},
+                                                            new String[]{"No items", "One item", "{0,number} items"}));
+        for (final Object key : causes.keySet()) {
+            final Collection<?> items = causes.get(key);
+            final Object        message;
+            if (key instanceof HttpUploadException) {
+                message = key.toString();
+            } else {
+                message = key;
+            }
+            buffer.append("<p>").append(format.format(new Object[]{items.size(), message}));
+            buffer.append("</p><br>");
+        }
+        return buffer.append("</html>").toString();
     }
 
     /**
@@ -524,8 +563,8 @@ public class Study extends MapEntity implements Entity, Session {
      */
     @Override
     public List<SessionVariable> getVariables(final List<MizerContext> contexts) {
-        final MizerService service = getMizerService();
-        final Set<String> variables = Sets.newLinkedHashSet();
+        final MizerService service   = getMizerService();
+        final Set<String>  variables = Sets.newLinkedHashSet();
         for (final MizerContext context : contexts) {
             if (context != null) {
                 try {
@@ -536,7 +575,7 @@ public class Study extends MapEntity implements Entity, Session {
             }
         }
 
-        final DicomObject object = series.isEmpty() ? null : series.get(0).getSampleObject();
+        final DicomObject           object           = _seriesRegistry.isEmpty() ? null : _seriesRegistry.get(0).getSampleObject();
         final List<SessionVariable> sessionVariables = Lists.newArrayList();
         for (final String variable : variables) {
             sessionVariables.add(DicomSessionVariable.getSessionVariable(variable, object));
@@ -544,8 +583,17 @@ public class Study extends MapEntity implements Entity, Session {
         return sessionVariables;
     }
 
+    private MizerContext getSiteWideAnonScript() {
+        try {
+            return _siteWideScript.get();
+        } catch (InterruptedException | ExecutionException e) {
+            logger.error("An error occurred trying to retrieve the site-wide anon script. Uploading can't continue, since this might introduce PHI to the system.", e);
+            throw new RuntimeException(e);
+        }
+    }
+
     private boolean closeSession(final URL url, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {
-        final String session = getSettings().getSessionLabel();
+        final String session = getSettings().getPredefinedSessionLabel();
 
         // Close session and return result
         try {
@@ -556,18 +604,18 @@ public class Study extends MapEntity implements Entity, Session {
 
                 String queryParams = "?action=commit&SOURCE=uploader";
                 //add visit
-                if (null != params.get(SessionVariableNames.VISIT_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue())) {
-                    queryParams += "&VISIT=" + ((AssignedSessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue();
+                if (null != params.get(VISIT_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(VISIT_LABEL)).getValue())) {
+                    queryParams += "&VISIT=" + ((AssignedSessionVariable) params.get(VISIT_LABEL)).getValue();
                 }
                 //add protocol
-                if (null != params.get(SessionVariableNames.PROTOCOL_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue())) {
-                    queryParams += "&PROTOCOL=" + ((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue();
+                if (null != params.get(PROTOCOL_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(PROTOCOL_LABEL)).getValue())) {
+                    queryParams += "&PROTOCOL=" + ((AssignedSessionVariable) params.get(PROTOCOL_LABEL)).getValue();
                 }
 
                 final URL baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();
                 getRestServer().doPost(getWebAppRelativePath(baseURL, url.getPath()) + queryParams, handler);
 
-                String response = handler.getResponseEntity();
+                String response   = handler.getResponseEntity();
                 String resultPath = getWebAppRelativePath(baseURL, response);
 
                 final URL result = new URL(baseURL + "/" + resultPath);
@@ -615,32 +663,6 @@ public class Study extends MapEntity implements Entity, Session {
             progress.failed(Messages.getMessage("error.total.failure", t.getMessage()), false);
             return false;
         }
-    }
-
-    private static <T> StringBuilder buildHTMLFailureMessage(final StringBuilder sb, final Map<?, T> failures) {
-        final Multimap<T, Object> inverse = LinkedHashMultimap.create();
-        Multimaps.invertFrom(Multimaps.forMap(failures), inverse);
-        final Multimap<Object, ?> causes = Utils.consolidateKeys(inverse, 4);
-        final MessageFormat format = new MessageFormat("{0} not uploaded: {1}");
-        format.setFormatByArgumentIndex(0, new ChoiceFormat(new double[]{0, 1, 2},
-                new String[]{"No items", "One item", "{0,number} items"}));
-        for (final Object key : causes.keySet()) {
-            final Collection<?> items = causes.get(key);
-            final Object message;
-            if (key instanceof HttpUploadException) {
-                final HttpUploadException e = (HttpUploadException) key;
-                final StringBuilder m = new StringBuilder("HTTP error ");
-                m.append(e.getStatusCode()).append(" - ");
-                m.append(e.getMessage()).append("<br>");
-                m.append(e.getEntity());
-                message = m;
-            } else {
-                message = key;
-            }
-            sb.append("<p>").append(format.format(new Object[]{items.size(), message}));
-            sb.append("</p><br>");
-        }
-        return sb;
     }
 
     private PrearchiveCode getPrearchiveCode(final Project project) throws ExecutionException, InterruptedException {

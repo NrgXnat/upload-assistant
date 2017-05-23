@@ -27,14 +27,10 @@ import java.util.*;
 import java.util.List;
 
 public final class SessionReviewPanel extends JPanel {
-
     public static final int MAX_TAG = Collections.max(new ArrayList<Integer>() {{
         add(Tag.SeriesDescription);
         add(Tag.SeriesNumber);
     }});
-
-	private static final long serialVersionUID = 1L;
-	private final Session _session;
 
 	public SessionReviewPanel(final Session session) {
 		setLayout(new BoxLayout(this, BoxLayout.PAGE_AXIS));
@@ -106,8 +102,8 @@ public final class SessionReviewPanel extends JPanel {
 		final ScansTableModel tableModel = new ScansTableModel(study);
 		final JTable table = new JTable(tableModel);
 
-        TableRowSorter<TableModel> sorter = new TableRowSorter<TableModel>(table.getModel());
-        List <RowSorter.SortKey> sortKeys = new ArrayList<RowSorter. SortKey>();
+        TableRowSorter<TableModel> sorter = new TableRowSorter<>(table.getModel());
+        List <RowSorter.SortKey> sortKeys = new ArrayList<>();
         sortKeys.add(new RowSorter.SortKey(1, SortOrder.ASCENDING));
         sortKeys.add(new RowSorter.SortKey(2, SortOrder.ASCENDING));
         sorter.setSortKeys(sortKeys);
@@ -151,9 +147,9 @@ public final class SessionReviewPanel extends JPanel {
 
 
 			// use a list so the TableModelListener has random-access ability on the series 
-			final List<Series> seriesList = new ArrayList<Series>();
+			final List<Series> seriesList = new ArrayList<>();
 
-            for (final Series series : study.getSeries()) {
+            for (final Series series : study.getSeriesRegistry()) {
                 seriesList.add(series);
                 String description = series.getSampleObject().getString(Tag.SeriesDescription);
                 if (description == null) {
@@ -186,4 +182,5 @@ public final class SessionReviewPanel extends JPanel {
 		}
 	}
 
+	private final Session _session;
 }

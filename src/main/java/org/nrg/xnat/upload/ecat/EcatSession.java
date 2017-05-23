@@ -19,10 +19,10 @@ import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.ecat.MatrixDataFile;
 import org.nrg.ecat.edit.ScriptApplicator;
 import org.nrg.ecat.edit.Variable;
+import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.dcm.Study;
 import org.nrg.xnat.upload.net.*;
-import org.nrg.xnat.upload.ui.AssignSessionVariablesPage;
 import org.nrg.xnat.upload.ui.UploadResultPanel;
 import org.nrg.xnat.upload.util.Messages;
 import org.nrg.xnat.upload.util.Utils;
@@ -38,112 +38,13 @@ import java.net.URLEncoder;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-import static org.nrg.xnat.upload.ui.UIUtils.buildCommitEntity;
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
+import static org.nrg.xnat.upload.data.SessionVariableNames.PROTOCOL_LABEL;
+import static org.nrg.xnat.upload.data.SessionVariableNames.VISIT_LABEL;
+import static org.nrg.xnat.upload.ui.UIUtils.buildCommitEntity;
 
 public final class EcatSession implements Session {
-    private static final String LINE_SEPARATOR = System.getProperty("line.separator");
-    private static final String FORMAT = "ECAT";
-    private static final String MODALITY = "PET";
-    private static final String TIMESTAMP_FORMAT = "yyyyMMdd_HHmmss";
-
-    private final Logger logger = LoggerFactory.getLogger(EcatSession.class);
-    private final MatrixDataFile             first;
-    private final Collection<MatrixDataFile> data;
-    private long size = 0;
-    
-    private TimeZone timeZone = null;
-    
-    private static final String [] timezones = new String[] {
-		System.getProperty("user.timezone"),
-		"America/New_York", 
-		"America/Chicago", 
-		"America/Los_Angeles",
-		"Pacific/Midway",
-	    "US/Hawaii",
-	    "US/Alaska",
-	    "US/Pacific",
-	    "America/Tijuana",
-	    "US/Arizona",
-	    "America/Chihuahua",
-	    "US/Mountain",
-	    "America/Guatemala",
-	    "US/Central",
-	    "America/Mexico_City",
-	    "Canada/Saskatchewan",
-	    "America/Bogota",
-	    "US/Eastern",
-	    "US/East-Indiana",
-	    "Canada/Eastern",
-	    "America/Caracas",
-	    "America/Manaus",
-	    "America/Santiago",
-	    "Canada/Newfoundland",
-	    "Brazil/East",
-	    "America/Buenos_Aires",
-	    "America/Godthab",
-	    "America/Montevideo",
-	    "Atlantic/South_Georgia",
-	    "Atlantic/Azores",
-	    "Atlantic/Cape_Verde",
-	    "Africa/Casablanca",
-	    "Europe/London",
-	    "Europe/Berlin",
-	    "Europe/Belgrade",
-	    "Europe/Brussels",
-	    "Europe/Warsaw",
-	    "Africa/Algiers",
-	    "Asia/Amman",
-	    "Europe/Athens",
-	    "Asia/Beirut",
-	    "Africa/Cairo",
-	    "Africa/Harare",
-	    "Europe/Helsinki",
-	    "Asia/Jerusalem",
-	    "Europe/Minsk",
-	    "Africa/Windhoek",
-	    "Asia/Baghdad",
-	    "Asia/Kuwait",
-	    "Europe/Moscow",
-	    "Africa/Nairobi",
-	    "Asia/Tbilisi",
-	    "Asia/Tehran",
-	    "Asia/Muscat",
-	    "Asia/Baku",
-	    "Asia/Yerevan",
-	    "Asia/Kabul",
-	    "Asia/Yekaterinburg",
-	    "Asia/Karachi",
-	    "Asia/Calcutta",
-	    "Asia/Colombo",
-	    "Asia/Katmandu",
-	    "Asia/Novosibirsk",
-	    "Asia/Dhaka",
-	    "Asia/Rangoon",
-	    "Asia/Bangkok",
-	    "Asia/Krasnoyarsk",
-	    "Asia/Hong_Kong",
-	    "Asia/Irkutsk",
-	    "Asia/Kuala_Lumpur",
-	    "Australia/Perth",
-	    "Asia/Taipei",
-	    "Asia/Tokyo",
-	    "Asia/Seoul",
-	    "Asia/Yakutsk",
-	    "Australia/Adelaide",
-	    "Australia/Darwin",
-	    "Australia/Brisbane",
-	    "Australia/Sydney",
-	    "Pacific/Guam",
-	    "Australia/Hobart",
-	    "Asia/Vladivostok",
-	    "Asia/Magadan",
-	    "Pacific/Auckland",
-	    "Pacific/Fiji",
-	    "Pacific/Tongatapu"		
-    };
-    
     @SuppressWarnings("unchecked")
     public EcatSession(final Collection<MatrixDataFile> files) {
         final List<MatrixDataFile> list = Lists.newArrayList(files);
@@ -155,47 +56,55 @@ public final class EcatSession implements Session {
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getAccession()
      */
-    public String getAccession() { return null; }
+    public String getAccession() {
+        return null;
+    }
 
-    
+
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getDateTime()
      */
     public Date getDateTime() {
-    	
-    	// The first time this is called, the user is prompted to enter the timezone in which this
-    	// session was acquired. Subsequent calls re-use the timezone that was selected.
-    	
-    	if(timeZone == null){
-    		final JComboBox<String> list = new JComboBox<>(timezones);
-    		final JPanel panel = new JPanel();
-    		final JLabel label = new JLabel("Select the Time Zone in which this scan was acquired");
-    	    
-    		panel.add(label);
-    	    panel.add(list);
-    	    
-    		JOptionPane.showMessageDialog(null, panel, "Select the Time Zone in which this scan was acquired", JOptionPane.PLAIN_MESSAGE);
-    		timeZone = TimeZone.getTimeZone(timezones[list.getSelectedIndex()]);
-    	}
+
+        // The first time this is called, the user is prompted to enter the timezone in which this
+        // session was acquired. Subsequent calls re-use the timezone that was selected.
+
+        if (timeZone == null) {
+            final JComboBox<String> list  = new JComboBox<>(timezones);
+            final JPanel            panel = new JPanel();
+            final JLabel            label = new JLabel("Select the Time Zone in which this scan was acquired");
+
+            panel.add(label);
+            panel.add(list);
+
+            JOptionPane.showMessageDialog(null, panel, "Select the Time Zone in which this scan was acquired", JOptionPane.PLAIN_MESSAGE);
+            timeZone = TimeZone.getTimeZone(timezones[list.getSelectedIndex()]);
+        }
         DateTime original = new DateTime(first.getDate().getTime());
-        DateTime zoned = original.withZone(DateTimeZone.forTimeZone(timeZone));
-        return zoned.toDate();    	  
+        DateTime zoned    = original.withZone(DateTimeZone.forTimeZone(timeZone));
+        return zoned.toDate();
     }
 
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getDescription()
      */
-    public String getDescription() { return first.getDescription(); }
+    public String getDescription() {
+        return first.getDescription();
+    }
 
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getFileCount()
      */
-    public int getFileCount() { return data.size(); }
+    public int getFileCount() {
+        return data.size();
+    }
 
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getFormat()
      */
-    public String getFormat() { return FORMAT; }
+    public String getFormat() {
+        return FORMAT;
+    }
 
     @Override
     public List<SessionVariable> getVariables(final List<MizerContext> contexts) {
@@ -205,29 +114,37 @@ public final class EcatSession implements Session {
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getID()
      */
-    public String getID() { return first.getPatientID(); }
+    public String getID() {
+        return first.getPatientID();
+    }
 
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getModalities()
      */
-    public Set<String> getModalities() { return Collections.singleton(MODALITY); }
+    public Set<String> getModalities() {
+        return Collections.singleton(MODALITY);
+    }
 
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getScanCount()
      */
-    public int getScanCount() { return data.size(); }
+    public int getScanCount() {
+        return data.size();
+    }
 
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getTimeZone()
      */
-    public TimeZone getTimeZone() { return timeZone; }
-    
+    public TimeZone getTimeZone() {
+        return timeZone;
+    }
+
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getSize()
      */
     public long getSize() {
         if (0 == size) {
-            for (final MatrixDataFile f : data){
+            for (final MatrixDataFile f : data) {
                 size += f.getSize();
             }
         }
@@ -262,18 +179,20 @@ public final class EcatSession implements Session {
 
     /**
      * Provides a study identifier that is as unique and verbose as possible.
+     *
      * @return The study identifier.
+     *
      * @see java.lang.Object#toString()
      */
     public String toString() {
-    	Date sessionDate = getDateTime();
-    	SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy HH:mm z");
-    	if(timeZone != null){
-    		sdf.setTimeZone(timeZone);
-    	}
-    		
+        Date             sessionDate = getDateTime();
+        SimpleDateFormat sdf         = new SimpleDateFormat("MM/dd/yyyy HH:mm z");
+        if (timeZone != null) {
+            sdf.setTimeZone(timeZone);
+        }
+
         final StringBuilder builder = new StringBuilder("ECAT study ");
-        final String studyId = getID();
+        final String        studyId = getID();
         if (null != studyId) {
             builder.append(studyId);
         }
@@ -297,36 +216,34 @@ public final class EcatSession implements Session {
     }
 
     private static String makeTimestamp() {
-        return new SimpleDateFormat(TIMESTAMP_FORMAT).format(new Date());        
+        return new SimpleDateFormat(TIMESTAMP_FORMAT).format(new Date());
     }
-    
+
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#uploadTo(java.util.Map, org.netbeans.spi.wizard.ResultProgressHandle)
      */
-    public boolean uploadTo(final Map<?,?> params,
-            final UploadFailureHandler failureHandler,
-            final ResultProgressHandle progress) {
+    public boolean uploadTo(final Map<?, ?> parameters,
+                            final UploadFailureHandler failureHandler,
+                            final ResultProgressHandle progress) {
         if (data.isEmpty()) {
             progress.failed("No ECAT files available to upload", true);
             return false;
         }
 
-        final Project project = getSettings().getCurrentProject();
-        final Subject subject = getSettings().getCurrentSubject();
-        final String sessionLabel = getSettings().getSessionLabel();
+        final UploadAssistantSettings settings     = getSettings();
+        final Project                 project      = settings.getCurrentProject();
+        final Subject                 subject      = settings.getCurrentSubject();
+        final String                  session      = settings.getSessionLabel().getValue();
 
-        String visit = null;
-        if(params.get(SessionVariableNames.VISIT_LABEL) != null){
-        	visit = ((SessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue();
-        }
-
-        final String protocol = params.get(SessionVariableNames.PROTOCOL_LABEL) != null ? ((SessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue() : null;
+        final Map<String, SessionVariable> variables = settings.getSessionVariables();
+        final String                       visit     = variables.containsKey(VISIT_LABEL) ? variables.get(VISIT_LABEL).getValue() : null;
+        final String                       protocol  = variables.containsKey(PROTOCOL_LABEL) ? variables.get(PROTOCOL_LABEL).getValue() : null;
 
         final String timestamp = makeTimestamp();
 
-        progress.setBusy("Creating session " + sessionLabel);
-        
-        final String uploadPath = String.format("/data/projects/%s/subjects/%s/experiments/%s?xsiType=xnat:petSessionData", project, subject, sessionLabel);
+        progress.setBusy("Creating session " + session);
+
+        final String uploadPath = String.format("/data/projects/%s/subjects/%s/experiments/%s?xsiType=xnat:petSessionData", project, subject, session);
 
         // create session
         final String sessionID;
@@ -339,35 +256,36 @@ public final class EcatSession implements Session {
             return false;
         } catch (Exception e) {
             logger.warn("An unexpected exception occurred calling " + uploadPath, e);
-            progress.failed(e.getMessage(), true);	// TODO: try again?
+            progress.failed(e.getMessage(), true);    // TODO: try again?
             return false;
         }
 
-        final StringBuffer path = new StringBuffer(String.format("/data/services/import?dest=/prearchive/projects/%s/%s/%s", project, timestamp, sessionLabel));
+        final StringBuffer path = new StringBuffer(String.format("/data/services/import?dest=/prearchive/projects/%s/%s/%s", project, timestamp, session));
 
-        if(!Strings.isNullOrEmpty(visit)){
-        	path.append("&VISIT=").append(visit);
+        if (!Strings.isNullOrEmpty(visit)) {
+            path.append("&VISIT=").append(visit);
         }
-        if(!Strings.isNullOrEmpty(protocol)){
-        	path.append("&PROTOCOL=").append(protocol);
+        if (!Strings.isNullOrEmpty(protocol)) {
+            path.append("&PROTOCOL=").append(protocol);
         }
-        if(!Strings.isNullOrEmpty(timeZone.getID())){
-        	path.append("&TIMEZONE=").append(timeZone.getID());
+        if (!Strings.isNullOrEmpty(timeZone.getID())) {
+            path.append("&TIMEZONE=").append(timeZone.getID());
         }
         path.append("&SOURCE=uploader");
 
         // add scans to session, and the data file to each scan
-        int i = 0;
-        final int size = data.size();
+        int       index = 0;
+        final int size  = data.size();
+
         for (final Iterator<MatrixDataFile> iterator = data.iterator(); iterator.hasNext(); ) {
             final MatrixDataFile dataFile = iterator.next();
-            final File f = dataFile.getFile();
+            final File           f        = dataFile.getFile();
             while (true) {
                 try {
-                    final String scan = String.format("%s&SUBJECT_ID=%s&overwrite=append&xnat:petSessionData/scans/scan/ID=%d", path, subject.getLabel(), ++i);
-                    progress.setProgress(String.format("Uploading scan %d/%d", i, size), i - 1, size);
+                    final String scan = String.format("%s&SUBJECT_ID=%s&overwrite=append&xnat:petSessionData/scans/scan/ID=%d", path, subject.getLabel(), ++index);
+                    progress.setProgress(String.format("Uploading scan %d/%d", index, size), index - 1, size);
                     final HttpURLConnectionProcessor processor = new ModifyingUploadProcessor(f, progress, project.toString(), subject.getLabel(), sessionID);
-                    logger.trace("uploading {} as scan {}", f, i);
+                    logger.trace("uploading {} as scan {}", f, index);
                     final long start = new Date().getTime();
                     getRestServer().doPost(scan, processor);
                     logger.trace("upload successful: {} bytes in {} seconds", size, (new Date().getTime() - start) / 1000L);
@@ -391,41 +309,38 @@ public final class EcatSession implements Session {
             }
         }
 
-        final Map<?,?> failures = Maps.newHashMap();
-        closeSession(String.format("/data/prearchive/projects/%s/%s/%s", project, timestamp, sessionLabel), params, progress, failures);
-        
-       // Commit session
+        final Map<?, ?> failures = Maps.newHashMap();
+        closeSession(String.format("/data/prearchive/projects/%s/%s/%s", project, timestamp, session), parameters, progress, failures);
+
+        // Commit session
         try {
-            progress.setBusy(String.format("Committing session %s (%s)", sessionLabel, sessionID));
+            progress.setBusy(String.format("Committing session %s (%s)", session, sessionID));
             getRestServer().doPut(path + "?pullDataFromHeaders=true");
             getRestServer().doPut(path + "?fixScanTypes=true");
             getRestServer().doPut(path + "?triggerPipelines=true");
 
             // TODO: commit
-            final URL url = new URL(String.format("%s/data/experiments/%s?format=html", getSettings().getCurrentXnatServer().getAddress(), sessionID));
-            final UploadResultPanel urp = new UploadResultPanel(sessionLabel, url);
-            final StringBuilder setValuesURL = new StringBuilder(path);
-            boolean paramsAdded = false;
-            final Collection<?> vars = (Collection<?>)params.get(AssignSessionVariablesPage.PRODUCT_NAME);
+            final URL                          url          = new URL(String.format("%s/data/experiments/%s?format=html", getSettings().getCurrentXnatServer().getAddress(), sessionID));
+            final UploadResultPanel            urp          = new UploadResultPanel(session, url);
+            final StringBuilder                setValuesURL = new StringBuilder(path);
+            boolean                            paramsAdded  = false;
+            final Map<String, SessionVariable> vars         = getSettings().getSessionVariables();
             if (null == vars) {
-                logger.error("session variables not assigned: {}", params);
+                logger.error("session variables not assigned: {}", parameters);
             } else {
-                for (final Object v : vars) {
-                    logger.trace("checking session variable {}", v);
-                    if (v instanceof SessionVariable) {
-                        final SessionVariable xv = (SessionVariable)v;
-                        final String exportField = xv.getExportField();
-                        if (!Strings.isNullOrEmpty(exportField)) {
-                            if (paramsAdded) {
-                                setValuesURL.append("&");
-                            } else {
-                                setValuesURL.append("?");
-                                paramsAdded = true;
-                            }
-                            setValuesURL.append(exportField);
-                            setValuesURL.append("=");
-                            setValuesURL.append(URLEncoder.encode(xv.getValue(), "UTF-8"));
+                for (final SessionVariable variable : vars.values()) {
+                    logger.trace("checking session variable {}", variable);
+                    final String exportField = variable.getExportField();
+                    if (!Strings.isNullOrEmpty(exportField)) {
+                        if (paramsAdded) {
+                            setValuesURL.append("&");
+                        } else {
+                            setValuesURL.append("?");
+                            paramsAdded = true;
                         }
+                        setValuesURL.append(exportField);
+                        setValuesURL.append("=");
+                        setValuesURL.append(URLEncoder.encode(variable.getValue(), "UTF-8"));
                     }
                 }
             }
@@ -438,15 +353,15 @@ public final class EcatSession implements Session {
             return true;
         } catch (IOException e) {
             e.printStackTrace();
-            progress.failed(e.getMessage(), true);	// TODO: try again?
+            progress.failed(e.getMessage(), true);    // TODO: try again?
             return false;
         }
     }
 
     // TODO: this is (almost) duplicate of method in Study
     private void closeSession(final String path, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {
-        final String session = getSettings().getSessionLabel();
-        final URL baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();
+        final String session = getSettings().getPredefinedSessionLabel();
+        final URL    baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();
 
         // Close session and return result
         try {
@@ -454,25 +369,25 @@ public final class EcatSession implements Session {
                 progress.setBusy("Committing session");
                 logger.trace("committing session {}", path);
                 final JSONRequestConnectionProcessor handler = new JSONRequestConnectionProcessor(buildCommitEntity());
-                
+
                 String queryParams = "?action=commit&SOURCE=uploader";
                 //add visit
-                if(null != params.get(SessionVariableNames.VISIT_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable)params.get(SessionVariableNames.VISIT_LABEL)).getValue())){
-                    queryParams += "&VISIT=" + ((AssignedSessionVariable)params.get(SessionVariableNames.VISIT_LABEL)).getValue();
+                if (null != params.get(SessionVariableNames.VISIT_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue())) {
+                    queryParams += "&VISIT=" + ((AssignedSessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue();
                 }
                 //add protocol
-                if(null != params.get(SessionVariableNames.PROTOCOL_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable)params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue())){
-                    queryParams += "&PROTOCOL=" + ((AssignedSessionVariable)params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue();
+                if (null != params.get(SessionVariableNames.PROTOCOL_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue())) {
+                    queryParams += "&PROTOCOL=" + ((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue();
                 }
                 //add timeZone
-                if(null != timeZone){
-                	queryParams += "&TIMEZONE=" + timeZone.getID();
+                if (null != timeZone) {
+                    queryParams += "&TIMEZONE=" + timeZone.getID();
                 }
 
                 getRestServer().doPost(path + queryParams, handler);
 
                 final String resultPath = Study.getWebAppRelativePath(baseURL, handler.getResponseEntity());
-                final URL result = new URL(baseURL + "/" + resultPath);
+                final URL    result     = new URL(baseURL + "/" + resultPath);
 
                 // TODO: build summary, notify user
                 final UploadResultPanel resultPanel = new UploadResultPanel(session, Study.buildSessionViewURL(result, resultPath));
@@ -517,14 +432,115 @@ public final class EcatSession implements Session {
         return "User canceled upload";
     }
 
-    private static <T> void buildFailureMessage(final StringBuilder sb, final Map<File,T> failures) {
-        final Multimap<T,File> inverse = LinkedHashMultimap.create();
+    private static <T> void buildFailureMessage(final StringBuilder sb, final Map<File, T> failures) {
+        final Multimap<T, File> inverse = LinkedHashMultimap.create();
         Multimaps.invertFrom(Multimaps.forMap(failures), inverse);
-        final Multimap<Object,File> causes = Utils.consolidateKeys(inverse, 4);
+        final Multimap<Object, File> causes = Utils.consolidateKeys(inverse, 4);
         for (final Object key : causes.keySet()) {
             final Collection<File> files = causes.get(key);
             sb.append(files.size()).append(" files not uploaded: ").append(key);
             sb.append(LINE_SEPARATOR);
         }
     }
+
+    private static final String LINE_SEPARATOR   = System.getProperty("line.separator");
+    private static final String FORMAT           = "ECAT";
+    private static final String MODALITY         = "PET";
+    private static final String TIMESTAMP_FORMAT = "yyyyMMdd_HHmmss";
+
+    private final Logger logger = LoggerFactory.getLogger(EcatSession.class);
+    private final MatrixDataFile             first;
+    private final Collection<MatrixDataFile> data;
+    private long size = 0;
+
+    private TimeZone timeZone = null;
+
+    private static final String[] timezones = new String[]{
+            System.getProperty("user.timezone"),
+            "America/New_York",
+            "America/Chicago",
+            "America/Los_Angeles",
+            "Pacific/Midway",
+            "US/Hawaii",
+            "US/Alaska",
+            "US/Pacific",
+            "America/Tijuana",
+            "US/Arizona",
+            "America/Chihuahua",
+            "US/Mountain",
+            "America/Guatemala",
+            "US/Central",
+            "America/Mexico_City",
+            "Canada/Saskatchewan",
+            "America/Bogota",
+            "US/Eastern",
+            "US/East-Indiana",
+            "Canada/Eastern",
+            "America/Caracas",
+            "America/Manaus",
+            "America/Santiago",
+            "Canada/Newfoundland",
+            "Brazil/East",
+            "America/Buenos_Aires",
+            "America/Godthab",
+            "America/Montevideo",
+            "Atlantic/South_Georgia",
+            "Atlantic/Azores",
+            "Atlantic/Cape_Verde",
+            "Africa/Casablanca",
+            "Europe/London",
+            "Europe/Berlin",
+            "Europe/Belgrade",
+            "Europe/Brussels",
+            "Europe/Warsaw",
+            "Africa/Algiers",
+            "Asia/Amman",
+            "Europe/Athens",
+            "Asia/Beirut",
+            "Africa/Cairo",
+            "Africa/Harare",
+            "Europe/Helsinki",
+            "Asia/Jerusalem",
+            "Europe/Minsk",
+            "Africa/Windhoek",
+            "Asia/Baghdad",
+            "Asia/Kuwait",
+            "Europe/Moscow",
+            "Africa/Nairobi",
+            "Asia/Tbilisi",
+            "Asia/Tehran",
+            "Asia/Muscat",
+            "Asia/Baku",
+            "Asia/Yerevan",
+            "Asia/Kabul",
+            "Asia/Yekaterinburg",
+            "Asia/Karachi",
+            "Asia/Calcutta",
+            "Asia/Colombo",
+            "Asia/Katmandu",
+            "Asia/Novosibirsk",
+            "Asia/Dhaka",
+            "Asia/Rangoon",
+            "Asia/Bangkok",
+            "Asia/Krasnoyarsk",
+            "Asia/Hong_Kong",
+            "Asia/Irkutsk",
+            "Asia/Kuala_Lumpur",
+            "Australia/Perth",
+            "Asia/Taipei",
+            "Asia/Tokyo",
+            "Asia/Seoul",
+            "Asia/Yakutsk",
+            "Australia/Adelaide",
+            "Australia/Darwin",
+            "Australia/Brisbane",
+            "Australia/Sydney",
+            "Pacific/Guam",
+            "Australia/Hobart",
+            "Asia/Vladivostok",
+            "Asia/Magadan",
+            "Pacific/Auckland",
+            "Pacific/Fiji",
+            "Pacific/Tongatapu"
+    };
 }

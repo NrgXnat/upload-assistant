@@ -13,9 +13,7 @@ package org.nrg.xnat.upload.data;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
-import org.apache.commons.lang3.StringUtils;
 import org.nrg.dicom.mizer.service.MizerContext;
-import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.ecat.edit.ScriptApplicator;
 import org.nrg.ecat.edit.ScriptFunction;
@@ -44,7 +42,7 @@ public class Project {
         _name = name;
         _sessions = _executor.submit(new ProjectSessionLister(name));
         _subjects = _executor.submit(new ProjectSubjectLister(name));
-        _anonScript = _executor.submit(new ProjectAnonScriptRetriever(name));
+        _anonScript = _executor.submit(new AnonScriptRetriever(name));
 
         final Future<Map<String, String>> sessionsMap = _executor.submit(new ProjectSessionConverter(_sessions));
 
@@ -55,6 +53,7 @@ public class Project {
         _namingConvention = _executor.submit(new NamingConventionRetriever(name));
         _allowCreateSubject = _executor.submit(new AllowCreateSubjectSettingRetriever(name));
         _visitTemplate = _executor.submit(new CrProtocolVisitRetriever(this));
+        _sessionMergingSetting = _executor.submit(new SessionMergingSetting());
     }
 
     class ProjectSessionConverter implements Callable<Map<String, String>> {
@@ -79,18 +78,8 @@ public class Project {
         _newSubjects.add(subject);
     }
 
-    private static Map<String, ? extends ScriptFunction> getEcatFunctions(final Future<Map<String, String>> sessions) {
-        final Map<String, ScriptFunction> ecatFunctionMap = Maps.newHashMap();
-        ecatFunctionMap.put("makeSessionLabel", new IndexedSessionLabelFunction(sessions));
-        ecatFunctionMap.put("formatSessionDate", new FormatSessionDateFunction(new Callable<Session>() {
-            public Session call() throws Exception {
-                return getSettings().getCurrentSession();
-            }
-        }));
-        return ecatFunctionMap;
-    }
-
     public Collection<Subject> getSubjects() throws ExecutionException, InterruptedException {
+        // TODO: Optimally this should parse the _subjects Future ONCE then store those results.
         final Map<String, String> subjectMap = _subjects.get();
         _log.info("Adding {} subjects", subjectMap.size());
         final Collection<Subject> subjects = Sets.newLinkedHashSet();
@@ -122,19 +111,15 @@ public class Project {
 
     public MizerContext getProjectAnonScript() {
         try {
-            final String scriptAsString = _anonScript.get();
-            if (StringUtils.isBlank(scriptAsString)) {
+            final MizerContextWithScript context = _anonScript.get();
+            // Null context indicates the script is empty or disabled.
+            if (context == null) {
                 return null;
             }
-            final MizerContextWithScript context = new MizerContextWithScript();
-            context.setScript(scriptAsString);
             context.setElement("sessions", getSessionLabels().toMap());
             return context;
         } catch (InterruptedException | ExecutionException e) {
             _log.error("An error occurred trying to retrieve the anonymization script for the project " + _name, e);
-        } catch (MizerException  e) {
-            // TODO: Handle this better.
-            _log.error("An error occurred trying to parse the anonymization script for the project " + _name, e);
         }
         return null;
     }
@@ -163,6 +148,18 @@ public class Project {
         return _prearchiveCode.get();
     }
 
+    public Boolean allowCreateSubject() {
+        try {
+            return _allowCreateSubject.get();
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    public String getSessionMergingSettings() throws ExecutionException, InterruptedException {
+        return _sessionMergingSetting.get();
+    }
+
     public void dispose() {
         _sessions.cancel(true);
         _subjects.cancel(true);
@@ -187,22 +184,26 @@ public class Project {
         return _name;
     }
 
-    public Boolean allowCreateSubject() {
-        try {
-            return _allowCreateSubject.get();
-        } catch (Exception e) {
-            return true;
-        }
+    private static Map<String, ? extends ScriptFunction> getEcatFunctions(final Future<Map<String, String>> sessions) {
+        final Map<String, ScriptFunction> ecatFunctionMap = Maps.newHashMap();
+        ecatFunctionMap.put("makeSessionLabel", new IndexedSessionLabelFunction(sessions));
+        ecatFunctionMap.put("formatSessionDate", new FormatSessionDateFunction(new Callable<Session>() {
+            public Session call() throws Exception {
+                return getSettings().getCurrentSession();
+            }
+        }));
+        return ecatFunctionMap;
     }
 
     private static final Logger _log = LoggerFactory.getLogger(Project.class);
 
-    private final ExecutorService _executor = LoggingThreadPoolExecutor.newCachedThreadPool(new HttpExceptionHandler(404));
+    private final ExecutorService _executor    = LoggingThreadPoolExecutor.newCachedThreadPool(new HttpExceptionHandler(404));
+    private final Set<Subject>    _newSubjects = Sets.newLinkedHashSet();    // locally added subjects
 
     private final String                           _name;
     private final Future<Map<String, String>>      _subjects;
     private final Future<ProjectSessionCollection> _sessions;
-    private final Future<String>                   _anonScript;
+    private final Future<MizerContextWithScript>   _anonScript;
     private final Future<ScriptApplicator>         _ecatScriptApplicator;
     private final Future<Set<String>>              _petTracers;
     private final Future<Boolean>                  _requireDate;
@@ -210,6 +211,5 @@ public class Project {
     private final Future<VisitTemplateI>           _visitTemplate;
     private final Future<String>                   _namingConvention;
     private final Future<Boolean>                  _allowCreateSubject;
-
-    private final Set<Subject> _newSubjects = Sets.newLinkedHashSet();    // locally added subjects
+    private final Future<String>                   _sessionMergingSetting;
 }

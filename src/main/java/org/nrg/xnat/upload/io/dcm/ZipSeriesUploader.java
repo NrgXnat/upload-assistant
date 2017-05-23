@@ -36,21 +36,7 @@ import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public class ZipSeriesUploader implements Callable<Set<String>> {
-    public static final int MAX_TAG = Collections.max(ImmutableList.of(Tag.SOPInstanceUID,
-                                                                       Tag.TransferSyntaxUID, Tag.FileMetaInformationVersion, Tag.SOPClassUID));
-
-    private static final Set<Integer> SUCCESS_CODES       = ImmutableSet.of(HttpURLConnection.HTTP_OK,
-                                                                            HttpURLConnection.HTTP_ACCEPTED);
-    private static final int          BUF_SIZE            = 4096;
-    private static final String       CONTENT_TYPE_HEADER = "Content-Type";
-    private static final String       CONTENT_TYPE_ZIP    = "application/zip";
-
-    private final Logger logger = LoggerFactory.getLogger(ZipSeriesUploader.class);
-
-    private final URL                      _url;
-    private final Series                   _series;
-    private final SeriesZipper             _zipper;
-    private final UploadStatisticsReporter _progress;
+    public static final int MAX_TAG = Collections.max(ImmutableList.of(Tag.SOPInstanceUID, Tag.TransferSyntaxUID, Tag.FileMetaInformationVersion, Tag.SOPClassUID));
 
     public ZipSeriesUploader(final URL url,
                              final Series series,
@@ -73,8 +59,8 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
     public Set<String> sendFixedSize() throws HttpUploadException, IOException {
         final File zipFile = _zipper.buildSeriesZipFile(_series);
         try {
-            final long zipSize = zipFile.length();
-            float zipRatio = (float) _series.getSize() / zipSize;
+            final long  zipSize  = zipFile.length();
+            final float zipRatio = (float) _series.getSize() / zipSize;
 
             final XnatServer server = getSettings().getCurrentXnatServer();
 
@@ -85,16 +71,16 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
             connection.setFixedLengthStreamingMode((int) zipSize);
             connection.connect();
 
-            try (final FileInputStream fis = new FileInputStream(zipFile);
-                 final OutputStream os = connection.getOutputStream()) {
+            try (final FileInputStream input = new FileInputStream(zipFile);
+                 final OutputStream output = connection.getOutputStream()) {
                 logger.trace("connection open; starting data send");
                 final byte[] buf = new byte[BUF_SIZE];
-                int chunk;
-                for (int total = 0; (chunk = fis.read(buf)) != -1; total += chunk) {
+                int          chunk;
+                for (int total = 0; (chunk = input.read(buf)) != -1; total += chunk) {
                     logger.trace("copying {} / {}", total, zipSize);
                     long adjustedChunkSize = (long) (chunk * zipRatio);
                     _progress.addSent(adjustedChunkSize);
-                    os.write(buf, 0, chunk);
+                    output.write(buf, 0, chunk);
                 }
                 if (SUCCESS_CODES.contains(connection.getResponseCode())) {
                     logger.debug("series upload complete");
@@ -120,8 +106,8 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
         if (logger.isDebugEnabled()) {
             logger.debug("Connecting to {}", _url);
             logger.debug("Request properties:");
-            for (final Map.Entry<String, List<String>> m : connection.getRequestProperties().entrySet()) {
-                logger.debug("  {}", m);
+            for (final Map.Entry<String, List<String>> entry : connection.getRequestProperties().entrySet()) {
+                logger.debug("  {}", entry);
             }
         }
         connection.connect();
@@ -152,4 +138,16 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
             connection.disconnect();
         }
     }
+
+    private static final Set<Integer> SUCCESS_CODES       = ImmutableSet.of(HttpURLConnection.HTTP_OK, HttpURLConnection.HTTP_ACCEPTED);
+    private static final int          BUF_SIZE            = 4096;
+    private static final String       CONTENT_TYPE_HEADER = "Content-Type";
+    private static final String       CONTENT_TYPE_ZIP    = "application/zip";
+
+    private final Logger logger = LoggerFactory.getLogger(ZipSeriesUploader.class);
+
+    private final URL                      _url;
+    private final Series                   _series;
+    private final SeriesZipper             _zipper;
+    private final UploadStatisticsReporter _progress;
 }

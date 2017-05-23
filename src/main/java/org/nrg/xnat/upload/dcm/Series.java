@@ -135,9 +135,9 @@ public class Series extends MapEntity implements Entity,Comparable<Series>,Itera
 
     /*
      * (non-Javadoc)
-     * @see Entity#getSeries()
+     * @see Entity#getSeriesRegistry()
      */
-    public Collection<Series> getSeries() {
+    public Collection<Series> getSeriesRegistry() {
         return Collections.singleton(this);
     }
 

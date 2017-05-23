@@ -163,6 +163,12 @@ public class RestServer {
         return extractor.getValues();
     }
 
+    public Map<String, String> getValueMap(final String path, final String... keys) throws IOException, JSONException {
+        final JSONValueMapExtractor extractor = new JSONValueMapExtractor(keys);
+        doGet(path, extractor);
+        return extractor.getValues();
+    }
+
     public Map<String, String> getAliases(final String path) throws IOException, JSONException {
         final JSONAliasesExtractor extractor = new JSONAliasesExtractor(new LinkedHashMap<String, String>(), JSON_ALIAS_KEY, JSON_ID_KEY);
         doGet(path, extractor);

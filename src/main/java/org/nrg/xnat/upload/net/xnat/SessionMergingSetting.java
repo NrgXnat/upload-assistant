@@ -18,5 +18,4 @@ public final class SessionMergingSetting implements Callable<String> {
             return "";
         }
     }
-
 }

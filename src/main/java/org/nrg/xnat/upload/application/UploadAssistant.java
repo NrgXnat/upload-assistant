@@ -49,7 +49,6 @@ import java.util.prefs.BackingStoreException;
 
 @PintoApplication(value = "XNAT Upload Assistant", version = "property:version", copyright = "Copyright (c) 2017, Washington University School of Medicine")
 public class UploadAssistant extends JFrame implements WizardResultReceiver {
-
     public static void main(final String[] args) {
         if (_log.isDebugEnabled()) {
             _log.debug("I have entered the main() method for the UploadAssistant class.");
@@ -140,6 +139,10 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         return _instance._context.getBean(MizerService.class);
     }
 
+    public static WizardDisplayer getWizardDisplayer() {
+        return _instance._displayer;
+    }
+
     /**
      */
     private void start() {
@@ -151,7 +154,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.trace("{} initializing pages", this);
             LoggingThreadPoolExecutor.setUseLoggingExecutor(_settings.isUseLoggingExecutor());
 
-            final JFrame component = this;
+            final JFrame                       component          = this;
             final XnatServerAuthenticationPage authenticationPage = new XnatServerAuthenticationPage(_settings);
 
             final String title = _settings.getProperty(Constants.APPLICATION_NAME);
@@ -182,14 +185,14 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             addWindowListener(closeHandler);
             setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 
-            final List<WizardPage> pages = Lists.newArrayList();
+            final List<WizardPage>    pages  = Lists.newArrayList();
             final Map<String, Object> params = Maps.newLinkedHashMap();
 
             // First thing is to log into a server.
             pages.add(authenticationPage);
 
             // TODO: Try to get rid of all these stored in the params map and just use the settings object where appropriate.
-            final String projectName = _settings.getProject();
+            final String  projectName    = _settings.getProject();
             final boolean hasProjectName = StringUtils.isNotBlank(projectName);
             if (hasProjectName) {
                 _log.trace("Using project: {}", projectName);
@@ -262,8 +265,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.trace("{} creating wizard", this);
             final Wizard wizard = WizardPage.createWizard(pages.toArray(new WizardPage[pages.size()]), new UploadWizardResultProducer(this, Executors.newCachedThreadPool()));
             _log.trace("{} installing displayer", this);
-            final WizardDisplayer displayer = WizardDisplayer.installInContainer(this, null, wizard, null, params, this);
-            displayer.setCloseHandler(closeHandler);
+            _displayer = WizardDisplayer.installInContainer(this, null, wizard, null, params, this);
+            _displayer.setCloseHandler(closeHandler);
         } catch (Throwable t) {
             displayError(t);
         }
@@ -303,8 +306,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
     private void displayError(final Throwable t) {
         _log.error("Application startup failed", t);
-        final StringWriter sw = new StringWriter();
-        final PrintWriter writer = new PrintWriter(sw);
+        final StringWriter sw     = new StringWriter();
+        final PrintWriter  writer = new PrintWriter(sw);
         writer.println("Application startup failed; please contact your XNAT administrator for help.");
         writer.println("Error details: " + t.getMessage());
         t.printStackTrace(writer);
@@ -384,6 +387,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
     private final RestServer              _restServer;
     private final UploadAssistantSettings _settings;
     private final ApplicationContext      _context;
+
+    private WizardDisplayer _displayer;
 
     private boolean _finished = false;
 }

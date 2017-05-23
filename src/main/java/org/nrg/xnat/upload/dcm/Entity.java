@@ -13,7 +13,7 @@ import java.util.Map;
 
 public interface Entity {
 	Collection<Study> getStudies();
-	Collection<Series> getSeries();
+	Collection<Series> getSeriesRegistry();
 	Map<Attribute,Object> getAttributes();
 	Object get(Attribute a);
 }

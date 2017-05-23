@@ -50,6 +50,7 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     public static final String CURRENT_XNAT_SERVER = "currentXnatServer";
     public static final String CURRENT_DIRECTORY   = "currentDirectory";
     public static final String CURRENT_LOCALE      = "locale";
+    private SessionVariable _sessionLabel;
 
     public UploadAssistantSettings(final Object parent, String[] arguments) throws PintoException {
         super(parent, arguments);
@@ -90,8 +91,8 @@ public class UploadAssistantSettings extends AbstractPintoBean {
         if (!hasProject && hasSubject) {
             throw new PintoException(PintoExceptionType.SyntaxFormat, "You can't specify a subject without specifying a project.");
         }
-        final boolean hasServer = StringUtils.isNotBlank(_server);
-        final boolean hasAddress = StringUtils.isNotBlank(_address);
+        final boolean hasServer   = StringUtils.isNotBlank(_server);
+        final boolean hasAddress  = StringUtils.isNotBlank(_address);
         final boolean hasUsername = StringUtils.isNotBlank(_username);
         final boolean hasPassword = StringUtils.isNotBlank(_password);
         if (hasProject && !(hasServer || (hasAddress && hasUsername && hasPassword))) {
@@ -206,13 +207,13 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     }
 
     @Parameter(value = "l", longOption = "label", type = String.class, help = "Specifies the session label to use for the uploaded session.")
-    public void setSessionLabel(final String sessionLabel) {
-        _sessionLabel = sessionLabel;
+    public void setPredefinedSessionLabel(final String sessionLabel) {
+        _predefinedSessionLabel = sessionLabel;
     }
 
     @Value("l")
-    public String getSessionLabel() {
-        return _sessionLabel;
+    public String getPredefinedSessionLabel() {
+        return _predefinedSessionLabel;
     }
 
     @Parameter(value = "d", longOption = "date", type = Date.class, help = "Specifies the date to be used for the session validation.")
@@ -375,8 +376,8 @@ public class UploadAssistantSettings extends AbstractPintoBean {
      * @return The properties and values from any property files specified for the "-props" command-line parameter.
      */
     public Properties getPropertiesFromFiles() {
-        final Set<String> missing = Sets.newHashSet();
-        final Properties properties = new Properties();
+        final Set<String> missing    = Sets.newHashSet();
+        final Properties  properties = new Properties();
         for (final File file : getPropertiesFiles()) {
             try (final FileReader reader = new FileReader(file)) {
                 properties.load(reader);
@@ -738,12 +739,20 @@ public class UploadAssistantSettings extends AbstractPintoBean {
         return _selectedVisitModality != null;
     }
 
-    public void setSessionVariables(final List<SessionVariable> sessionVariables) {
+    public void setSessionVariables(final Map<String, SessionVariable> sessionVariables) {
         _sessionVariables = sessionVariables;
     }
 
-    public List<SessionVariable> getSessionVariables() {
+    public Map<String, SessionVariable> getSessionVariables() {
         return _sessionVariables;
+    }
+
+    public void setSessionLabel(final SessionVariable sessionLabel) {
+        _sessionLabel = sessionLabel;
+    }
+
+    public SessionVariable getSessionLabel() {
+        return _sessionLabel;
     }
 
     private static final Logger _log = LoggerFactory.getLogger(UploadAssistantSettings.class);
@@ -759,30 +768,30 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     private final List<String> _fileSpecs = Lists.newArrayList();
     private final List<File>   _files     = Lists.newArrayList();
 
-    private XnatServer            _currentXnatServer;
-    private File                  _currentDirectory;
-    private String                _jSessionId;
-    private String                _server;
-    private String                _address;
-    private String                _username;
-    private String                _password;
-    private String                _project;
-    private String                _subject;
-    private String                _sessionLabel;
-    private Date                  _scanDate;
-    private String                _visit;
-    private String                _protocol;
-    private String                _expectedModality;
-    private String                _log4jUrl;
-    private Project               _currentProject;
-    private Subject               _currentSubject;
-    private Session               _currentSession;
-    private Date                  _currentSessionDate;
-    private List<File>            _selectedFiles;
-    private PrearchiveCode        _prearchiveCodeOverride;
-    private VisitOccurrenceI      _selectedVisit;
-    private VisitModalityI        _selectedVisitModality;
-    private List<SessionVariable> _sessionVariables;
+    private XnatServer                   _currentXnatServer;
+    private File                         _currentDirectory;
+    private String                       _jSessionId;
+    private String                       _server;
+    private String                       _address;
+    private String                       _username;
+    private String                       _password;
+    private String                       _project;
+    private String                       _subject;
+    private String                       _predefinedSessionLabel;
+    private Date                         _scanDate;
+    private String                       _visit;
+    private String                       _protocol;
+    private String                       _expectedModality;
+    private String                       _log4jUrl;
+    private Project                      _currentProject;
+    private Subject                      _currentSubject;
+    private Session                      _currentSession;
+    private Date                         _currentSessionDate;
+    private List<File>                   _selectedFiles;
+    private PrearchiveCode               _prearchiveCodeOverride;
+    private VisitOccurrenceI             _selectedVisit;
+    private VisitModalityI               _selectedVisitModality;
+    private Map<String, SessionVariable> _sessionVariables;
 
     private boolean _warnOnDupeSessionLabels;
     private boolean _allowOverwriteOnDupeSessionLabels;

@@ -23,8 +23,8 @@ import javax.swing.*;
 import java.awt.*;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.util.*;
-import java.util.List;
+import java.util.Arrays;
+import java.util.Map;
 
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
@@ -205,11 +205,11 @@ public class UIUtils {
 
     public static JSONObject buildCommitEntity() {
         final JSONObject entity = new JSONObject();
-        final List<SessionVariable> variables = getSettings().getSessionVariables();
+        final Map<String, SessionVariable> variables = getSettings().getSessionVariables();
         if (null == variables) {
             _log.error("session variables not assigned");
         } else {
-            for (final SessionVariable variable : variables) {
+            for (final SessionVariable variable : variables.values()) {
                 final String path = variable.getExportField();
                 if (!Strings.isNullOrEmpty(path)) {
                     try {

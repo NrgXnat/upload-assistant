@@ -9,21 +9,21 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
-import org.nrg.dicom.mizer.service.MizerContext;
-import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
+import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
+import org.nrg.xnat.upload.net.xnat.AnonScriptRetriever;
 import org.nrg.xnat.upload.ui.UIUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
 import java.net.*;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 import static org.nrg.xnat.upload.ui.UIUtils.VERIFY_XNAT_PATH;
 
 /**
@@ -133,9 +133,11 @@ public class XnatServer {
     }
 
     /**
-     * Indicates whether the connection to the server was made using unverified HTTPS. Like {@link #isAllowUnverifiedHttps()},
+     * Indicates whether the connection to the server was made using unverified HTTPS. Like {@link
+     * #isAllowUnverifiedHttps()},
      * this method returns null when the URL does not use the HTTPS protocol. This is set to <b>true</b> when {@link
-     * #isAllowUnverifiedHttps()} is set to <b>true</b> <i>and</i> the connection to the server required failing over to
+     * #isAllowUnverifiedHttps()} is set to <b>true</b> <i>and</i> the connection to the server required failing over
+     * to
      * an unverified HTTPS connection.
      *
      * @return Returns <b>true</b> if the server required using unverified HTTPS to connect.
@@ -206,8 +208,8 @@ public class XnatServer {
      * @param connection The connection from which cookies should be pulled.
      */
     public void setSessionCookies(final HttpURLConnection connection) {
-        final Map<String, List<String>> fields = connection.getHeaderFields();
-        final List<String> cookies = Lists.newArrayList();
+        final Map<String, List<String>> fields  = connection.getHeaderFields();
+        final List<String>              cookies = Lists.newArrayList();
         if (fields.containsKey("Cookie")) {
             cookies.addAll(fields.get("Cookie"));
         }
@@ -250,35 +252,11 @@ public class XnatServer {
      * @return The site-wide anonymization script.
      */
     @JsonIgnore
-    public MizerContext getSiteWideAnonScript() {
-        try {
-            if (_siteWideAnonScript == null) {
-                try {
-                    final JSONConfigurationExtractor extractor = new JSONConfigurationExtractor();
-                    extractor.put("status", "disabled");
-                    extractor.put("contents", "");
-                    getRestServer().doGet("/data/config/anon/script?format=json", extractor);
-                    _siteWideAnonScript = extractor.get("status").equals("enabled") ? (String) extractor.get("contents") : "disabled";
-                } catch (HttpException e) {
-                    if (e.getResponseCode() == 404) {
-                        return null;
-                    }
-                    throw e;
-                }
-            }
-            if (StringUtils.equals(_siteWideAnonScript, "disabled")) {
-                return null;
-            }
-            final MizerContextWithScript context = new MizerContextWithScript();
-            context.setScript(_siteWideAnonScript);
-            return context;
-        } catch (IOException e) {
-            _log.error("An error occurred trying to read the site-wide anonymization script from " + getAddress(), e);
-        } catch (MizerException e) {
-            // TODO: Handle this better.
-            _log.error("An error occurred parsing the site-wide anonymization script from " + getAddress(), e);
+    public Future<MizerContextWithScript> getSiteWideAnonScript() {
+        if (_siteWideAnonScript == null) {
+            _siteWideAnonScript = _executor.submit(new AnonScriptRetriever());
         }
-        return null;
+        return _siteWideAnonScript;
     }
 
     /**
@@ -365,8 +343,8 @@ public class XnatServer {
      */
     private PasswordAuthentication getUserInfo(final String url) {
         try {
-            final String userInfo = new URL(url).getUserInfo();
-            final Matcher matcher = USER_INFO_PATTERN.matcher(userInfo);
+            final String  userInfo = new URL(url).getUserInfo();
+            final Matcher matcher  = USER_INFO_PATTERN.matcher(userInfo);
             if (matcher.matches()) {
                 return new PasswordAuthentication(matcher.group(1), matcher.group(2).toCharArray());
             }
@@ -382,16 +360,17 @@ public class XnatServer {
 
     private static final Pattern USER_INFO_PATTERN = Pattern.compile("(?<username>[^:@/]*):(?<password>[^:@]*)");
 
-    private static final Logger _log = LoggerFactory.getLogger(XnatServer.class);
+    private static final Logger          _log      = LoggerFactory.getLogger(XnatServer.class);
+    private static final ExecutorService _executor = LoggingThreadPoolExecutor.newCachedThreadPool(new HttpExceptionHandler(404));
 
-    private final String  _address;
-    private       URL     _validatedUrl;
-    private final Boolean _allowUnverifiedHttps;
-    private       Boolean _usingUnverifiedHttps;
-    private final String  _username;
-    private final String  _name;
-    private       char[]  _password;
-    private       String  _siteWideAnonScript;
+    private final String                         _address;
+    private       URL                            _validatedUrl;
+    private final Boolean                        _allowUnverifiedHttps;
+    private       Boolean                        _usingUnverifiedHttps;
+    private final String                         _username;
+    private final String                         _name;
+    private       char[]                         _password;
+    private       Future<MizerContextWithScript> _siteWideAnonScript;
 
     private final Map<String, HttpCookie> _cookies = Maps.newHashMap();
 }

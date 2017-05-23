@@ -23,11 +23,8 @@ import java.util.Iterator;
 import java.util.List;
 
 public final class VariableAssignmentManager {
-    private static final String MESSAGE_SPACE = "                ";
-    private static final String MESSAGE_INVALID = "INVALID";
-
-    public final static GridBagConstraints labelConstraint = new GridBagConstraints();
-    public final static GridBagConstraints valueConstraint = new GridBagConstraints();
+    public final static GridBagConstraints labelConstraint   = new GridBagConstraints();
+    public final static GridBagConstraints valueConstraint   = new GridBagConstraints();
     public final static GridBagConstraints messageConstraint = new GridBagConstraints();
 
     static {
@@ -43,84 +40,105 @@ public final class VariableAssignmentManager {
         messageConstraint.weightx = 0.3;
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(VariableAssignmentManager.class);
-    private final List<VariableRow> vms;
-
-    public VariableAssignmentManager(final Container container,
-                                     final Collection<SessionVariable> vars, final SessionVariableConsumer consumer) {
-        this.vms = Lists.newArrayListWithExpectedSize(vars.size());
-        for (final SessionVariable v : vars) {
-            vms.add(new VariableRow(v, container, consumer));
+    public VariableAssignmentManager(final Container container, final Collection<SessionVariable> variables, final SessionVariableConsumer consumer) {
+        _variables = Lists.newArrayListWithExpectedSize(variables.size());
+        for (final SessionVariable variable : variables) {
+            _variables.add(new VariableRow(variable, container, consumer));
         }
-        logger.trace("managing variables {}", vars);
+        logger.trace("managing variables {}", variables);
+    }
+
+    public void disableEditors() {
+        for (final VariableRow variable : _variables) {
+            variable.disable();
+        }
     }
 
     private final class VariableRow implements ValueListener {
-        private final Logger logger = LoggerFactory.getLogger(VariableRow.class);
-        private final SessionVariable v;
-        private final SessionVariableConsumer consumer;
-        private final JLabel message;
+        private final SessionVariable         _variable;
+        private final SessionVariableConsumer _consumer;
+        private final JLabel                  _message;
+        private final Component               _editor;
 
-        VariableRow(final SessionVariable v,
-                    final Container gbc, final SessionVariableConsumer consumer) {
-            this.v = v;
-            this.consumer = consumer;
+        VariableRow(final SessionVariable variable, final Container container, final SessionVariableConsumer consumer) {
+            _variable = variable;
+            _consumer = consumer;
+            _message = new JLabel(MESSAGE_SPACE);
 
-            message = new JLabel(MESSAGE_SPACE);
-            if (!v.isHidden()) {
-                gbc.add(new JLabel(v.getDescription()), labelConstraint);
-                gbc.add(v.isMutable() ? v.getEditor() : new JLabel(v.getValue()), valueConstraint);
-                gbc.add(message, messageConstraint);
+            if (!_variable.isHidden()) {
+                container.add(new JLabel(_variable.getDescription()), labelConstraint);
+                final Component display;
+                if (_variable.isMutable()) {
+                    _editor = display = _variable.getEditor();
+                } else {
+                    display = new JLabel(_variable.getValue());
+                    _editor = null;
+                }
+                container.add(display, valueConstraint);
+                container.add(_message, messageConstraint);
+            } else {
+                _editor = null;
             }
 
-            v.addListener(this);
-            v.refresh();
+            _variable.addListener(this);
+            _variable.refresh();
 
             try {
-                v.validate(v.getValue());
-                consumer.update(v, true);
+                _variable.validate(_variable.getValue());
+                consumer.update(_variable, true);
             } catch (InvalidValueException e) {
-                consumer.update(v, false);
+                consumer.update(_variable, false);
             }
         }
 
-        /*
-         * (non-Javadoc)
-         * @see org.nrg.xnat.upload.data.ValueListener#hasChanged(org.nrg.upload.data.SessionVariable)
+        /**
+         * {@inheritDoc}
          */
-        public void hasChanged(final SessionVariable v) {
-            logger.trace("{} has changed", v);
-            assert this.v.getName().equals(v.getName());
-            this.message.setText(null);
-            this.message.setToolTipText(null);
-            final Container parent = this.message.getParent();
+        public void hasChanged(final SessionVariable variable) {
+            logger.trace("{} has changed", variable);
+            assert _variable.getName().equals(variable.getName());
+            _message.setText(null);
+            _message.setToolTipText(null);
+            final Container parent = _message.getParent();
             if (null != parent) {
                 parent.validate();
             }
-            consumer.update(v, true);
+            _consumer.update(variable, true);
 
-            final Iterator<VariableRow> vi = vms.iterator();
+            final Iterator<VariableRow> vi = _variables.iterator();
             while (vi.hasNext()) {
-                if (this.equals(vi.next())) {
+                if (equals(vi.next())) {
                     break;
                 }
             }
 
             while (vi.hasNext()) {
-                vi.next().v.refresh();
+                vi.next()._variable.refresh();
             }
         }
 
-        /*
-         * (non-Javadoc)
-         * @see org.nrg.xnat.upload.data.ValueListener#isInvalid(org.nrg.upload.data.SessionVariable, java.lang.Object, java.lang.String)
+        /**
+         * {@inheritDoc}
          */
         public void isInvalid(final SessionVariable variable, final Object value, final String message) {
-            consumer.update(v, false);
-            this.message.setText(MESSAGE_INVALID);
-            this.message.setForeground(Color.RED);
-            this.message.setToolTipText(message);
-            this.message.getParent().validate();
+            _consumer.update(_variable, false);
+            _message.setText(MESSAGE_INVALID);
+            _message.setForeground(Color.RED);
+            _message.setToolTipText(message);
+            _message.getParent().validate();
+        }
+
+        public void disable() {
+            if (_editor != null) {
+                _editor.setEnabled(false);
+            }
         }
     }
+
+    private static final String MESSAGE_SPACE   = "                ";
+    private static final String MESSAGE_INVALID = "INVALID";
+
+    private static final Logger logger = LoggerFactory.getLogger(VariableAssignmentManager.class);
+
+    private final List<VariableRow> _variables;
 }

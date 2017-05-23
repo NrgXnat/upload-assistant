@@ -32,6 +32,6 @@ public final class HttpUploadException extends Exception {
     public String getEntity() { return entity; }
     
     public String toString() {
-        return super.toString() + "\nMessage entity:\n" + entity;       
+        return "HTTP error " + getStatusCode() + " - " + getMessage() + "<br>" + getEntity();
     }
 }
