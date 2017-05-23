@@ -60,6 +60,22 @@ public class XnatServer {
     }
 
     /**
+     * Verifies the server data from the submitted connection. This includes {@link #setValidatedUrl(URL) setting the
+     * validated URL} (meaning that the protocol is fixed for servers where the protocol wasn't explicitly specified),
+     * {@link #setSessionCookies(HttpURLConnection) caching the session cookies} for future transactions during the
+     * upload process, {@link #setUsingUnverifiedHttps(HttpURLConnection) setting the unverified HTTPS flag}, and {@link
+     * #getSiteWideAnonScript() retrieving the site-wide anonymization script}.
+     *
+     * @param connection The HTTP connection object from a successful connection to the XNAT server.
+     */
+    public void verify(final HttpURLConnection connection) {
+        setValidatedUrl(connection.getURL());
+        setSessionCookies(connection);
+        setUsingUnverifiedHttps(connection);
+        _siteWideAnonScript = _executor.submit(new AnonScriptRetriever());
+    }
+
+    /**
      * Gets the name of the server configuration. The name can't be set and is calculated based on the username and
      * server address without the protocol. For example, the URL <b>https://xnatdev.xnat.org</b> and username
      * <b>admin</b> would give a name like "admin @ xnatdev.xnat.org".
@@ -253,9 +269,6 @@ public class XnatServer {
      */
     @JsonIgnore
     public Future<MizerContextWithScript> getSiteWideAnonScript() {
-        if (_siteWideAnonScript == null) {
-            _siteWideAnonScript = _executor.submit(new AnonScriptRetriever());
-        }
         return _siteWideAnonScript;
     }
 

@@ -188,9 +188,7 @@ public class RestServer {
             final HttpURLConnection connection = getConnectionWithProtocolFailover(server);
             validateConnectionStatus(connection);
             if (connection != null) {
-                server.setValidatedUrl(connection.getURL());
-                server.setSessionCookies(connection);
-                server.setUsingUnverifiedHttps(connection);
+                server.verify(connection);
             }
         } catch (MalformedURLException e) {
             throw new XnatConnectionException(InvalidAddress, server.getAddress());

@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.concurrent.Callable;
 
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
+import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
 
@@ -43,16 +44,13 @@ public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
 
     @Override
     public MizerContextWithScript call() throws IOException, MizerException {
-        final boolean hasProject = StringUtils.isNotBlank(_project);
-        if (hasProject) {
-            return getProjectContext();
-        }
+        return StringUtils.isNotBlank(_project) ? getProjectContext() : getSiteWideContext();
+    }
 
-        final Map<String, String> fetched = getRestServer().getValueMap(SITE_URL_TEMPLATE, PROJ_ANON_STATUS, PROJ_ANON_VERSION, PROJ_ANON_SCRIPT);
-        final String              status  = fetched.get(PROJ_ANON_EDIT);
-
-        if (StringUtils.equals(status, "false")) {
-            _log.trace("project {} anon script is disabled", _project);
+    private MizerContextWithScript getSiteWideContext() throws IOException, MizerException {
+        final Map<String, String> fetched = getRestServer().getValueMap(SITE_URL_TEMPLATE, PROJ_ANON_STATUS, PROJ_ANON_VERSION, PROJ_ANON_CONTENTS);
+        if (fetched.size() == 0 || !fetched.containsKey(PROJ_ANON_STATUS) || !StringUtils.equalsAnyIgnoreCase(fetched.get(PROJ_ANON_STATUS),"enabled", "true")) {
+            _log.trace("Site-wide anon script for {} is disabled", getSettings().getCurrentXnatServer().getAddress());
             return null;
         }
 
@@ -61,10 +59,10 @@ public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
             return null;
         }
 
-        final MizerContextWithScript context = new MizerContextWithScript();
-        context.setScriptId(Long.parseLong(fetched.get(PROJ_ANON_VERSION)));
-        context.setScript(script);
-        return context;
+        return new MizerContextWithScript() {{
+            setScriptId(Long.parseLong(StringUtils.defaultIfBlank(fetched.get(PROJ_ANON_VERSION), "0")));
+            setScript(script);
+        }};
     }
 
     private MizerContextWithScript getProjectContext() throws IOException, MizerException {
@@ -73,15 +71,14 @@ public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
         values.put("resource", PROJ_ANON_STATUS);
 
         final Map<String, String> fetched = getRestServer().getValueMap(new StrSubstitutor(values).replace(PROJECT_URL_TEMPLATE), PROJ_ANON_SCRIPT_ID, PROJ_ANON_EDIT);
-        final String              status  = fetched.get(PROJ_ANON_EDIT);
 
-        if (StringUtils.equals(status, "false")) {
+        if (fetched.size() == 0 || !fetched.containsKey(PROJ_ANON_EDIT) || !StringUtils.equals("true", fetched.get(PROJ_ANON_EDIT))) {
             _log.trace("project {} anon script is disabled", _project);
             return null;
         }
 
         final MizerContextWithScript context = new MizerContextWithScript();
-        context.setScriptId(Long.parseLong(fetched.get(PROJ_ANON_SCRIPT_ID)));
+        context.setScriptId(fetched.containsKey(PROJ_ANON_SCRIPT_ID) ? Long.parseLong(fetched.get(PROJ_ANON_SCRIPT_ID)) : 0L);
 
         values.put("resource", PROJ_ANON_SCRIPT);
         final Collection<?> scripts = getRestServer().getValues(new StrSubstitutor(values).replace(PROJECT_URL_TEMPLATE), PROJ_ANON_SCRIPT);
@@ -91,7 +88,7 @@ public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
                 continue;
             }
             context.setScript(script.toString());
-            _log.trace("project {} script {} enabled and retrieved", _project, context.getScriptId(), status);
+            _log.trace("project {} script {} enabled and retrieved", _project, context.getScriptId());
             return context;
         }
         _log.trace("project {} script {} was enabled but couldn't find a valid script", _project, context.getScriptId());
@@ -100,6 +97,7 @@ public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
 
     private final static String SITE_URL_TEMPLATE    = "/data/config/anon/script?format=json";
     private final static String PROJECT_URL_TEMPLATE = "/data/config/edit/projects/${project}/image/dicom/${resource}";
+
     private final static Logger _log                 = LoggerFactory.getLogger(AnonScriptRetriever.class);
 
     private final String _project;

@@ -22,6 +22,7 @@ import org.slf4j.LoggerFactory;
 import java.io.*;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -51,8 +52,8 @@ public class SeriesZipper {
 
     private StopTagInputHandler makeStopTagInputHandler(final List<MizerContext> scripts) {
         try {
-            final int top = Collections.max(_mizer.getScriptTags(scripts));
-            return new StopTagInputHandler(top + 1);
+            final Set<Integer> tags = _mizer.getScriptTags(scripts);
+            return new StopTagInputHandler((tags.isEmpty() ? Tag.ScanningSequence : Collections.max(tags))+ 1);
         } catch (MizerException e) {
             return new StopTagInputHandler(Tag.PixelData - 1);
         }
@@ -62,14 +63,14 @@ public class SeriesZipper {
         return _stopTagInputHandler;
     }
 
-    public void buildSeriesZipFile(final File f, final Series series)
+    public void buildSeriesZipFile(final File zipFile, final Series series)
             throws IOException {
-        logger.debug("creating zip file {}", f);
-        try (final FileOutputStream fos = new FileOutputStream(f); final ZipOutputStream zos = new ZipOutputStream(fos)) {
+        logger.debug("creating zip file {}", zipFile);
+        try (final ZipOutputStream output = new ZipOutputStream(new FileOutputStream(zipFile))) {
             logger.trace("adding {} files for series {}", series.getFileCount(), series);
             for (final File file : series.getFiles()) {
                 try {
-                    addFileToZip(file, zos, getStopTagInputHandler());
+                    addFileToZip(file, output, getStopTagInputHandler());
                 } catch (MizerException e) {
                     logger.warn("An error occurred anonymizing the file " + file.getAbsolutePath(), e);
                 }
@@ -104,7 +105,7 @@ public class SeriesZipper {
                 dicomInputStream.setHandler(handler);
             }
 
-            final DicomObject dicomObject = dicomInputStream.readDicomObject();
+            final DicomObject    dicomObject    = dicomInputStream.readDicomObject();
             final TransferSyntax transferSyntax = TransferSyntax.valueOf(dicomObject.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian));
             if (transferSyntax.deflated() && null != handler) {
                 // Can't do a simple binary copy with deflated transfer syntax.
