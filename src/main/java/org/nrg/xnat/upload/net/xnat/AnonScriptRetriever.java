@@ -13,6 +13,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.text.StrSubstitutor;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
+import org.nrg.xnat.upload.data.Project;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,6 +25,7 @@ import java.util.concurrent.Callable;
 
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
+import static org.nrg.xnat.upload.data.SessionVariableNames.PROJECT;
 
 public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
 
@@ -38,18 +40,18 @@ public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
         this(null);
     }
 
-    public AnonScriptRetriever(final String project) {
+    public AnonScriptRetriever(final Project project) {
         _project = project;
     }
 
     @Override
     public MizerContextWithScript call() throws IOException, MizerException {
-        return StringUtils.isNotBlank(_project) ? getProjectContext() : getSiteWideContext();
+        return _project != null ? getProjectContext() : getSiteWideContext();
     }
 
     private MizerContextWithScript getSiteWideContext() throws IOException, MizerException {
         final Map<String, String> fetched = getRestServer().getValueMap(SITE_URL_TEMPLATE, PROJ_ANON_STATUS, PROJ_ANON_VERSION, PROJ_ANON_CONTENTS);
-        if (fetched.size() == 0 || !fetched.containsKey(PROJ_ANON_STATUS) || !StringUtils.equalsAnyIgnoreCase(fetched.get(PROJ_ANON_STATUS),"enabled", "true")) {
+        if (fetched.size() == 0 || !fetched.containsKey(PROJ_ANON_STATUS) || !StringUtils.equalsAnyIgnoreCase(fetched.get(PROJ_ANON_STATUS), "enabled", "true")) {
             _log.trace("Site-wide anon script for {} is disabled", getSettings().getCurrentXnatServer().getAddress());
             return null;
         }
@@ -67,8 +69,8 @@ public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
 
     private MizerContextWithScript getProjectContext() throws IOException, MizerException {
         final Map<String, String> values = new HashMap<>();
-        values.put("project", _project);
-        values.put("resource", PROJ_ANON_STATUS);
+        values.put(PROJECT, _project.toString());
+        values.put(RESOURCE, PROJ_ANON_STATUS);
 
         final Map<String, String> fetched = getRestServer().getValueMap(new StrSubstitutor(values).replace(PROJECT_URL_TEMPLATE), PROJ_ANON_SCRIPT_ID, PROJ_ANON_EDIT);
 
@@ -80,7 +82,7 @@ public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
         final MizerContextWithScript context = new MizerContextWithScript();
         context.setScriptId(fetched.containsKey(PROJ_ANON_SCRIPT_ID) ? Long.parseLong(fetched.get(PROJ_ANON_SCRIPT_ID)) : 0L);
 
-        values.put("resource", PROJ_ANON_SCRIPT);
+        values.put(RESOURCE, PROJ_ANON_SCRIPT);
         final Collection<?> scripts = getRestServer().getValues(new StrSubstitutor(values).replace(PROJECT_URL_TEMPLATE), PROJ_ANON_SCRIPT);
         _log.trace("project {} script text: {}", _project, scripts);
         for (final Object script : scripts) {
@@ -95,10 +97,11 @@ public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
         return null;
     }
 
-    private final static String SITE_URL_TEMPLATE    = "/data/config/anon/script?format=json";
-    private final static String PROJECT_URL_TEMPLATE = "/data/config/edit/projects/${project}/image/dicom/${resource}";
+    private static final String SITE_URL_TEMPLATE    = "/data/config/anon/script?format=json";
+    private static final String PROJECT_URL_TEMPLATE = "/data/config/edit/projects/${project}/image/dicom/${resource}";
+    private static final String RESOURCE             = "resource";
 
-    private final static Logger _log                 = LoggerFactory.getLogger(AnonScriptRetriever.class);
+    private final static Logger _log = LoggerFactory.getLogger(AnonScriptRetriever.class);
 
-    private final String _project;
+    private final Project _project;
 }

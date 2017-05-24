@@ -385,6 +385,11 @@ public class Study extends MapEntity implements Entity, Session {
                 final List<MizerContext> scripts  = new ArrayList<>();
                 if (siteWide != null) {
                     siteWide.add(properties);
+                    try {
+                        siteWide.setElement(SESSIONS, project.getSessionLabels().toMap());
+                    } catch (InterruptedException | ExecutionException e) {
+                        logger.warn("An error occurred trying to retrieve the session labels for the project " + project.toString(), e);
+                    }
                     scripts.add(siteWide);
                 }
                 final MizerContext projectSpecific = project.getProjectAnonScript();

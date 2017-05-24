@@ -19,6 +19,9 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
+import static org.nrg.xnat.upload.data.SessionVariableNames.PROJECT;
+import static org.nrg.xnat.upload.data.SessionVariableNames.SESSIONS;
+
 @DicomEdit4Function(name = "makeSessionLabel")
 public final class IndexedSessionLabelFunction extends AbstractIndexedLabelFunction implements ScriptFunction {
     /**
@@ -27,11 +30,20 @@ public final class IndexedSessionLabelFunction extends AbstractIndexedLabelFunct
      * @param context The anonymization context.
      */
     public IndexedSessionLabelFunction(final Map<String, Object> context) {
-        if (context.containsKey("sessions")) {
+        if (context.containsKey(SESSIONS)) {
             //noinspection unchecked
-            _sessions = (Map<String, String>) context.get("sessions");
-        } else if (context.containsKey("project")) {
-            final Project project = (Project) context.get("project");
+            _sessions = (Map<String, String>) context.get(SESSIONS);
+        } else if (context.containsKey(PROJECT)) {
+            final Object object = context.get(PROJECT);
+            final Project project;
+            if (object instanceof String) {
+                project = new Project((String) object);
+            } else if (object instanceof Project) {
+                project = (Project) object;
+            } else {
+                throw new RuntimeException("Found an object of type " + object.getClass().getName() + " stored as \"" + PROJECT + "\". This must be a string or project instance.");
+            }
+
             try {
                 _sessions = project.getSessionLabels().toMap();
             } catch (InterruptedException | ExecutionException e) {

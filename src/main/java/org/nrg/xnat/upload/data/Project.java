@@ -36,13 +36,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
+import static org.nrg.xnat.upload.data.SessionVariableNames.SESSIONS;
 
 public class Project {
     public Project(final String name) {
         _name = name;
         _sessions = _executor.submit(new ProjectSessionLister(name));
         _subjects = _executor.submit(new ProjectSubjectLister(name));
-        _anonScript = _executor.submit(new AnonScriptRetriever(name));
+        _anonScript = _executor.submit(new AnonScriptRetriever(this));
 
         final Future<Map<String, String>> sessionsMap = _executor.submit(new ProjectSessionConverter(_sessions));
 
@@ -116,7 +117,7 @@ public class Project {
             if (context == null) {
                 return null;
             }
-            context.setElement("sessions", getSessionLabels().toMap());
+            context.setElement(SESSIONS, getSessionLabels().toMap());
             return context;
         } catch (InterruptedException | ExecutionException e) {
             _log.error("An error occurred trying to retrieve the anonymization script for the project " + _name, e);
