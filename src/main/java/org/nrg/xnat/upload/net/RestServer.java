@@ -11,6 +11,8 @@ package org.nrg.xnat.upload.net;
 import com.google.common.base.Joiner;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
+import org.apache.commons.codec.EncoderException;
+import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -18,10 +20,9 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.nrg.IOUtils;
-import org.nrg.dicom.dicomedit.functions.utils.Base64;
+import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.ui.Constants;
 import org.nrg.xnat.upload.ui.UIUtils;
-import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,8 +40,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static java.net.HttpURLConnection.*;
-import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.UnverifiedHttps;
 import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.InvalidAddress;
+import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.UnverifiedHttps;
 
 public class RestServer {
 
@@ -324,7 +325,11 @@ public class RestServer {
      * @param authentication A populated authentication object.
      */
     private static void addBasicAuthorizationToHeaderMap(final Map<String, String> headers, final PasswordAuthentication authentication) {
-        headers.put(AUTHORIZATION_HEADER, "Basic " + Base64.encode(authentication.getUserName() + ":" + new String(authentication.getPassword())));
+        try {
+            headers.put(AUTHORIZATION_HEADER, "Basic " + BASE_64.encode(authentication.getUserName() + ":" + new String(authentication.getPassword())));
+        } catch (EncoderException e) {
+            logger.warn("Failed to encode the authorization header", e);
+        }
     }
 
     /**
@@ -570,6 +575,8 @@ public class RestServer {
     };
 
     private static final SSLSocketFactory TRUSTING_SOCKET_FACTORY = getTrustingSocketFactory();
+
+    private static final Base64 BASE_64 = new Base64(76);
 
     private static final Logger logger = LoggerFactory.getLogger(RestServer.class);
 

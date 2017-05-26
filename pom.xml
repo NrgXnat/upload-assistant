@@ -180,13 +180,11 @@
             <groupId>org.nrg.dicom</groupId>
             <artifactId>mizer</artifactId>
         </dependency>
-        <!-- This is to keep DE4- and DE6-isms from creeping into the code. -->
-        <!-- dependency>
+        <dependency>
             <groupId>org.nrg.dicom</groupId>
             <artifactId>dicom-edit4</artifactId>
-            <scope>runtime</scope>
         </dependency>
-        <dependency>
+        <!-- dependency>
             <groupId>org.nrg.dicom</groupId>
             <artifactId>dicom-edit6</artifactId>
             <scope>runtime</scope>

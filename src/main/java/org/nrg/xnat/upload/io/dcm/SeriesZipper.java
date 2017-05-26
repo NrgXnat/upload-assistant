@@ -11,7 +11,7 @@ package org.nrg.xnat.upload.io.dcm;
 import com.google.common.io.ByteStreams;
 import org.dcm4che2.data.*;
 import org.dcm4che2.io.*;
-import org.nrg.dicom.dicomedit.dicomObject.DicomObjectFactory;
+import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.MizerService;
