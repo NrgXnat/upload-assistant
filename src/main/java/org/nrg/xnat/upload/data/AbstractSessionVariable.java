@@ -8,54 +8,63 @@
  */
 package org.nrg.xnat.upload.data;
 
-import com.google.common.base.Strings;
 import com.google.common.collect.Sets;
+import org.nrg.dicom.mizer.values.AbstractMizerValue;
+import org.nrg.dicom.mizer.variables.BasicVariable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Set;
 
-public abstract class AbstractSessionVariable implements SessionVariable {
-    private final Logger logger = LoggerFactory.getLogger(AbstractSessionVariable.class);
-    private final String name, exportField;
-    private final Set<ValueListener> listeners = Sets.newLinkedHashSet();
-    private final Set<ValueValidator> validators = Sets.newLinkedHashSet();
-    private final Set<SessionVariable> shadows = Sets.newLinkedHashSet();
-    private String description = null;
-    private boolean isMutable = true;
-
-    protected AbstractSessionVariable(final String name, final String exportField) {
-        this.name = name;
-        this.exportField = exportField;
-    }
-
+/**
+ * Provides the base class for transporting variables extracted from anonymization scripts and a DICOM session.
+ */
+public abstract class AbstractSessionVariable extends BasicVariable implements SessionVariable {
+    /**
+     * Creates the variable with the indicated name.
+     *
+     * @param name The name of the variable to create.
+     */
     protected AbstractSessionVariable(final String name) {
-        this(name, null);
+        super(name);
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#addListener(org.nrg.upload.data.ValueListener)
+    /**
+     * Creates the variable with the indicated name and export field.
+     *
+     * @param name        The name of the variable to create.
+     * @param exportField The export field of the variable to create.
+     */
+    protected AbstractSessionVariable(final String name, final String exportField) {
+        super(name, exportField);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public abstract String getValueMessage();
+
+    /**
+     * {@inheritDoc}
      */
     @Override
     public final void addListener(final ValueListener listener) {
         if (!listeners.contains(listener)) {
-        listeners.add(listener);
-    }
+            listeners.add(listener);
+        }
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#removeListener(org.nrg.upload.data.ValueListener)
+    /**
+     * {@inheritDoc}
      */
     @Override
     public void removeListener(final ValueListener listener) {
         listeners.remove(listener);
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#addValidator(org.nrg.upload.data.ValueValidator)
+    /**
+     * {@inheritDoc}
      */
     @Override
     public final void addValidator(final ValueValidator validator) {
@@ -64,72 +73,34 @@ public abstract class AbstractSessionVariable implements SessionVariable {
         }
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getDescription()
+    /**
+     * {@inheritDoc}
      */
     @Override
-    public String getDescription() {
-        return Strings.isNullOrEmpty(description) ? name : description;
+    public boolean isMutable() {
+        return isMutable;
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getExportField()
-     */
-    @Override
-    public String getExportField() {
-        return exportField;
-    }
-
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getName()
-     */
-    @Override
-    public final String getName() { return name; }
-
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#isEditable()
-     */
-    @Override
-    public boolean isMutable() { return isMutable; }
-
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#setDescription(java.lang.String)
-     */
-    @Override
-    public String setDescription(final String description) {
-        final String old = this.description;
-        this.description = description;
-        return old;
-    }
-
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#fixValue()
+    /**
+     * {@inheritDoc}
      */
     @Override
     public SessionVariable fixValue() {
         isMutable = false;
         return this;
     }
-    
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#setEditable(boolean)
+
+    /**
+     * {@inheritDoc}
      */
     @Override
     public SessionVariable fixValue(final String value) throws InvalidValueException {
-        setValue(value);
+        setValue(new AbstractMizerValue(value));
         return fixValue();
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#validate(java.lang.String)
+    /**
+     * {@inheritDoc}
      */
     @Override
     public final String validate(final String value) throws InvalidValueException {
@@ -153,6 +124,7 @@ public abstract class AbstractSessionVariable implements SessionVariable {
 
     /**
      * Adds a "shadow" variable to this session variable.
+     *
      * @param shadow The shadow to add.
      */
     public final void addShadow(final SessionVariable shadow) {
@@ -165,7 +137,7 @@ public abstract class AbstractSessionVariable implements SessionVariable {
      * Notify all listeners that the value of this variable has changed.
      */
     protected final void fireHasChanged() {
-        final String value = getValue();
+        final AbstractMizerValue value = getValue();
         logger.trace("{} value has changed to {}", this, value);
         for (final ValueListener listener : listeners) {
             logger.trace("{} notifying listener {} of value change", this, listener);
@@ -183,7 +155,8 @@ public abstract class AbstractSessionVariable implements SessionVariable {
     /**
      * Notify all listeners that the user attempted to set this variable
      * to an invalid value
-     * @param value the attempted invalid value
+     *
+     * @param value   the attempted invalid value
      * @param message explanation of what went wrong
      */
     protected final void fireIsInvalid(final Object value, final String message) {
@@ -193,4 +166,11 @@ public abstract class AbstractSessionVariable implements SessionVariable {
             listener.isInvalid(this, value, message);
         }
     }
-    }
+
+    private static final Logger logger = LoggerFactory.getLogger(AbstractSessionVariable.class);
+
+    private final Set<ValueListener>   listeners  = Sets.newLinkedHashSet();
+    private final Set<ValueValidator>  validators = Sets.newLinkedHashSet();
+    private final Set<SessionVariable> shadows    = Sets.newLinkedHashSet();
+    private       boolean              isMutable  = true;
+}

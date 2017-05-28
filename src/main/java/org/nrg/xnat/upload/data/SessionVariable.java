@@ -8,30 +8,32 @@
  */
 package org.nrg.xnat.upload.data;
 
+import org.nrg.dicom.mizer.variables.Variable;
+
 import java.awt.Component;
 
-public interface SessionVariable {
-    void addListener(ValueListener listener);
-    void addValidator(ValueValidator validator);
-    String getDescription();
-    String getExportField();
-    Component getEditor();
-    String getName();
-    String getValue();
+public interface SessionVariable extends Variable {
     String getValueMessage();
+
     boolean isMutable();
-    boolean isHidden();
-    void refresh();
-    void removeListener(ValueListener listener);
-    String setDescription(String description);
+
     SessionVariable fixValue();
+
     SessionVariable fixValue(String value) throws InvalidValueException;
-    String setValue(String value) throws InvalidValueException;
+
     String validate(String value) throws InvalidValueException;
 
-    public class InvalidValueException extends Exception {
-        private static final long serialVersionUID = 1L;
+    void refresh();
 
+    Component getEditor();
+
+    void addListener(ValueListener listener);
+
+    void removeListener(ValueListener listener);
+
+    void addValidator(ValueValidator validator);
+
+    class InvalidValueException extends RuntimeException {
         public InvalidValueException(final String message) {
             super(message);
         }
@@ -44,17 +46,12 @@ public interface SessionVariable {
             super(message, cause);
         }
 
-        public InvalidValueException(final SessionVariable variable, final String value,
-                final Throwable cause) {
+        public InvalidValueException(final SessionVariable variable, final String value, final Throwable cause) {
             this(buildMessage(variable, value), cause);
         }
 
-        private static String buildMessage(final SessionVariable variable,
-                final String value) {
-            final StringBuilder sb = new StringBuilder("Invalid value for ");
-            sb.append(variable.getName()).append(": ");
-            sb.append(value);
-            return sb.toString();
+        private static String buildMessage(final SessionVariable variable, final String value) {
+            return "Invalid value for " + variable.getName() + ": " + value;
         }
     }
 }

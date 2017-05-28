@@ -13,7 +13,7 @@ import org.dcm4che2.data.*;
 import org.dcm4che2.io.*;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.service.MizerContext;
-import org.nrg.dicom.mizer.service.MizerException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.xnat.upload.dcm.Series;
 import org.slf4j.Logger;

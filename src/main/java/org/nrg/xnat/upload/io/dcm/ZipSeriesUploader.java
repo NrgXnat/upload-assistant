@@ -13,7 +13,7 @@ import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Sets;
 import org.dcm4che2.data.Tag;
 import org.nrg.dicom.mizer.service.MizerContext;
-import org.nrg.dicom.mizer.service.MizerException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.xnat.upload.dcm.Series;
 import org.nrg.xnat.upload.io.HttpUploadException;
 import org.nrg.xnat.upload.io.HttpUtils;

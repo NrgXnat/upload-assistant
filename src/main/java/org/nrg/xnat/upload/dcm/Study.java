@@ -17,10 +17,12 @@ import org.dcm4che2.data.Tag;
 import org.json.JSONException;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
+import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.service.MizerContext;
-import org.nrg.dicom.mizer.service.MizerException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
+import org.nrg.dicom.mizer.variables.Variable;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.framework.constants.PrearchiveCode;
 import org.nrg.xnat.upload.application.UploadAssistantSettings;
@@ -382,7 +384,7 @@ public class Study extends MapEntity implements Entity, Session {
 
             for (final Series series : uploads) {
                 stats.addToSend(series.getSize());
-                final List<MizerContext> scripts  = new ArrayList<>();
+                final List<MizerContext> scripts = new ArrayList<>();
                 if (siteWide != null) {
                     siteWide.add(properties);
                     try {
@@ -568,21 +570,22 @@ public class Study extends MapEntity implements Entity, Session {
      */
     @Override
     public List<SessionVariable> getVariables(final List<MizerContext> contexts) {
-        final MizerService service   = getMizerService();
-        final Set<String>  variables = Sets.newLinkedHashSet();
-        for (final MizerContext context : contexts) {
-            if (context != null) {
-                try {
-                    variables.addAll(service.getReferencedVariables(context));
-                } catch (MizerException e) {
-                    logger.error("An error occurred processing an anonymization script: " + context.toString(), e);
-                }
+        final MizerService  service   = getMizerService();
+        final Set<Variable> variables = Sets.newLinkedHashSet();
+        try {
+            variables.addAll(service.getReferencedVariables(contexts));
+        } catch (MizerException e) {
+            if (e instanceof MizerContextException) {
+                final MizerContext context = ((MizerContextException) e).getContext();
+                logger.error("An error occurred processing an anonymization script: " + context.toString(), e);
+            } else {
+                logger.error("An error occurred retrieving variables from anonymization scripts", e);
             }
         }
 
         final DicomObject           object           = _seriesRegistry.isEmpty() ? null : _seriesRegistry.get(0).getSampleObject();
         final List<SessionVariable> sessionVariables = Lists.newArrayList();
-        for (final String variable : variables) {
+        for (final Variable variable : variables) {
             sessionVariables.add(DicomSessionVariable.getSessionVariable(variable, object));
         }
         return sessionVariables;

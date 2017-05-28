@@ -14,15 +14,7 @@ import org.nrg.xnat.upload.data.AbstractSessionVariable;
 import org.nrg.xnat.upload.data.SessionVariable;
 import org.nrg.xnat.upload.data.ValueListener;
 
-public abstract class DicomSessionVariable extends AbstractSessionVariable implements SessionVariable, ValueListener {
-    private final DicomObject _sampleObject;
-    private String _description = null;
-    private String _message     = null;
-    private String  _value;
-    private String _initialValue;
-    private String  _exportField;
-    private boolean _hidden;
-
+public abstract class DicomSessionVariable extends AbstractSessionVariable implements ValueListener {
     public static DicomSessionVariable getSessionVariable(final String name, final DicomObject sample) {
         return new TextDicomVariable(name, sample);
     }
@@ -32,25 +24,14 @@ public abstract class DicomSessionVariable extends AbstractSessionVariable imple
         _sampleObject = sampleObject;
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getDescription()
-     */
     public String getDescription() {
         return StringUtils.defaultIfBlank(_description, getName());
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getExportField()
-     */
     public String getExportField() {
         return _exportField;
     }
 
-    /* (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
-     */
     public String getValue() {
         /*
         final String value = v.getValue();
@@ -75,10 +56,6 @@ public abstract class DicomSessionVariable extends AbstractSessionVariable imple
         return _value;
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getValueMessage()
-     */
     public String getValueMessage() {
         return _message;
     }
@@ -155,4 +132,12 @@ public abstract class DicomSessionVariable extends AbstractSessionVariable imple
     public String toString() {
         return super.toString() + "/" + getName() + " = " + getValue() + " [init " + (_initialValue == null ? "[null]" : _initialValue) + "]";
     }
+
+    private final DicomObject _sampleObject;
+    private String _description = null;
+    private String _message     = null;
+    private String  _value;
+    private String  _initialValue;
+    private String  _exportField;
+    private boolean _hidden;
 }

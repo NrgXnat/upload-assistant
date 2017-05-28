@@ -11,7 +11,7 @@ package org.nrg.xnat.upload.net.xnat;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.text.StrSubstitutor;
-import org.nrg.dicom.mizer.service.MizerException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.xnat.upload.data.Project;
 import org.slf4j.Logger;

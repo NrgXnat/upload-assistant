@@ -15,10 +15,8 @@ import javax.swing.event.DocumentEvent;
 
 import org.dcm4che2.data.DicomObject;
 import org.junit.Test;
-import org.nrg.dcm.edit.Variable;
 import org.nrg.xnat.upload.data.ValueListener;
 import org.nrg.xnat.upload.data.SessionVariable.InvalidValueException;
-import org.nrg.xnat.upload.dcm.TextDicomVariable;
 
 public class TextDicomVariableTest {
 
