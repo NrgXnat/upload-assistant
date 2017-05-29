@@ -9,7 +9,8 @@
 package org.nrg.xnat.upload.data;
 
 import com.google.common.collect.Sets;
-import org.nrg.dicom.mizer.values.AbstractMizerValue;
+import org.nrg.dicom.mizer.values.ConstantValue;
+import org.nrg.dicom.mizer.values.Value;
 import org.nrg.dicom.mizer.variables.BasicVariable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,7 +37,16 @@ public abstract class AbstractSessionVariable extends BasicVariable implements S
      * @param exportField The export field of the variable to create.
      */
     protected AbstractSessionVariable(final String name, final String exportField) {
-        super(name, exportField);
+        super(name);
+        setExportField(exportField);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public String evaluate() {
+        final Value value = getValue();
+        return value == null ? null : value.asString();
     }
 
     /**
@@ -95,7 +105,7 @@ public abstract class AbstractSessionVariable extends BasicVariable implements S
      */
     @Override
     public SessionVariable fixValue(final String value) throws InvalidValueException {
-        setValue(new AbstractMizerValue(value));
+        setValue(new ConstantValue(value));
         return fixValue();
     }
 
@@ -137,7 +147,7 @@ public abstract class AbstractSessionVariable extends BasicVariable implements S
      * Notify all listeners that the value of this variable has changed.
      */
     protected final void fireHasChanged() {
-        final AbstractMizerValue value = getValue();
+        final Value value = getValue();
         logger.trace("{} value has changed to {}", this, value);
         for (final ValueListener listener : listeners) {
             logger.trace("{} notifying listener {} of value change", this, listener);

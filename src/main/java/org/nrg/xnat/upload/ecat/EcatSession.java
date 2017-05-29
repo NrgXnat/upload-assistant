@@ -16,9 +16,9 @@ import org.json.JSONException;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
 import org.nrg.dicom.mizer.service.MizerContext;
+import org.nrg.dicom.mizer.variables.Variable;
 import org.nrg.ecat.MatrixDataFile;
 import org.nrg.ecat.edit.ScriptApplicator;
-import org.nrg.ecat.edit.Variable;
 import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.data.*;
 import org.nrg.xnat.upload.dcm.Study;
@@ -233,11 +233,11 @@ public final class EcatSession implements Session {
         final UploadAssistantSettings settings     = getSettings();
         final Project                 project      = settings.getCurrentProject();
         final Subject                 subject      = settings.getCurrentSubject();
-        final String                  session      = settings.getSessionLabel().getValue();
+        final String                  session      = settings.getSessionLabel().getValue().asString();
 
         final Map<String, SessionVariable> variables = settings.getSessionVariables();
-        final String                       visit     = variables.containsKey(VISIT_LABEL) ? variables.get(VISIT_LABEL).getValue() : null;
-        final String                       protocol  = variables.containsKey(PROTOCOL_LABEL) ? variables.get(PROTOCOL_LABEL).getValue() : null;
+        final String                       visit     = variables.containsKey(VISIT_LABEL) ? variables.get(VISIT_LABEL).getValue().asString() : null;
+        final String                       protocol  = variables.containsKey(PROTOCOL_LABEL) ? variables.get(PROTOCOL_LABEL).getValue().asString() : null;
 
         final String timestamp = makeTimestamp();
 
@@ -340,7 +340,7 @@ public final class EcatSession implements Session {
                         }
                         setValuesURL.append(exportField);
                         setValuesURL.append("=");
-                        setValuesURL.append(URLEncoder.encode(variable.getValue(), "UTF-8"));
+                        setValuesURL.append(URLEncoder.encode(variable.getValue().asString(), "UTF-8"));
                     }
                 }
             }
@@ -372,12 +372,12 @@ public final class EcatSession implements Session {
 
                 String queryParams = "?action=commit&SOURCE=uploader";
                 //add visit
-                if (null != params.get(SessionVariableNames.VISIT_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue())) {
-                    queryParams += "&VISIT=" + ((AssignedSessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue();
+                if (null != params.get(SessionVariableNames.VISIT_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue().asString())) {
+                    queryParams += "&VISIT=" + ((AssignedSessionVariable) params.get(SessionVariableNames.VISIT_LABEL)).getValue().asString();
                 }
                 //add protocol
-                if (null != params.get(SessionVariableNames.PROTOCOL_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue())) {
-                    queryParams += "&PROTOCOL=" + ((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue();
+                if (null != params.get(SessionVariableNames.PROTOCOL_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue().asString())) {
+                    queryParams += "&PROTOCOL=" + ((AssignedSessionVariable) params.get(SessionVariableNames.PROTOCOL_LABEL)).getValue().asString();
                 }
                 //add timeZone
                 if (null != timeZone) {

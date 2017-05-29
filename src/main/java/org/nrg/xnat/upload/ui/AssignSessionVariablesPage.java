@@ -23,8 +23,10 @@ import org.netbeans.spi.wizard.WizardController;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
 import org.nrg.dcm.SOPModel;
+import org.nrg.dicom.mizer.exceptions.MultipleInitializationException;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
+import org.nrg.dicom.mizer.values.ConstantValue;
 import org.nrg.framework.constants.PrearchiveCode;
 import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.data.*;
@@ -33,6 +35,7 @@ import org.nrg.xnat.upload.dcm.DicomSessionVariable;
 import org.nrg.xnat.upload.dcm.Study;
 import org.nrg.xnat.upload.ecat.EcatSession;
 import org.nrg.xnat.upload.ecat.EcatSessionVariable;
+import org.nrg.xnat.upload.ecat.SessionVariableValue;
 import org.nrg.xnat.upload.net.xnat.PETTracerRetriever;
 import org.nrg.xnat.upload.net.xnat.ProjectSession;
 import org.nrg.xnat.upload.net.xnat.SessionScanCount;
@@ -144,8 +147,8 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     protected void renderingPage() {
         initialize();
 
-        final String      expectedModality = getSettings().getExpectedModality();
-        final Set<String> modalities       = session.getModalities();
+        final String expectedModality = getSettings().getExpectedModality();
+        final Set<String> modalities = session.getModalities();
 
         if (StringUtils.isNotBlank(expectedModality) &&
             (!modalities.contains(expectedModality) ||
@@ -183,7 +186,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
 
         // If verifyDate is empty, we won't allow user to proceed, but we won't do any other validation.
         if (component != null && component instanceof JTextField) {
-            final String  candidate                 = StringUtils.defaultIfBlank(getSettings().getPredefinedSessionLabel(), ((JTextField) component).getText());
+            final String candidate = StringUtils.defaultIfBlank(getSettings().getPredefinedSessionLabel(), ((JTextField) component).getText());
             final boolean stopForDuplicateSessionId = stopForDuplicateSessionId(candidate, false);
             if (stopForDuplicateSessionId) {
                 return "You must either select another session, change the session ID, or indicate how you want to handle the duplicate session ID for your auto-archiving project.";
@@ -242,14 +245,14 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         predefinedMappings.put(SUBJECT, vSubject);
 
         final UploadAssistantSettings settings = getSettings();
-        final Project                 project  = settings.getCurrentProject();
+        final Project project = settings.getCurrentProject();
 
         final Set<String> modalities = session.getModalities();
 
         final Map<String, SessionVariable> variables;
         if (session instanceof Study) {
-            final List<MizerContext> scripts            = Lists.newArrayList();
-            final MizerContext       siteWideAnonScript = getSiteWideAnonScript();
+            final List<MizerContext> scripts = Lists.newArrayList();
+            final MizerContext siteWideAnonScript = getSiteWideAnonScript();
             if (siteWideAnonScript != null) {
                 scripts.add(siteWideAnonScript);
             }
@@ -267,15 +270,15 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         // Strip project and subject out of the List: these are immutable and we'll
         // display them separately.  Also check whether session has been defined;
         // we'll use the existing variable if so, or add a new one if not.
-        SessionVariable    modalityLabel = null;
-        final List<String> removals      = Lists.newArrayList();
+        SessionVariable modalityLabel = null;
+        final List<String> removals = Lists.newArrayList();
         for (final String name : variables.keySet()) {
             final SessionVariable variable = variables.get(name);
             if (predefinedMappings.containsKey(name)) {
                 final SessionVariable predef = predefinedMappings.get(name);
                 logger.trace("found predefined variable {} in script", variable);
                 try {
-                    variable.fixValue(predef.getValue());
+                    variable.fixValue(predef.getValue().asString());
                 } catch (InvalidValueException e) {
                     throw new RuntimeException(e);
                 }
@@ -301,13 +304,13 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         }
 
         // modality = PET indicates an ECAT data set, so obviously that's PET.
-        final String                  leadModality = modalities.contains("PET") ? "PET" : SOPModel.getLeadModality(modalities);
-        final ExcludingValueValidator excluder     = getSessionExcluder(project);
+        final String leadModality = modalities.contains("PET") ? "PET" : SOPModel.getLeadModality(modalities);
+        final ExcludingValueValidator excluder = getSessionExcluder(project);
 
         // If this is a PET study, allow the user to specify a tracer.
         final boolean hasPredefinedSessionLabel = StringUtils.isNotBlank(settings.getPredefinedSessionLabel());
-        final boolean hasPETNoLabel             = !hasPredefinedSessionLabel && (modalities.contains("PET") || modalities.contains("PT"));
-        final boolean hasVisitAndModality       = settings.getSelectedVisit() != null && settings.getSelectedVisitModality() != null;
+        final boolean hasPETNoLabel = !hasPredefinedSessionLabel && (modalities.contains("PET") || modalities.contains("PT"));
+        final boolean hasVisitAndModality = settings.getSelectedVisit() != null && settings.getSelectedVisitModality() != null;
 
         if (hasPETNoLabel) {
             logger.trace("Found PET in session without predefined label");
@@ -371,25 +374,29 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         if (null != modalityLabel) {
             if (modalityLabel instanceof DicomSessionVariable) {
                 final DicomSessionVariable variable = (DicomSessionVariable) modalityLabel;
-                if (null == tracer) {
-                    logger.trace("setting (hidden) modality label from lead modality {}", leadModality);
-                    variable.setInitialValue(leadModality);
-                } else {
-                    logger.trace("setting (hidden) modality label from tracer variable {}", tracer);
-                    variable.setInitialValue(tracer.getValue());
-                    tracer.addListener(variable);
+                try {
+                    if (null == tracer) {
+                        logger.trace("setting (hidden) modality label from lead modality {}", leadModality);
+                        variable.setInitialValue(leadModality);
+                    } else {
+                        logger.trace("setting (hidden) modality label from tracer variable {}", tracer);
+                        variable.setInitialValue(tracer.getValue());
+                        tracer.addListener(variable);
+                    }
+                } catch (MultipleInitializationException e) {
+                    _log.warn(e.getMessage());
                 }
                 variable.setIsHidden(true);
             } else if (modalityLabel instanceof EcatSessionVariable) {
                 final EcatSessionVariable variable = (EcatSessionVariable) modalityLabel;
                 try {
                     if (null == tracer) {
-                        variable.setInitialValue(new org.nrg.ecat.edit.ConstantValue(leadModality));
+                        variable.setInitialValue(new ConstantValue(leadModality));
                     } else {
-                        variable.setInitialValue(new org.nrg.xnat.upload.ecat.SessionVariableValue(tracer));
+                        variable.setInitialValue(new SessionVariableValue(tracer));
                     }
                     variable.setIsHidden(true);
-                } catch (org.nrg.ecat.edit.MultipleInitializationException exception) {
+                } catch (MultipleInitializationException exception) {
                     logger.debug("Got MultipleInitializationException", exception);
                 }
             }
@@ -551,7 +558,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     private void addSessionIdentifiers(JPanel panel, Map<String, SessionVariable> predefined, Map<String, SessionVariable> variables) {
         for (final SessionVariable v : predefined.values()) {
             panel.add(new JLabel(v.getDescription()), VariableAssignmentManager.labelConstraint);
-            panel.add(new JLabel(v.getValue()), VariableAssignmentManager.valueConstraint);
+            panel.add(new JLabel(v.getValue().asString()), VariableAssignmentManager.valueConstraint);
         }
 
         if (variables.size() > 0) {
@@ -584,7 +591,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         if (sessionLabelVariable == null) {
             return false;
         }
-        final String sessionLabel = sessionLabelVariable.getValue();
+        final String sessionLabel = sessionLabelVariable.getValue().asString();
         if (!LabelValueValidator.getInstance().isValid(sessionLabel)) {
             return false;
         }
@@ -652,7 +659,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         } else {
             final Calendar calendar = Calendar.getInstance();
             calendar.setTime(confirmed);
-            final int hour   = calendar.get(Calendar.HOUR_OF_DAY);
+            final int hour = calendar.get(Calendar.HOUR_OF_DAY);
             final int minute = calendar.get(Calendar.MINUTE);
             if (hour == 0 && minute == 0) {
                 return DateUtils.isSameDay(confirmed, session);
@@ -682,7 +689,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     private static final Comparator<? super SessionVariable> VAR_COMPARATOR = new Comparator<SessionVariable>() {
         @Override
         public int compare(final SessionVariable first, final SessionVariable second) {
-            final String firstName  = first.getName();
+            final String firstName = first.getName();
             final String secondName = second.getName();
             if (StringUtils.equals(firstName, secondName)) {
                 return 0;

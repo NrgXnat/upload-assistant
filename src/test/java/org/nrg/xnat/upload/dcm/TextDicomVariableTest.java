@@ -15,6 +15,7 @@ import javax.swing.event.DocumentEvent;
 
 import org.dcm4che2.data.DicomObject;
 import org.junit.Test;
+import org.nrg.dicom.mizer.variables.Variable;
 import org.nrg.xnat.upload.data.ValueListener;
 import org.nrg.xnat.upload.data.SessionVariable.InvalidValueException;
 

@@ -10,33 +10,39 @@ package org.nrg.xnat.upload.dcm;
 
 import org.apache.commons.lang3.StringUtils;
 import org.dcm4che2.data.DicomObject;
+import org.nrg.dicom.mizer.exceptions.ScriptEvaluationException;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicom.mizer.values.ConstantValue;
+import org.nrg.dicom.mizer.values.Value;
 import org.nrg.xnat.upload.data.AbstractSessionVariable;
 import org.nrg.xnat.upload.data.SessionVariable;
 import org.nrg.xnat.upload.data.ValueListener;
+
+import javax.swing.*;
 
 public abstract class DicomSessionVariable extends AbstractSessionVariable implements ValueListener {
     public static DicomSessionVariable getSessionVariable(final String name, final DicomObject sample) {
         return new TextDicomVariable(name, sample);
     }
 
-    DicomSessionVariable(final String name, final DicomObject sampleObject) {
+    DicomSessionVariable(final String name, final DicomObjectI sampleObject) {
         super(name);
         _sampleObject = sampleObject;
     }
 
+    @Override
     public String getDescription() {
-        return StringUtils.defaultIfBlank(_description, getName());
+        return StringUtils.defaultIfBlank(super.getDescription(), getName());
     }
 
-    public String getExportField() {
-        return _exportField;
+    public Value getValue() {
+        return super.getValue();
     }
 
-    public String getValue() {
-        /*
-        final String value = v.getValue();
+    public String evaluate() {
+        final Value value = super.getValue();
         if (null == value) {
-            final Value iv = v.getInitialValue();
+            final Value iv = super.getInitialValue();
             if (null == iv) {
                 return null;
             } else {
@@ -45,15 +51,11 @@ public abstract class DicomSessionVariable extends AbstractSessionVariable imple
                 } catch (ScriptEvaluationException e) {
                     //non-ideal, but somewhat protects against HTTP issues in GetURL
                     JOptionPane.showMessageDialog(null, "An serious error was encountered while preparing the DICOM.\nPlease contact your site administrator with the following error\nmessage before uploading this data, as it could contain incorrect data.\n\n" + e.getMessage(), "DICOM Script Error", JOptionPane.ERROR_MESSAGE);
-
                     return null;
                 }
             }
-        } else {
-            return value;
         }
-        */
-        return _value;
+        return value.asString();
     }
 
     public String getValueMessage() {
@@ -63,34 +65,11 @@ public abstract class DicomSessionVariable extends AbstractSessionVariable imple
     protected void editTo(final String value) {
         try {
             _message = validate(value);
-            _value = value;
+            setValue(new ConstantValue(value));
             fireHasChanged();
         } catch (InvalidValueException e) {
-            fireIsInvalid(_value, e.getMessage());
+            fireIsInvalid(getValue().asString(), e.getMessage());
         }
-    }
-
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#isHidden()
-     */
-    public boolean isHidden() {
-        return _hidden;
-    }
-
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.AbstractSessionVariable#setDescription(java.lang.String)
-     */
-    @Override
-    public String setDescription(final String description) {
-        final String previous = _description;
-        _description = description;
-        return previous;
-    }
-
-    public void setIsHidden(final boolean hidden) {
-        _hidden = hidden;
     }
 
     /* (non-Javadoc)
@@ -98,15 +77,7 @@ public abstract class DicomSessionVariable extends AbstractSessionVariable imple
      */
     public String setValue(final String value) throws InvalidValueException {
         _message = validate(value);
-        final String previous = _value;
-        _value = value;
-        return previous;
-    }
-
-    public void setInitialValue(final String value) {
-        if (_initialValue == null) {
-            _initialValue = value;
-        }
+        return super.setValue(value);
     }
 
     /*
@@ -130,14 +101,9 @@ public abstract class DicomSessionVariable extends AbstractSessionVariable imple
      */
     @Override
     public String toString() {
-        return super.toString() + "/" + getName() + " = " + getValue() + " [init " + (_initialValue == null ? "[null]" : _initialValue) + "]";
+        return super.toString() + "/" + getName() + " = " + getValue().asString() + " [init " + (getInitialValue() == null ? "[null]" : getInitialValue()) + "]";
     }
 
-    private final DicomObject _sampleObject;
-    private String _description = null;
+    private final DicomObjectI _sampleObject;
     private String _message     = null;
-    private String  _value;
-    private String  _initialValue;
-    private String  _exportField;
-    private boolean _hidden;
 }

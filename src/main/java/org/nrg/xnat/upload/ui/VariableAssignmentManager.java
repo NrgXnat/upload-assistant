@@ -71,7 +71,7 @@ public final class VariableAssignmentManager {
                 if (_variable.isMutable()) {
                     _editor = display = _variable.getEditor();
                 } else {
-                    display = new JLabel(_variable.getValue());
+                    display = new JLabel(_variable.getValue().asString());
                     _editor = null;
                 }
                 container.add(display, valueConstraint);
@@ -84,7 +84,7 @@ public final class VariableAssignmentManager {
             _variable.refresh();
 
             try {
-                _variable.validate(_variable.getValue());
+                _variable.validate(_variable.getValue().asString());
                 consumer.update(_variable, true);
             } catch (InvalidValueException e) {
                 consumer.update(_variable, false);

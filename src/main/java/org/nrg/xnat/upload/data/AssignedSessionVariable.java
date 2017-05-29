@@ -34,12 +34,6 @@ public final class AssignedSessionVariable extends AbstractSessionVariable {
 	
 	/*
 	 * (non-Javadoc)
-	 * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
-	 */
-	public String getValue() { return value; }
-	
-	/*
-	 * (non-Javadoc)
 	 * @see org.nrg.xnat.upload.data.SessionVariable#getValueMessage()
 	 */
 	public String getValueMessage() { return null; }

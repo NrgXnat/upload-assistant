@@ -44,7 +44,7 @@ public class MutableSessionVariable extends AbstractSessionVariable implements D
 	 * (non-Javadoc)
 	 * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
 	 */
-	public final String getValue() { return value; }
+	public final String evaluate() { return value; }
 
 	/*
 	 * (non-Javadoc)
@@ -60,12 +60,6 @@ public class MutableSessionVariable extends AbstractSessionVariable implements D
 		update();
 	}
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.xnat.upload.data.SessionVariable#isHidden()
-	 */
-	public final boolean isHidden() { return false; }
-	
 	/*
 	 * (non-Javadoc)
 	 * @see org.nrg.xnat.upload.data.SessionVariable#refresh()
@@ -93,6 +87,7 @@ public class MutableSessionVariable extends AbstractSessionVariable implements D
 			editor.setText(value = v);
 			d.addDocumentListener(this);
 		}
+		super.setValue(v);
 		return old;
 	}
 
@@ -101,12 +96,10 @@ public class MutableSessionVariable extends AbstractSessionVariable implements D
 	 * @see java.lang.Object#toString()
 	 */
 	public String toString() {
-		final StringBuilder sb = new StringBuilder(super.toString());
-		sb.append(" ").append(getName()).append(" = ").append(value);
-		return sb.toString();
+        return super.toString() + " " + getName() + " = " + value;
 	}
 
-	private final void update() {
+	private void update() {
 		final String v = editor.getText();
 		try {
 			message = validate(v);

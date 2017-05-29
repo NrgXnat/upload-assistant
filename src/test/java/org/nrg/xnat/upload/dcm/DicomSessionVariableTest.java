@@ -12,9 +12,11 @@ import com.google.common.collect.ImmutableSet;
 import org.dcm4che2.data.DicomObject;
 import org.junit.Ignore;
 import org.junit.Test;
-import org.nrg.dcm.edit.MultipleInitializationException;
+import org.nrg.dicom.mizer.exceptions.MultipleInitializationException;
 import org.nrg.dicom.mizer.exceptions.ScriptEvaluationException;
-import org.nrg.dcm.edit.Value;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicom.mizer.values.Value;
+import org.nrg.dicom.mizer.variables.Variable;
 import org.nrg.xnat.upload.data.SessionVariable.InvalidValueException;
 import org.nrg.xnat.upload.data.ValueListener;
 import org.nrg.xnat.upload.data.ValueValidator;
@@ -28,8 +30,8 @@ import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
 public class DicomSessionVariableTest {
-	private DicomSessionVariable makeDicomSessionVariable(String name, DicomObject o) {
-		return new DicomSessionVariable(name, o) {
+	private DicomSessionVariable makeDicomSessionVariable(String name, DicomObjectI dicomObject) {
+		return new DicomSessionVariable(name, dicomObject) {
 			public void refresh() {}		
 			public Component getEditor() { return null; }
 		};
@@ -52,12 +54,13 @@ public class DicomSessionVariableTest {
 	 */
 	@Test
 	public void testGetValue() throws InvalidValueException {
-		final String value = "foo";
+		final Value value = mock(Value.class);
+		when(value.asString()).thenReturn("foo");
 		final Variable v = mock(Variable.class);
 		when(v.getValue()).thenReturn(value);
 		
-		final DicomSessionVariable tdv = makeDicomSessionVariable(value, mock(DicomObject.class));
-		assertEquals(value, tdv.getValue());
+		final DicomSessionVariable tdv = makeDicomSessionVariable(value.asString(), mock(DicomObjectI.class));
+		assertEquals(value.asString(), tdv.getValue().asString());
 	}
 	
 	/**
@@ -69,7 +72,7 @@ public class DicomSessionVariableTest {
 		when(v.getValue()).thenReturn(null);
 		when(v.getInitialValue()).thenReturn(null);
 		
-		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObject.class));
+		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObjectI.class));
 		assertNull(tdv.getValue());
 	}
 
@@ -82,13 +85,13 @@ public class DicomSessionVariableTest {
 		final String value = "foo";
 		final Variable v = mock(Variable.class);
 		final Value iv = mock(Value.class);
-		final DicomObject dobj = mock(DicomObject.class);
+		final DicomObjectI dobj = mock(DicomObjectI.class);
 		when(v.getValue()).thenReturn(null);
 		when(v.getInitialValue()).thenReturn(iv);
 		when(iv.on(dobj)).thenReturn(value);
 		
 		final DicomSessionVariable tdv = makeDicomSessionVariable("var", dobj);
-		assertEquals(value, tdv.getValue());
+		assertEquals(value, tdv.getValue().asString());
 	}
 
 	/**
@@ -100,7 +103,7 @@ public class DicomSessionVariableTest {
 		final ValueListener listener = mock(ValueListener.class);
 		final Variable v = mock(Variable.class);
 		
-		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObject.class));
+		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObjectI.class));
 		tdv.addListener(listener);
 		tdv.editTo(newValue);
 		verify(v).setValue(newValue);
@@ -118,7 +121,7 @@ public class DicomSessionVariableTest {
 		final Variable variable = mock(Variable.class);
 		when(validator.isValid(bad)).thenReturn(false);
 		
-		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObject.class));
+		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObjectI.class));
 		tdv.addValidator(validator);
 		tdv.addListener(listener);
 		tdv.editTo(bad);
@@ -133,7 +136,7 @@ public class DicomSessionVariableTest {
 	public void testIsHiddenFalse() {
 		final Variable v = mock(Variable.class);
 		when(v.isHidden()).thenReturn(false);
-		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObject.class));
+		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObjectI.class));
 		assertFalse(tdv.isHidden());
 		verify(v).isHidden();
 	}
@@ -145,7 +148,7 @@ public class DicomSessionVariableTest {
 	public void testIsHiddenTrue() {
 		final Variable v = mock(Variable.class);
 		when(v.isHidden()).thenReturn(true);
-		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObject.class));
+		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObjectI.class));
 		assertTrue(tdv.isHidden());
 		verify(v).isHidden();
 	}
@@ -156,7 +159,7 @@ public class DicomSessionVariableTest {
 	@Test
 	public void testSetIsHidden() {
 		final Variable v = mock(Variable.class);
-		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObject.class));
+		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObjectI.class));
 		tdv.setIsHidden(true);
 		verify(v).setIsHidden(true);
 	}
@@ -167,13 +170,14 @@ public class DicomSessionVariableTest {
 	 */
 	@Test
 	public void testSetValue() throws InvalidValueException {
-		final String oldValue = "foo";
+		final Value oldValue = mock(Value.class);
 		final String newValue = "bar";
 		final Variable v = mock(Variable.class);
+		when(oldValue.asString()).thenReturn("foo");
 		when(v.getValue()).thenReturn(oldValue);
-		
-		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObject.class));
-		assertEquals(oldValue, tdv.setValue(newValue));
+
+		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObjectI.class));
+		assertEquals(oldValue.asString(), tdv.setValue(newValue));
 		verify(v).setValue(newValue);
 	}
 
@@ -184,7 +188,7 @@ public class DicomSessionVariableTest {
 	public void testSetInitialValue() throws MultipleInitializationException {
 		final Value initial = mock(Value.class);
 		final Variable v = mock(Variable.class);
-		final DicomSessionVariable tdv = makeDicomSessionVariable("foo", mock(DicomObject.class));
+		final DicomSessionVariable tdv = makeDicomSessionVariable("foo", mock(DicomObjectI.class));
 		tdv.setInitialValue("initial");
 		verify(v).setInitialValue(initial);
 	}
@@ -196,10 +200,12 @@ public class DicomSessionVariableTest {
 	@Test(expected = MultipleInitializationException.class)
 	public void testSetInitialValueMultiple() throws MultipleInitializationException {
 		final Value initial = mock(Value.class);
+		final Value second = mock(Value.class);
 		final Variable v = mock(Variable.class);
-		doThrow(new MultipleInitializationException(v, initial)).when(v).setInitialValue(initial);
-		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObject.class));
+		doThrow(new MultipleInitializationException(v, initial, second)).when(v).setInitialValue("second");
+		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObjectI.class));
 		tdv.setInitialValue("initial");
+		tdv.setInitialValue("second");
 	}
 
 
@@ -211,7 +217,7 @@ public class DicomSessionVariableTest {
 	public void testGetTagsNoInitialValue() {
 		final Variable v = mock(Variable.class);
 		when(v.getInitialValue()).thenReturn(null);
-		final DicomSessionVariable tdv = makeDicomSessionVariable("name", mock(DicomObject.class));
+		final DicomSessionVariable tdv = makeDicomSessionVariable("name", mock(DicomObjectI.class));
 		// assertTrue(tdv.getTags().isEmpty());
 	}
 
@@ -226,7 +232,7 @@ public class DicomSessionVariableTest {
 		final Value iv = mock(Value.class);
 		when(v.getInitialValue()).thenReturn(iv);
 		when(iv.getTags()).thenReturn(tags);
-		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObject.class));
+		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObjectI.class));
 		// assertEquals(tags, tdv.getTags());
 	}
 
@@ -238,7 +244,7 @@ public class DicomSessionVariableTest {
 	public void testGetVariablesNoInitialValue() {
 		final Variable v = mock(Variable.class);
 		when(v.getInitialValue()).thenReturn(null);
-		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObject.class));
+		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObjectI.class));
 		// assertTrue(tdv.getVariables().isEmpty());
 	}
 
@@ -253,7 +259,7 @@ public class DicomSessionVariableTest {
 		final Value iv = mock(Value.class);
 		when(v.getInitialValue()).thenReturn(iv);
 		when(iv.getVariables()).thenReturn(variables);
-		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObject.class));
+		final DicomSessionVariable tdv = makeDicomSessionVariable("var", mock(DicomObjectI.class));
 		// assertEquals(variables, tdv.getVariables());
 	}
 
@@ -265,7 +271,7 @@ public class DicomSessionVariableTest {
 	public void testHasChanged() {
 		final ValueListener listener = mock(ValueListener.class);
 		final Variable v = mock(Variable.class);
-		final DicomSessionVariable tdv = makeDicomSessionVariable("name", mock(DicomObject.class));
+		final DicomSessionVariable tdv = makeDicomSessionVariable("name", mock(DicomObjectI.class));
 		tdv.addListener(listener);
 		tdv.hasChanged(tdv);
 		verify(listener).hasChanged(tdv);

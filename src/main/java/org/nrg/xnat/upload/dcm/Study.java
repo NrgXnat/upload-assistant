@@ -323,11 +323,11 @@ public class Study extends MapEntity implements Entity, Session {
             final UploadAssistantSettings settings = getSettings();
             final Project                 project  = settings.getCurrentProject();
             final Subject                 subject  = settings.getCurrentSubject();
-            final String                  session  = settings.getSessionLabel().getValue();
+            final String                  session  = settings.getSessionLabel().getValue().asString();
 
             final Map<String, SessionVariable> variables = settings.getSessionVariables();
-            final String                       visit     = variables.containsKey(VISIT_LABEL) ? variables.get(VISIT_LABEL).getValue() : null;
-            final String                       protocol  = variables.containsKey(PROTOCOL_LABEL) ? variables.get(PROTOCOL_LABEL).getValue() : null;
+            final String                       visit     = variables.containsKey(VISIT_LABEL) ? variables.get(VISIT_LABEL).getValue().asString() : null;
+            final String                       protocol  = variables.containsKey(PROTOCOL_LABEL) ? variables.get(PROTOCOL_LABEL).getValue().asString() : null;
 
             final Properties properties = new Properties();
             properties.setProperty(PROJECT, project.toString());
@@ -366,7 +366,7 @@ public class Study extends MapEntity implements Entity, Session {
             // Get any session variables that we haven't already set.
             for (final String name : variables.keySet()) {
                 if (!StringUtils.equalsAny(name, PROJECT, SUBJECT, SESSION, VISIT_LABEL, PROTOCOL_LABEL)) {
-                    properties.setProperty(name, variables.get(name).getValue());
+                    properties.setProperty(name, variables.get(name).getValue().asString());
                 }
             }
 
@@ -586,7 +586,7 @@ public class Study extends MapEntity implements Entity, Session {
         final DicomObject           object           = _seriesRegistry.isEmpty() ? null : _seriesRegistry.get(0).getSampleObject();
         final List<SessionVariable> sessionVariables = Lists.newArrayList();
         for (final Variable variable : variables) {
-            sessionVariables.add(DicomSessionVariable.getSessionVariable(variable, object));
+            sessionVariables.add(DicomSessionVariable.getSessionVariable(variable.getName(), object));
         }
         return sessionVariables;
     }
@@ -612,12 +612,12 @@ public class Study extends MapEntity implements Entity, Session {
 
                 String queryParams = "?action=commit&SOURCE=uploader";
                 //add visit
-                if (null != params.get(VISIT_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(VISIT_LABEL)).getValue())) {
-                    queryParams += "&VISIT=" + ((AssignedSessionVariable) params.get(VISIT_LABEL)).getValue();
+                if (null != params.get(VISIT_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(VISIT_LABEL)).getValue().asString())) {
+                    queryParams += "&VISIT=" + ((AssignedSessionVariable) params.get(VISIT_LABEL)).getValue().asString();
                 }
                 //add protocol
-                if (null != params.get(PROTOCOL_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(PROTOCOL_LABEL)).getValue())) {
-                    queryParams += "&PROTOCOL=" + ((AssignedSessionVariable) params.get(PROTOCOL_LABEL)).getValue();
+                if (null != params.get(PROTOCOL_LABEL) && !Strings.isNullOrEmpty(((AssignedSessionVariable) params.get(PROTOCOL_LABEL)).getValue().asString())) {
+                    queryParams += "&PROTOCOL=" + ((AssignedSessionVariable) params.get(PROTOCOL_LABEL)).getValue().asString();
                 }
 
                 final URL baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();

@@ -8,8 +8,9 @@
  */
 package org.nrg.xnat.upload.data;
 
-import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
+import org.apache.commons.lang3.StringUtils;
+import org.nrg.dicom.mizer.values.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -64,9 +65,11 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
      * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
      */
     @Override
-    public String getValue() {
+    public Value getValue() {
         final Object selectedItem = comboBox.getSelectedItem();
-        return MAKE_SELECTION == selectedItem ? null : selectedItem.toString();
+        final String value = MAKE_SELECTION == selectedItem ? null : selectedItem.toString();
+        setValue(value);
+        return super.getValue();
     }
 
     /* (non-Javadoc)
@@ -100,7 +103,7 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
      */
     @Override
     public void itemStateChanged(final ItemEvent e) {
-        if (MAKE_SELECTION == comboBox.getItemAt(0)) {
+        if (StringUtils.equals(MAKE_SELECTION, comboBox.getItemAt(0).toString())) {
             comboBox.removeItem(MAKE_SELECTION);
         }
         if (ItemEvent.DESELECTED == e.getStateChange()) {
@@ -167,7 +170,7 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
         if (this.items == null || !(this.items.containsAll(items) && items.containsAll(this.items))) {
             this.items = items;
 
-            final String initial = null == shadowed ? null : shadowed.getValue();
+            final Value initial = null == shadowed ? null : shadowed.getValue();
             final List<Object> startItems = Lists.newArrayList();
             if (requireSelection) {
                 startItems.add(MAKE_SELECTION);
@@ -192,7 +195,7 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
             comboBox.setEditable(false);
             comboBox.addItemListener(this);
 
-            if (!Strings.isNullOrEmpty(initial)) {
+            if (initial != null) {
                 setValue(initial);
             }
         }

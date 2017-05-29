@@ -8,6 +8,9 @@
  */
 package org.nrg.xnat.upload.data;
 
+import org.apache.commons.lang3.StringUtils;
+import org.nrg.dicom.mizer.values.ConstantValue;
+import org.nrg.dicom.mizer.values.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,7 +56,7 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
 		this.format = format;
 		this.validator = validator;
         setDependency(dependency);
-		text = new JTextField(evaluate());
+		text = new JTextField(getValidName());
 	}
 
 	/*
@@ -73,8 +76,13 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
 	 * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
 	 */
     @Override
-	public synchronized String getValue() {
-		return text.getText();
+	public synchronized Value getValue() {
+    	final Value value = super.getValue();
+		final String text = this.text.getText();
+		if (value == null || !StringUtils.equals(value.asString(), value.asString())) {
+			setValue(new ConstantValue(text));
+		}
+		return super.getValue();
 	}
 
 	/* (non-Javadoc)
@@ -104,7 +112,7 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
 	public void refresh() {
 		try {
 			if (!edited) {
-				setValue(evaluate());
+				setValue(getValidName());
 			} else {
 				validate(text.getText());
 			}
@@ -132,6 +140,7 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
 		d.removeDocumentListener(this);
 		text.setText(value);
 		d.addDocumentListener(this);
+		setValue(new ConstantValue(value));
 		return old;
 	}
 
@@ -153,13 +162,13 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
 		}
 	}
 	
-    private String evaluate() {
+    private String getValidName() {
 		int i = 1;
 		String name;
 		do {
             String value = null;
             if (getDependency() != null) {
-                value = getDependency().getValue();
+                value = getDependency().getValue().asString();
             }
             name = String.format(format, value, i++);
 		} while (!validator.isValid(name));

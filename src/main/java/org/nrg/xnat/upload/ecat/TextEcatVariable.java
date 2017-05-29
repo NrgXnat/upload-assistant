@@ -15,7 +15,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.Document;
 
-import org.nrg.ecat.edit.Variable;
+import org.nrg.dicom.mizer.variables.Variable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -43,7 +43,7 @@ public class TextEcatVariable extends EcatSessionVariable implements DocumentLis
 	 * @see org.nrg.xnat.upload.data.SessionVariable#refresh()
 	 */
 	public void refresh() {
-		setDisplayValue(getValue());
+		setDisplayValue(getValue().asString());
 	}
 
 	@SuppressWarnings("Duplicates")
