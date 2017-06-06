@@ -17,8 +17,10 @@ import org.dcm4che2.data.Tag;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Sets;
-import org.nrg.dcm.DicomUtils;
 import org.nrg.dcm.SOPModel;
+import org.nrg.dicomtools.utilities.DicomUtils;
+
+import javax.annotation.Nonnull;
 
 public class Series extends MapEntity implements Entity,Comparable<Series>,Iterable<File> {
 
@@ -159,8 +161,8 @@ public class Series extends MapEntity implements Entity,Comparable<Series>,Itera
      */
     public Collection<Study> getStudies() { return Collections.singleton(study); }
 
-    public Set<String> getTransferSyntaxUIDs() {
-        return new LinkedHashSet<String>(sopToTS.values());
+    public LinkedHashSet<String> getTransferSyntaxUIDs() {
+        return new LinkedHashSet<>(sopToTS.values());
     }
 
     public Multimap<String,String> addTransferCapabilityComponents(final Multimap<String,String> m) {
@@ -168,6 +170,7 @@ public class Series extends MapEntity implements Entity,Comparable<Series>,Itera
         return m;
     }
 
+    @Nonnull
     public Iterator<File> iterator() {
         return Collections.unmodifiableSet(files).iterator();
     }
@@ -191,9 +194,7 @@ public class Series extends MapEntity implements Entity,Comparable<Series>,Itera
     }
 
     public String toString() {
-        final StringBuilder sb = new StringBuilder("Series ");
-        sb.append(getNumber());
-        return sb.toString();
+        return "Series " + getNumber();
     }
 
     public void setUploadAllowed(final boolean uploadAllowed) {

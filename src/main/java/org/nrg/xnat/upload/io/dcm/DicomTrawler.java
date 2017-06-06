@@ -13,7 +13,7 @@ import org.dcm4che2.data.DicomObject;
 import org.dcm4che2.data.Tag;
 import org.dcm4che2.data.UID;
 import org.dcm4che2.io.StopTagInputHandler;
-import org.nrg.dcm.DicomUtils;
+import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.framework.io.EditProgressMonitor;
 import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.dcm.Series;
