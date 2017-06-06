@@ -11,8 +11,6 @@ package org.nrg.xnat.upload.net;
 import com.google.common.base.Joiner;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
-import org.apache.commons.codec.EncoderException;
-import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -40,6 +38,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static java.net.HttpURLConnection.*;
+import static org.nrg.dicom.mizer.service.http.HttpClient.getBase64Encoded;
 import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.InvalidAddress;
 import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.UnverifiedHttps;
 
@@ -200,7 +199,7 @@ public class RestServer {
 
     private void validateConnectionStatus(final HttpURLConnection connection) throws IOException, XnatConnectionException {
         final int response = connection.getResponseCode();
-        final URL url = connection.getURL();
+        final URL url      = connection.getURL();
         switch (response) {
             case 200:
                 logger.debug("Got response 200 authenticating against {}", url.toString());
@@ -232,9 +231,9 @@ public class RestServer {
             return null;
         }
 
-        final PasswordAuthentication authentication = server.getPasswordAuthentication();
-        final Boolean allowUnverifiedHttps = server.isAllowUnverifiedHttps();
-        final URL url = UIUtils.getVerifyXnatUrl(address);
+        final PasswordAuthentication authentication       = server.getPasswordAuthentication();
+        final Boolean                allowUnverifiedHttps = server.isAllowUnverifiedHttps();
+        final URL                    url                  = UIUtils.getVerifyXnatUrl(address);
 
         try {
             // This just attempts to see if the system knows how to resolve the host address to an IP. If not, it's
@@ -279,8 +278,8 @@ public class RestServer {
 
     @SuppressWarnings("SameParameterValue")
     public HttpURLConnection getNewConnection(final URL url, final String method, final XnatServer server) throws IOException {
-        final Boolean unverifiedHttps = server.getUsingUnverifiedHttps();
-        final Map<String, String> headers = getConnectionHeaders(server.getPasswordAuthentication());
+        final Boolean             unverifiedHttps = server.getUsingUnverifiedHttps();
+        final Map<String, String> headers         = getConnectionHeaders(server.getPasswordAuthentication());
         return getNewConnection(url, method, unverifiedHttps, headers);
     }
 
@@ -325,11 +324,7 @@ public class RestServer {
      * @param authentication A populated authentication object.
      */
     private static void addBasicAuthorizationToHeaderMap(final Map<String, String> headers, final PasswordAuthentication authentication) {
-        try {
-            headers.put(AUTHORIZATION_HEADER, "Basic " + BASE_64.encode(authentication.getUserName() + ":" + new String(authentication.getPassword())));
-        } catch (EncoderException e) {
-            logger.warn("Failed to encode the authorization header", e);
-        }
+        headers.put(AUTHORIZATION_HEADER, getBase64Encoded(authentication));
     }
 
     /**
@@ -348,7 +343,7 @@ public class RestServer {
             return (String) value;
         }
         if (value instanceof Map) {
-            final Map map = (Map) value;
+            final Map        map        = (Map) value;
             final JSONObject jsonObject = new JSONObject();
             for (final Object key : map.keySet()) {
                 jsonObject.put(key.toString(), map.get(key));
@@ -370,8 +365,8 @@ public class RestServer {
     }
 
     private void request(final String path, final String method, final HttpURLConnectionProcessor processor) throws Exception {
-        final XnatServer server = _settings.getCurrentXnatServer();
-        final StringBuilder sb = new StringBuilder(server.getValidatedUrl().toString());
+        final XnatServer    server = _settings.getCurrentXnatServer();
+        final StringBuilder sb     = new StringBuilder(server.getValidatedUrl().toString());
         if ('/' != path.charAt(0)) {
             sb.append('/');
         }
@@ -381,8 +376,8 @@ public class RestServer {
         if (logger.isTraceEnabled()) {
             final Callable<List<String>> callable = new Callable<List<String>>() {
                 public List<String> call() throws IOException, URISyntaxException {
-                    final CookieHandler ch = CookieHandler.getDefault();
-                    final Map<String, List<String>> h = ch.get(url.toURI(), new HashMap<String, List<String>>());
+                    final CookieHandler             ch = CookieHandler.getDefault();
+                    final Map<String, List<String>> h  = ch.get(url.toURI(), new HashMap<String, List<String>>());
                     return h.get("Cookie");
                 }
             };
@@ -400,7 +395,7 @@ public class RestServer {
         logger.trace("opening connection to {}", url);
 
         HttpURLConnection connection = null;
-        int attempts = 0;
+        int               attempts   = 0;
         TRY_PUT:
         for (; ; ) {
             try {
@@ -464,7 +459,7 @@ public class RestServer {
     }
 
     private Map<String, String> getConnectionHeaders(final PasswordAuthentication authentication) {
-        final XnatServer server = _settings.getCurrentXnatServer();
+        final XnatServer          server  = _settings.getCurrentXnatServer();
         final Map<String, String> headers = Maps.newLinkedHashMap(_defaultHeaders);
         if (authentication != null) {
             addBasicAuthorizationToHeaderMap(headers, authentication);
@@ -575,8 +570,6 @@ public class RestServer {
     };
 
     private static final SSLSocketFactory TRUSTING_SOCKET_FACTORY = getTrustingSocketFactory();
-
-    private static final Base64 BASE_64 = new Base64(76);
 
     private static final Logger logger = LoggerFactory.getLogger(RestServer.class);
 

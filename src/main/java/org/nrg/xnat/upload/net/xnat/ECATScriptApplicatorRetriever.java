@@ -8,9 +8,9 @@
  */
 package org.nrg.xnat.upload.net.xnat;
 
+import org.nrg.dicom.mizer.exceptions.ScriptEvaluationException;
+import org.nrg.dicom.mizer.scripts.ScriptFunction;
 import org.nrg.ecat.edit.ScriptApplicator;
-import org.nrg.ecat.edit.ScriptEvaluationException;
-import org.nrg.ecat.edit.ScriptFunction;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,7 +19,7 @@ import java.util.concurrent.Callable;
 
 public final class ECATScriptApplicatorRetriever extends BaseScriptApplicatorRetriever<ScriptApplicator> implements Callable<ScriptApplicator> {
     public ECATScriptApplicatorRetriever(final String project, final Map<String, ? extends ScriptFunction> scriptFunctions) {
-        super(buildFactory(scriptFunctions),"/data/projects/" + project + "/resources/UPLOAD_CONFIG/files/ecat.eas");
+        super(buildFactory(scriptFunctions), "/data/projects/" + project + "/resources/UPLOAD_CONFIG/files/ecat.eas");
     }
 
     private static ScriptApplicatorFactory<ScriptApplicator> buildFactory(final Map<String, ? extends ScriptFunction> scriptFunctions) {

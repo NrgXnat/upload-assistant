@@ -184,11 +184,11 @@
             <groupId>org.nrg.dicom</groupId>
             <artifactId>dicom-edit4</artifactId>
         </dependency>
-        <!-- dependency>
+        <dependency>
             <groupId>org.nrg.dicom</groupId>
             <artifactId>dicom-edit6</artifactId>
             <scope>runtime</scope>
-        </dependency -->
+        </dependency>
 
         <!-- NRG dependencies -->
         <dependency>

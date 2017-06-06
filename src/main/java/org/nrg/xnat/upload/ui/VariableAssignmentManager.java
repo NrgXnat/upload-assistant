@@ -9,6 +9,7 @@
 package org.nrg.xnat.upload.ui;
 
 import com.google.common.collect.Lists;
+import org.nrg.dicom.mizer.values.Value;
 import org.nrg.xnat.upload.data.SessionVariable;
 import org.nrg.xnat.upload.data.SessionVariable.InvalidValueException;
 import org.nrg.xnat.upload.data.SessionVariableConsumer;
@@ -66,7 +67,7 @@ public final class VariableAssignmentManager {
             _message = new JLabel(MESSAGE_SPACE);
 
             if (!_variable.isHidden()) {
-                container.add(new JLabel(_variable.getDescription()), labelConstraint);
+                container.add(new JLabel(_variable.getLabel()), labelConstraint);
                 final Component display;
                 if (_variable.isMutable()) {
                     _editor = display = _variable.getEditor();
@@ -84,7 +85,8 @@ public final class VariableAssignmentManager {
             _variable.refresh();
 
             try {
-                _variable.validate(_variable.getValue().asString());
+                final Value value = _variable.getValue();
+                _variable.validate(value == null ? "" : value.asString());
                 consumer.update(_variable, true);
             } catch (InvalidValueException e) {
                 consumer.update(_variable, false);

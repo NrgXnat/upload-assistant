@@ -16,6 +16,7 @@ import java.util.SortedSet;
 import org.nrg.dicom.mizer.exceptions.ScriptEvaluationException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.values.AbstractMizerValue;
+import org.nrg.dicom.mizer.values.Value;
 import org.nrg.dicom.mizer.variables.Variable;
 import org.nrg.xnat.upload.data.SessionVariable;
 
@@ -26,7 +27,7 @@ public final class SessionVariableValue extends AbstractMizerValue {
     public SessionVariableValue(final SessionVariable source) {
         _variable = source;
         if (source instanceof EcatSessionVariable) {
-            final EcatSessionVariable esv = (EcatSessionVariable)source;
+            final EcatSessionVariable esv = (EcatSessionVariable) source;
             _variables = Collections.unmodifiableSet(esv.getVariables());
         } else {
             _variables = Collections.emptySet();
@@ -36,7 +37,9 @@ public final class SessionVariableValue extends AbstractMizerValue {
     /* (non-Javadoc)
      * @see org.nrg.ecat.edit.Value#getVariables()
      */
-    public Set<Variable> getVariables() { return _variables; }
+    public Set<Variable> getVariables() {
+        return _variables;
+    }
 
     @Override
     public void replace(final Variable variable) {
@@ -57,7 +60,8 @@ public final class SessionVariableValue extends AbstractMizerValue {
      * @see org.nrg.ecat.edit.Value#on(java.util.Map)
      */
     @SuppressWarnings("unchecked")
-    public String on(final Map<Integer, String> map)  {
-        return _variable.evaluate();
+    public String on(final Map<Integer, String> map) {
+        final Value value = _variable.getValue();
+        return value == null ? null : value.asString();
     }
 }

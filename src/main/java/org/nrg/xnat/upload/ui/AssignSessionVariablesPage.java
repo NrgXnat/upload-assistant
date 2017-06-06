@@ -338,37 +338,8 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             } catch (InterruptedException | ExecutionException e) {
                 logger.error("An error occurred trying to retrieve the visit and modality", e);
             }
-        }
-
-        // If no initial value was provided for session, construct one in the format
-        // {subject}_{modality}{index}, where index is the smallest positive integer
-        // that results in a session label not already defined in this project.
-        // TODO: This could be:
-        // final AbstractSessionVariable defaultSessionLabel;
-        final IndexedDependentSessionVariable defaultSessionLabel;
-        if (hasPETNoLabel) {
-            // use the tracer instead of the modality string for PET
-            assert null != tracer;
-            logger.trace("building indexed tracer default session label from {}", tracer);
-            defaultSessionLabel = new IndexedDependentSessionVariable(SESSION, tracer, subject + "_%s%d", excluder);
-        } else {
-            logger.trace("building indexed modality default session label from {}", leadModality);
-            defaultSessionLabel = new IndexedDependentSessionVariable(SESSION, vSubject, "%s_" + leadModality + "%d", excluder);
-        }
-
-        if (null == vSession) {
-            variables.put(SESSION, vSession = defaultSessionLabel);
-        } else if (vSession.isMutable() && !LabelValueValidator.getInstance().isValid(vSession.getValue())) {
-            // The existing session variable doesn't have a useful initial value,
-            // so shadow it with the default label format.
-            try {
-                vSession.setValue(defaultSessionLabel.getValue());
-            } catch (InvalidValueException e) {
-                logger.error("unable to set shadowed session variable", e);
-            }
-
-            defaultSessionLabel.addShadow(vSession);
-            predefinedMappings.put(SESSION, defaultSessionLabel);
+        } else if (variables.containsKey(SESSION)) {
+            vSession = variables.get(SESSION);
         }
 
         if (null != modalityLabel) {
@@ -401,6 +372,37 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                 }
             }
             variables.put(MODALITY_LABEL, modalityLabel);
+        }
+
+        // If no initial value was provided for session, construct one in the format
+        // {subject}_{modality}{index}, where index is the smallest positive integer
+        // that results in a session label not already defined in this project.
+        // TODO: This could be:
+        // final AbstractSessionVariable defaultSessionLabel;
+        final IndexedDependentSessionVariable defaultSessionLabel;
+        if (hasPETNoLabel) {
+            // use the tracer instead of the modality string for PET
+            assert null != tracer;
+            logger.trace("building indexed tracer default session label from {}", tracer);
+            defaultSessionLabel = new IndexedDependentSessionVariable(SESSION, tracer, subject + "_%s%d", excluder);
+        } else {
+            logger.trace("building indexed modality default session label from {}", leadModality);
+            defaultSessionLabel = new IndexedDependentSessionVariable(SESSION, vSubject, "%s_" + leadModality + "%d", excluder);
+        }
+
+        if (null == vSession) {
+            variables.put(SESSION, vSession = defaultSessionLabel);
+        } else if (vSession.isMutable() && !LabelValueValidator.getInstance().isValid(vSession.getValue())) {
+            // The existing session variable doesn't have a useful initial value,
+            // so shadow it with the default label format.
+            try {
+                vSession.setValue(defaultSessionLabel.getValue());
+            } catch (InvalidValueException e) {
+                logger.error("unable to set shadowed session variable", e);
+            }
+
+            defaultSessionLabel.addShadow(vSession);
+            predefinedMappings.put(SESSION, defaultSessionLabel);
         }
 
         settings.setSessionVariables(variables);
@@ -556,9 +558,9 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     }
 
     private void addSessionIdentifiers(JPanel panel, Map<String, SessionVariable> predefined, Map<String, SessionVariable> variables) {
-        for (final SessionVariable v : predefined.values()) {
-            panel.add(new JLabel(v.getDescription()), VariableAssignmentManager.labelConstraint);
-            panel.add(new JLabel(v.getValue().asString()), VariableAssignmentManager.valueConstraint);
+        for (final SessionVariable variable : predefined.values()) {
+            panel.add(new JLabel(variable.getLabel()), VariableAssignmentManager.labelConstraint);
+            panel.add(new JLabel(variable.getValue().asString()), VariableAssignmentManager.valueConstraint);
         }
 
         if (variables.size() > 0) {
@@ -625,16 +627,12 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             } else {
                 // If we have a duplicate session label we have to check to see if they've
                 // selected an appropriate autoarchive setting. If so, we can let them proceed.
-                final boolean stop = stopForDuplicateSessionId(sessionLabel, true);
-                if (!stop) {
-                    return true;
-                }
                 try {
-                    return project.getPrearchiveCode() != null;
+                    return !stopForDuplicateSessionId(sessionLabel, true) && project.getPrearchiveCode() != null;
                 } catch (InterruptedException | ExecutionException e) {
                     logger.error("An error occurred retrieving the project " + project.toString() + " prearchive code.", e);
+                    return false;
                 }
-                return false;
             }
         } catch (InterruptedException | ExecutionException e) {
             logger.error("An error occurred retrieving the project " + project.toString() + " session merging settings.", e);

@@ -9,7 +9,7 @@
 package org.nrg.xnat.upload.dcm;
 
 import org.nrg.dcm.edit.AbstractIndexedLabelFunction;
-import org.nrg.dcm.edit.ScriptFunction;
+import org.nrg.dicom.mizer.scripts.ScriptFunction;
 import org.nrg.dcm.edit.annotations.DicomEdit4Function;
 import org.nrg.xnat.upload.data.Project;
 import org.slf4j.Logger;

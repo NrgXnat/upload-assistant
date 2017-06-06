@@ -8,6 +8,8 @@
  */
 package org.nrg.xnat.upload.ecat;
 
+import org.nrg.dicom.mizer.exceptions.MultipleInitializationException;
+import org.nrg.dicom.mizer.values.ConstantValue;
 import org.nrg.dicom.mizer.values.Value;
 import org.nrg.dicom.mizer.variables.Variable;
 import org.nrg.xnat.upload.data.AbstractSessionVariable;
@@ -21,10 +23,6 @@ import java.util.Set;
 import static org.nrg.dicom.mizer.values.Value.EMPTY_VARIABLES;
 
 public abstract class EcatSessionVariable extends AbstractSessionVariable implements SessionVariable {
-    private final Logger logger = LoggerFactory.getLogger(EcatSessionVariable.class);
-    private final Variable _variable;
-    private String _message = null;
-
     /**
      * @param variable The _variable to set for the ECAT session.
      */
@@ -38,50 +36,49 @@ public abstract class EcatSessionVariable extends AbstractSessionVariable implem
     }
 
     @Override
-    public String evaluate() {
+    public Value getValue() {
         logger.trace("getting value for " + this);
-        final Object value = _variable.getValue();
-        if (null == value) {
-            final Value iv = _variable.getInitialValue();
-            logger.trace("no value set; evaluating initial value " + iv);
-            if (null == iv) {
-                return null;
-            } else {
-                try {
-                    final Object ivo = iv.on(Collections.<Integer, String>emptyMap());
-                    logger.trace("initial value = " + ivo);
-                    return null == ivo ? null : ivo.toString();
-                } catch (Throwable t) {
-                    logger.warn("unable to evaluate initial value " + iv, t);
-                    return null;
-                }
-            }
-        } else {
-            return value.toString();
+        final Value value = _variable.getValue();
+        if (value != null) {
+            return value;
+        }
+        final Value initialValue = _variable.getInitialValue();
+        if (initialValue == null) {
+            return null;
+        }
+        logger.trace("no value set; evaluating initial value " + initialValue);
+        try {
+            final String evaluated = initialValue.on(Collections.<Integer, String>emptyMap());
+            logger.trace("initial value = " + evaluated);
+            return evaluated == null ? null : new ConstantValue(evaluated);
+        } catch (Throwable t) {
+            logger.warn("unable to evaluate initial value " + initialValue, t);
+            return null;
         }
     }
 
-    /* (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getValueMessage()
+    @Override
+    public String setValue(final String value) throws InvalidValueException {
+        return _variable.setValue(value);
+    }
+
+    /**
+     * {@inheritDoc}
      */
     @Override
-    public String getValueMessage() {
-        return _message;
+    public void setInitialValue(final Value initialValue) throws MultipleInitializationException {
+        _variable.setInitialValue(initialValue);
     }
+
+    @Override
+    public boolean isHidden() {
+        return _variable.isHidden();
+    }
+
 
     public Set<Variable> getVariables() {
         final Value iv = _variable.getInitialValue();
         return null == iv ? EMPTY_VARIABLES : iv.getVariables();
-    }
-
-    protected void editTo(final String value) {
-        try {
-            _message = validate(value);
-            _variable.setValue(value);
-            fireHasChanged();
-        } catch (InvalidValueException e) {
-            fireIsInvalid(_variable, e.getMessage());
-        }
     }
 
     /*
@@ -91,4 +88,7 @@ public abstract class EcatSessionVariable extends AbstractSessionVariable implem
     public String toString() {
         return super.toString() + " (" + _variable + ")";
     }
+
+    private final Logger logger = LoggerFactory.getLogger(EcatSessionVariable.class);
+    private final Variable _variable;
 }

@@ -22,7 +22,6 @@ import org.nrg.framework.pinto.PintoApplication;
 import org.nrg.framework.pinto.PintoException;
 import org.nrg.xnat.upload.data.AssignedSessionVariable;
 import org.nrg.xnat.upload.data.Project;
-import org.nrg.xnat.upload.data.SessionVariableNames;
 import org.nrg.xnat.upload.data.Subject;
 import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.ui.*;
@@ -46,6 +45,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.prefs.BackingStoreException;
+
+import static org.nrg.xnat.upload.data.SessionVariableNames.PROTOCOL_LABEL;
+import static org.nrg.xnat.upload.data.SessionVariableNames.VISIT_LABEL;
 
 @PintoApplication(value = "XNAT Upload Assistant", version = "property:version", copyright = "Copyright (c) 2017, Washington University School of Medicine")
 public class UploadAssistant extends JFrame implements WizardResultReceiver {
@@ -139,10 +141,6 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         return _instance._context.getBean(MizerService.class);
     }
 
-    public static WizardDisplayer getWizardDisplayer() {
-        return _instance._displayer;
-    }
-
     /**
      */
     private void start() {
@@ -230,7 +228,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             //For now, we'll just assume the visit is a valid, existing label for a pVisitdata and pass it through to the importer.
             if (StringUtils.isNotBlank(visitLabel)) {
                 _log.trace("visit: {}", visitLabel);
-                params.put(SessionVariableNames.VISIT_LABEL, new AssignedSessionVariable(SessionVariableNames.VISIT_LABEL, visitLabel));
+                params.put(VISIT_LABEL, new AssignedSessionVariable(VISIT_LABEL, visitLabel));
             }
 
             final String protocolLabel = _settings.getProtocol();
@@ -239,7 +237,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             //For now, we'll just assume the protocol is valid and pass it through to the importer.
             if (StringUtils.isNotBlank(protocolLabel)) {
                 _log.trace("protocol: {}", protocolLabel);
-                params.put(SessionVariableNames.PROTOCOL_LABEL, new AssignedSessionVariable(SessionVariableNames.PROTOCOL_LABEL, protocolLabel));
+                params.put(PROTOCOL_LABEL, new AssignedSessionVariable(PROTOCOL_LABEL, protocolLabel));
             }
 
             // Allow the system configuration to override the session date confirmation page, but default to showing it.
@@ -265,8 +263,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.trace("{} creating wizard", this);
             final Wizard wizard = WizardPage.createWizard(pages.toArray(new WizardPage[pages.size()]), new UploadWizardResultProducer(this, Executors.newCachedThreadPool()));
             _log.trace("{} installing displayer", this);
-            _displayer = WizardDisplayer.installInContainer(this, null, wizard, null, params, this);
-            _displayer.setCloseHandler(closeHandler);
+            final WizardDisplayer displayer = WizardDisplayer.installInContainer(this, null, wizard, null, params, this);
+            displayer.setCloseHandler(closeHandler);
         } catch (Throwable t) {
             displayError(t);
         }
@@ -387,8 +385,6 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
     private final RestServer              _restServer;
     private final UploadAssistantSettings _settings;
     private final ApplicationContext      _context;
-
-    private WizardDisplayer _displayer;
 
     private boolean _finished = false;
 }

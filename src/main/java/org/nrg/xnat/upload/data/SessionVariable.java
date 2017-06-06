@@ -13,9 +13,9 @@ import org.nrg.dicom.mizer.variables.Variable;
 import java.awt.Component;
 
 public interface SessionVariable extends Variable {
-    String evaluate();
-
     String getValueMessage();
+
+    String getLabel();
 
     boolean isMutable();
 

@@ -22,6 +22,7 @@ import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
+import org.nrg.dicom.mizer.values.Value;
 import org.nrg.dicom.mizer.variables.Variable;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.framework.constants.PrearchiveCode;
@@ -366,7 +367,8 @@ public class Study extends MapEntity implements Entity, Session {
             // Get any session variables that we haven't already set.
             for (final String name : variables.keySet()) {
                 if (!StringUtils.equalsAny(name, PROJECT, SUBJECT, SESSION, VISIT_LABEL, PROTOCOL_LABEL)) {
-                    properties.setProperty(name, variables.get(name).getValue().asString());
+                    final Value value = variables.get(name).getValue();
+                    properties.setProperty(name, value != null ? value.asString() : "");
                 }
             }
 
@@ -586,7 +588,7 @@ public class Study extends MapEntity implements Entity, Session {
         final DicomObject           object           = _seriesRegistry.isEmpty() ? null : _seriesRegistry.get(0).getSampleObject();
         final List<SessionVariable> sessionVariables = Lists.newArrayList();
         for (final Variable variable : variables) {
-            sessionVariables.add(DicomSessionVariable.getSessionVariable(variable.getName(), object));
+            sessionVariables.add(DicomSessionVariable.getSessionVariable(variable, object));
         }
         return sessionVariables;
     }

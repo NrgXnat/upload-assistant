@@ -8,105 +8,87 @@
  */
 package org.nrg.xnat.upload.data;
 
-import javax.swing.JTextField;
+import org.nrg.dicom.mizer.values.Value;
+
+import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.text.Document;
 
 
+@SuppressWarnings("unused")
 public class MutableSessionVariable extends AbstractSessionVariable implements DocumentListener {
-	private final JTextField editor;
-	private String value;
-	private String message = null;
+    public MutableSessionVariable(final String name, final String value) {
+        super(name);
+        setValue(value);
+        _editor = new JTextField(value);
+        _editor.getDocument().addDocumentListener(this);
+    }
 
-	public MutableSessionVariable(final String name, final String value) {
-		super(name);
-		this.value = value;
-		this.editor = new JTextField(value);
-		editor.getDocument().addDocumentListener(this);
-	}
+    /**
+     * Overrides the {@link AbstractSessionVariable#setValue(String) base setValue(String)} method to add updating the
+     * display value in accordance with the change to the value.
+     *
+     * @param value The value to set.
+     *
+     * @return The previously set value of the variable.
+     */
+    @Override
+    public String setValue(final String value) {
+        super.setValue(value);
+        return updateDisplayValue();
+    }
 
-	/*
-	 * (non-Javadoc)
-	 * @see javax.swing.event.DocumentListener#changedUpdate(javax.swing.event.DocumentEvent)
-	 */
-	public final void changedUpdate(final DocumentEvent e) {
-		update();
-	}
+    /*
+     * (non-Javadoc)
+     * @see javax.swing.event.DocumentListener#changedUpdate(javax.swing.event.DocumentEvent)
+     */
+    public final void changedUpdate(final DocumentEvent e) {
+        update();
+    }
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.xnat.upload.data.SessionVariable#getEditor()
-	 */
-	public final JTextField getEditor() { return editor; }
+    /*
+     * (non-Javadoc)
+     * @see org.nrg.xnat.upload.data.SessionVariable#getEditor()
+     */
+    public final JTextField getEditor() {
+        return _editor;
+    }
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
-	 */
-	public final String evaluate() { return value; }
+    /*
+     * (non-Javadoc)
+     * @see javax.swing.event.DocumentListener#insertUpdate(javax.swing.event.DocumentEvent)
+     */
+    public final void insertUpdate(final DocumentEvent e) {
+        update();
+    }
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.xnat.upload.data.SessionVariable#getValueMessage()
-	 */
-	public final String getValueMessage() { return message; }
+    /*
+     * (non-Javadoc)
+     * @see org.nrg.xnat.upload.data.SessionVariable#refresh()
+     */
+    public final void refresh() {
+    }
 
-	/*
-	 * (non-Javadoc)
-	 * @see javax.swing.event.DocumentListener#insertUpdate(javax.swing.event.DocumentEvent)
-	 */
-	public final void insertUpdate(final DocumentEvent e) {
-		update();
-	}
+    /*
+     * (non-Javadoc)
+     * @see javax.swing.event.DocumentListener#removeUpdate(javax.swing.event.DocumentEvent)
+     */
+    public final void removeUpdate(final DocumentEvent e) {
+        update();
+    }
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.xnat.upload.data.SessionVariable#refresh()
-	 */
-	public final void refresh() {}
+    /*
+     * (non-Javadoc)
+     * @see java.lang.Object#toString()
+     */
+    public String toString() {
+        final Value value = getValue();
+        return super.toString() + " " + getName() + " = " + (value == null ? "[null]" : value.asString());
+    }
 
-	/*
-	 * (non-Javadoc)
-	 * @see javax.swing.event.DocumentListener#removeUpdate(javax.swing.event.DocumentEvent)
-	 */
-	public final void removeUpdate(final DocumentEvent e) {
-		update();
-	}
+    private void update() {
+        editTo(getEditor().getText());
+    }
 
-	/*
-	 * (non-Javadoc)
-	 * @see org.nrg.xnat.upload.data.SessionVariable#setValue(java.lang.String)
-	 */
-	public final String setValue(final String v) throws InvalidValueException {
-		message = validate(v);
-		final String old = value;
-		final Document d = editor.getDocument();
-		synchronized(this) {
-			d.removeDocumentListener(this);
-			editor.setText(value = v);
-			d.addDocumentListener(this);
-		}
-		super.setValue(v);
-		return old;
-	}
-
-	/*
-	 * (non-Javadoc)
-	 * @see java.lang.Object#toString()
-	 */
-	public String toString() {
-        return super.toString() + " " + getName() + " = " + value;
-	}
-
-	private void update() {
-		final String v = editor.getText();
-		try {
-			message = validate(v);
-			value = v;
-			fireHasChanged();
-		} catch (InvalidValueException e) {
-			fireIsInvalid(v, e.getMessage());
-		}
-	}
+    private final JTextField _editor;
 }

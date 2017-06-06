@@ -25,7 +25,7 @@ import java.util.zip.ZipOutputStream;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.nrg.ecat.HeaderModification;
 import org.nrg.ecat.MatrixData;
-import org.nrg.ecat.var.Variable;
+import org.nrg.ecat.var.EcatVariable;
 import org.nrg.xnat.upload.net.HttpURLConnectionProcessor;
 import org.nrg.xnat.upload.ui.ResultProgressListener;
 import org.slf4j.Logger;
@@ -36,15 +36,15 @@ import com.google.common.io.ByteStreams;
 import static org.nrg.ecat.MainHeader.*;
 
 public class ModifyingUploadProcessor implements HttpURLConnectionProcessor {
-	private static final String CONTENT_TYPE_HEADER = "Content-Type";
-	private static final String CONTENT_TYPE = "application/zip";
-	private static final Variable[] toClear = {
+	private static final String           CONTENT_TYPE_HEADER = "Content-Type";
+	private static final String           CONTENT_TYPE        = "application/zip";
+	private static final EcatVariable[]   toClear             = {
 		PATIENT_AGE,
 		PATIENT_HEIGHT,
 		PATIENT_WEIGHT,
 		PATIENT_BIRTH_DATE,
 	};
-	private static final SimpleDateFormat TIMESTAMP = new SimpleDateFormat("yyyyMMddHHmmssSSS");
+	private static final SimpleDateFormat TIMESTAMP           = new SimpleDateFormat("yyyyMMddHHmmssSSS");
 
 	private final Logger logger = LoggerFactory.getLogger(ModifyingUploadProcessor.class);
 	private final String                         name;
@@ -75,7 +75,7 @@ public class ModifyingUploadProcessor implements HttpURLConnectionProcessor {
 		modifications.add(STUDY_DESCRIPTION.createValueModification(project));
 		modifications.add(PATIENT_NAME.createValueModification(subject));
 		modifications.add(PATIENT_ID.createValueModification(session));
-		for (final Variable v : toClear) {
+		for (final EcatVariable v : toClear) {
 			modifications.add(v.createClearModification());
 		}
 	}

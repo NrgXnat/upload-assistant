@@ -37,6 +37,10 @@ public class Messages {
         return getResourceBundle().getString(StringUtils.lowerCase(clazz.getSimpleName()) + ".description");
     }
 
+    public static boolean hasMessage(final String key) {
+        return getResourceBundle().containsKey(key);
+    }
+
     /**
      * Gets a message from the current with the specified key
      *
@@ -70,7 +74,7 @@ public class Messages {
     public static List<String> getMessages(final String... keys) {
         final List<String> messages = new ArrayList<>();
         for (final String key : keys) {
-            messages.add(getMessage(getResourceBundle().getString(key)));
+            messages.add(getMessage(key));
         }
         return messages;
     }

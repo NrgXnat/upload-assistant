@@ -25,8 +25,10 @@ import org.fest.swing.fixture.FrameFixture;
 import org.fest.swing.junit.testcase.FestSwingJUnitTestCase;
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 
+@Ignore
 public class SwingUploadFailureHandlerTest extends FestSwingJUnitTestCase {
     private static final int    N_FILES = 4;
     private              File[] files   = new File[N_FILES];
