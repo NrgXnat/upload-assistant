@@ -28,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -157,7 +158,7 @@ public class Project {
         }
     }
 
-    public String getSessionMergingSettings() throws ExecutionException, InterruptedException {
+    public List<String> getSessionMergingSettings() throws ExecutionException, InterruptedException {
         return _sessionMergingSetting.get();
     }
 
@@ -212,5 +213,5 @@ public class Project {
     private final Future<VisitTemplateI>           _visitTemplate;
     private final Future<String>                   _namingConvention;
     private final Future<Boolean>                  _allowCreateSubject;
-    private final Future<String>                   _sessionMergingSetting;
+    private final Future<List<String>>             _sessionMergingSetting;
 }

@@ -20,6 +20,7 @@ import org.nrg.xnat.upload.util.ArrayIterator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.swing.*;
 import java.io.File;
 import java.util.Collection;
 import java.util.Iterator;
@@ -35,13 +36,13 @@ public class MasterTrawler implements Callable<List<Session>> {
     private final SeriesImportFilterApplicatorRetriever filters;
 
     // TODO: add progress monitor
-    public MasterTrawler(final EditProgressMonitor monitor, final Iterable<File> files, final SeriesImportFilterApplicatorRetriever filters) {
+    public MasterTrawler(final JComponent parent, final EditProgressMonitor monitor, final Iterable<File> files, final SeriesImportFilterApplicatorRetriever filters) {
         this.pm = monitor;
         this.roots = Lists.newArrayList(files);
         this.filters = filters;
         trawlers = new Trawler[]{
                 new DicomTrawler(),
-                new EcatTrawler(),
+                new EcatTrawler(parent),
         };
     }
 

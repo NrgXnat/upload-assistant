@@ -20,6 +20,7 @@ import org.nrg.framework.io.EditProgressMonitor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.swing.*;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -27,11 +28,10 @@ import java.util.Collection;
 import java.util.Iterator;
 
 public final class EcatTrawler implements Trawler {
-    private final Logger logger = LoggerFactory.getLogger(EcatTrawler.class);
+    public EcatTrawler(final JComponent parent) {
+        _parent = parent;
+    }
 
-    /* (non-Javadoc)
-     * @see Trawler#trawl(java.util.Iterator, java.util.Collection)
-     */
     @Override
     public Collection<Session> trawl(final Iterator<File> files, final Collection<File> remaining, EditProgressMonitor pm) {
         final ListMultimap<String,MatrixDataFile> filesets = ArrayListMultimap.create();
@@ -55,8 +55,12 @@ public final class EcatTrawler implements Trawler {
         logger.trace("found ECAT sessions: {}", filesets);
         final ArrayList<Session> sessions = Lists.newArrayList();
         for (final String label : Sets.newTreeSet(filesets.keySet())) { // add in sorted order
-            sessions.add(new EcatSession(filesets.get(label)));
+            sessions.add(new EcatSession(_parent, filesets.get(label)));
         }
         return sessions;
     }
+
+    private static final Logger logger = LoggerFactory.getLogger(EcatTrawler.class);
+
+    private final JComponent _parent;
 }

@@ -20,68 +20,62 @@ import java.awt.event.ItemListener;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Vector;
 
-
-public final class EnumeratedSessionVariable extends AbstractSessionVariable implements SessionVariable,ItemListener {
-    private static final String MAKE_SELECTION = "(Select)";
-    private static final String OTHER_ITEM = "Other...";
-    private static final Collection<?> UNSELECTABLES = Arrays.asList(MAKE_SELECTION, OTHER_ITEM);
-    private final Logger logger = LoggerFactory.getLogger(EnumeratedSessionVariable.class);
-    private final JComboBox comboBox = new JComboBox();
-    private Object lastDeselected = null;
-    private SessionVariable shadowed;
-    private Collection<?> items;
-    private boolean requireSelection;
-    private boolean allowOther;
+public final class EnumeratedSessionVariable extends AbstractSessionVariable implements SessionVariable, ItemListener {
+    public EnumeratedSessionVariable(final String name,
+                                     final String exportField,
+                                     final Collection<String> items,
+                                     boolean requireSelection,
+                                     boolean allowOther) {
+        this(name, exportField, items, null, requireSelection, allowOther);
+    }
 
     private EnumeratedSessionVariable(final String name,
-            final String exportField,
-            final Collection<?> items,
-            final SessionVariable shadowed,
-            boolean requireSelection,
-            boolean allowOther) {
+                                      final String exportField,
+                                      final Collection<String> items,
+                                      final SessionVariable shadowed,
+                                      boolean requireSelection,
+                                      boolean allowOther) {
         super(name, exportField);
         this.shadowed = shadowed;
         this.requireSelection = requireSelection;
         this.allowOther = allowOther;
         setItems(items);
-                }
-
-    public EnumeratedSessionVariable(final String name,
-            final String exportField,
-            final Collection<?> items,
-            boolean requireSelection,
-            boolean allowOther) {
-        this(name, exportField, items, null, requireSelection, allowOther);
     }
 
-    /* (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getEditor()
+    /**
+     * {@inheritDoc}
      */
     @Override
-    public JComboBox getEditor() { return comboBox; }
+    public JComboBox getEditor() {
+        return _comboBox;
+    }
 
-    /* (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
+    /**
+     * {@inheritDoc}
      */
     @Override
     public Value getValue() {
-        final Object selectedItem = comboBox.getSelectedItem();
-        final String value = MAKE_SELECTION == selectedItem ? null : selectedItem.toString();
-        setValue(value);
+        final String selectedItem = (String) _comboBox.getSelectedItem();
+        final String value = StringUtils.isBlank(selectedItem) || StringUtils.equals(MAKE_SELECTION, selectedItem) ? null : selectedItem;
+        final Value current = super.getValue();
+        if (current == null && value != null || current != null && !StringUtils.equals(current.asString(), value)) {
+            super.setValue(value);
+        }
         return super.getValue();
     }
 
-    /* (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getValueMessage()
+    /**
+     * {@inheritDoc}
      */
     @Override
     public String getValueMessage() {
-        final Object selectedItem = comboBox.getSelectedItem();
+        final Object selectedItem = _comboBox.getSelectedItem();
         if (MAKE_SELECTION == selectedItem) {
             return "Select a value for " + getName();
         } else {
-            final String v = comboBox.getSelectedItem().toString();
+            final String v = _comboBox.getSelectedItem().toString();
             if (null == v || "".equals(v)) {
                 return "Select a value for " + getName();
             } else {
@@ -90,21 +84,21 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
         }
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#isHidden()
+    /**
+     * {@inheritDoc}
      */
     @Override
-    public boolean isHidden() { return false; }
+    public boolean isHidden() {
+        return false;
+    }
 
-    /*
-     * (non-Javadoc)
-     * @see java.awt.event.ItemListener#itemStateChanged(java.awt.event.ItemEvent)
+    /**
+     * {@inheritDoc}
      */
     @Override
     public void itemStateChanged(final ItemEvent e) {
-        if (StringUtils.equals(MAKE_SELECTION, comboBox.getItemAt(0).toString())) {
-            comboBox.removeItem(MAKE_SELECTION);
+        if (StringUtils.equals(MAKE_SELECTION, _comboBox.getItemAt(0))) {
+            _comboBox.removeItem(MAKE_SELECTION);
         }
         if (ItemEvent.DESELECTED == e.getStateChange()) {
             lastDeselected = e.getItem();
@@ -113,43 +107,44 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
             }
         } else if (ItemEvent.SELECTED == e.getStateChange()) {
             if (OTHER_ITEM == e.getItem()) {
-                final String val = JOptionPane.showInputDialog("Enter a value for " + getName() + ":");
-                if (null == val) {
+                final String value = JOptionPane.showInputDialog("Enter a value for " + getName() + ":");
+                if (null == value) {
                     if (null == lastDeselected) {
-                        comboBox.setSelectedIndex(0);
+                        _comboBox.setSelectedIndex(0);
                     } else {
-                        comboBox.setSelectedItem(lastDeselected);
+                        _comboBox.setSelectedItem(lastDeselected);
                     }
                 } else {
-                    if (null == findItem(comboBox, val)) {
-                        comboBox.addItem(val);
-                        comboBox.removeItem(OTHER_ITEM);
-                        comboBox.addItem(OTHER_ITEM);
+                    if (null == findItem(value)) {
+                        _comboBox.addItem(value);
+                        _comboBox.removeItem(OTHER_ITEM);
+                        _comboBox.addItem(OTHER_ITEM);
                     }
-                    comboBox.setSelectedItem(val);
+                    _comboBox.setSelectedItem(value);
                 }
             }
         }
         fireHasChanged();
     }
 
-    /* (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#refresh()
+    /**
+     * {@inheritDoc}
      */
     @Override
-    public void refresh() {}
+    public void refresh() {
+    }
 
-    /* (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#setValue(java.lang.String)
+    /**
+     * {@inheritDoc}
      */
     @Override
     public String setValue(final String value) {
-        final Object old = comboBox.getSelectedItem();
-        synchronized(this) {
-            if (null == findItem(comboBox, value)) {
-                comboBox.addItem(value);
+        final String previous = (String) _comboBox.getSelectedItem();
+        synchronized (this) {
+            if (StringUtils.isNotBlank(value) && null == findItem(value)) {
+                _comboBox.addItem(value);
             }
-            comboBox.setSelectedItem(value);
+            _comboBox.setSelectedItem(value);
         }
         try {
             shadowed.setValue(value);
@@ -157,21 +152,22 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
             logger.error("new value failed validation on shadowed variable " + shadowed, ignore);
         }
         fireHasChanged();
-        return null == old ? null : old.toString();
+        return previous;
     }
 
     /**
      * This sets the list of items for the control and re-populates the list box accordingly.
+     *
      * @param items The items to display in the list box.
      */
-    public void setItems(Collection<?> items) {
+    public void setItems(final Collection<String> items) {
         // Only re-run the populateListBox() method if the new items list differs from the cached items list.
         // This allows control values to be more easily cached.
         if (this.items == null || !(this.items.containsAll(items) && items.containsAll(this.items))) {
             this.items = items;
 
             final Value initial = null == shadowed ? null : shadowed.getValue();
-            final List<Object> startItems = Lists.newArrayList();
+            final List<String> startItems = Lists.newArrayList();
             if (requireSelection) {
                 startItems.add(MAKE_SELECTION);
                 addValidator(new ValueValidator() {
@@ -179,6 +175,7 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
                         logger.trace("checking {} for validity", value);
                         return null != value;
                     }
+
                     public String getMessage(final Object value) {
                         return null == value ? "Select a value for " + getName() : null;
                     }
@@ -189,11 +186,11 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
                 startItems.add(OTHER_ITEM);
             }
 
-            comboBox.removeItemListener(this);
-            comboBox.removeAllItems();
-            comboBox.setModel(new DefaultComboBoxModel(startItems.toArray()));
-            comboBox.setEditable(false);
-            comboBox.addItemListener(this);
+            _comboBox.removeItemListener(this);
+            _comboBox.removeAllItems();
+            _comboBox.setModel(new DefaultComboBoxModel<>(new Vector<>(startItems)));
+            _comboBox.setEditable(false);
+            _comboBox.addItemListener(this);
 
             if (initial != null) {
                 setValue(initial);
@@ -201,12 +198,26 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
         }
     }
 
-    private Object findItem(final JComboBox cb, final Object o) {
-        for (int i = 0; i < cb.getItemCount(); i++) {
-            if (cb.getItemAt(i).equals(o)) {
-                return cb.getItemAt(i);
+    private Object findItem(final String value) {
+        for (int i = 0; i < _comboBox.getItemCount(); i++) {
+            if (_comboBox.getItemAt(i).equals(value)) {
+                return _comboBox.getItemAt(i);
             }
         }
         return null;
     }
+
+    private static final String        MAKE_SELECTION = "(Select)";
+    private static final String        OTHER_ITEM     = "Other...";
+    private static final Collection<?> UNSELECTABLES  = Arrays.asList(MAKE_SELECTION, OTHER_ITEM);
+    private static final Logger        logger         = LoggerFactory.getLogger(EnumeratedSessionVariable.class);
+
+    private final JComboBox<String>            _comboBox      = new JComboBox<>();
+
+    private Object lastDeselected = null;
+
+    private SessionVariable shadowed;
+    private Collection<?>   items;
+    private boolean         requireSelection;
+    private boolean         allowOther;
 }

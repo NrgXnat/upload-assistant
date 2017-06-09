@@ -107,11 +107,11 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
     }
 
     private class SessionLister implements Callable<List<Session>> {
-        private final Container container;
+        private final JComponent       _parent;
         private final Collection<File> files;
 
-        SessionLister(final Container container, final Collection<File> files) {
-            this.container = container;
+        SessionLister(final JComponent parent, final Collection<File> files) {
+            _parent = parent;
             this.files = Lists.newArrayList(files);
             logger.trace("initializing SessionLister from {}", files);
         }
@@ -132,8 +132,8 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
             }
 
             setBusy(true);
-            final SwingProgressMonitor progress = new SwingProgressMonitor(container, "Finding data files", "searching", 0, files.size());
-            final List<Session> sessions = new MasterTrawler(progress, files, _filter).call();
+            final SwingProgressMonitor progress = new SwingProgressMonitor(_parent, "Finding data files", "searching", 0, files.size());
+            final List<Session> sessions = new MasterTrawler(_parent, progress, files, _filter).call();
             try {
                 SwingUtilities.invokeAndWait(new Runnable() {
                     @Override
@@ -196,9 +196,9 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
                         if (null == component) {
                             setProblem("No sessions available: select a different directory.");
                         } else {
-                            container.add(new JLabel(instructions), BorderLayout.PAGE_START);
-                            container.add(component, BorderLayout.CENTER);
-                            container.validate();
+                            _parent.add(new JLabel(instructions), BorderLayout.PAGE_START);
+                            _parent.add(component, BorderLayout.CENTER);
+                            _parent.validate();
                         }
                         setBusy(false);
                     }
@@ -207,7 +207,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
                 UIUtils.handleApplicationError(SelectSessionPage.this, exception);
             }
             setBusy(false);
-            userInputReceived(container, sessions);
+            userInputReceived(_parent, sessions);
             return sessions;
         }
     }

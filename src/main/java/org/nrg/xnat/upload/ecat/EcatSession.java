@@ -34,7 +34,6 @@ import java.io.File;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLEncoder;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
@@ -45,8 +44,11 @@ import static org.nrg.xnat.upload.data.SessionVariableNames.VISIT_LABEL;
 import static org.nrg.xnat.upload.ui.UIUtils.buildCommitEntity;
 
 public final class EcatSession implements Session {
+    private final JComponent _parent;
+
     @SuppressWarnings("unchecked")
-    public EcatSession(final Collection<MatrixDataFile> files) {
+    public EcatSession(final JComponent parent, final Collection<MatrixDataFile> files) {
+        _parent = parent;
         final List<MatrixDataFile> list = Lists.newArrayList(files);
         Collections.sort(list);
         this.first = files.isEmpty() ? null : list.get(0);
@@ -68,16 +70,17 @@ public final class EcatSession implements Session {
 
         // The first time this is called, the user is prompted to enter the timezone in which this
         // session was acquired. Subsequent calls re-use the timezone that was selected.
+        final String message = Messages.getMessage("ecatsession.selecttimezone");
 
         if (timeZone == null) {
             final JComboBox<String> list  = new JComboBox<>(timezones);
             final JPanel            panel = new JPanel();
-            final JLabel            label = new JLabel("Select the Time Zone in which this scan was acquired");
+            final JLabel            label = new JLabel(message);
 
             panel.add(label);
             panel.add(list);
 
-            JOptionPane.showMessageDialog(null, panel, "Select the Time Zone in which this scan was acquired", JOptionPane.PLAIN_MESSAGE);
+            JOptionPane.showMessageDialog(_parent, panel, message, JOptionPane.PLAIN_MESSAGE);
             timeZone = TimeZone.getTimeZone(timezones[list.getSelectedIndex()]);
         }
         DateTime original = new DateTime(first.getDate().getTime());
@@ -311,51 +314,7 @@ public final class EcatSession implements Session {
 
         final Map<?, ?> failures = Maps.newHashMap();
         closeSession(String.format("/data/prearchive/projects/%s/%s/%s", project, timestamp, session), parameters, progress, failures);
-
-        // Commit session
-        try {
-            progress.setBusy(String.format("Committing session %s (%s)", session, sessionID));
-            getRestServer().doPut(path + "?pullDataFromHeaders=true");
-            getRestServer().doPut(path + "?fixScanTypes=true");
-            getRestServer().doPut(path + "?triggerPipelines=true");
-
-            // TODO: commit
-            final URL                          url          = new URL(String.format("%s/data/experiments/%s?format=html", getSettings().getCurrentXnatServer().getAddress(), sessionID));
-            final UploadResultPanel            urp          = new UploadResultPanel(session, url);
-            final StringBuilder                setValuesURL = new StringBuilder(path);
-            boolean                            paramsAdded  = false;
-            final Map<String, SessionVariable> vars         = getSettings().getSessionVariables();
-            if (null == vars) {
-                logger.error("session variables not assigned: {}", parameters);
-            } else {
-                for (final SessionVariable variable : vars.values()) {
-                    logger.trace("checking session variable {}", variable);
-                    final String exportField = variable.getExportField();
-                    if (!Strings.isNullOrEmpty(exportField)) {
-                        if (paramsAdded) {
-                            setValuesURL.append("&");
-                        } else {
-                            setValuesURL.append("?");
-                            paramsAdded = true;
-                        }
-                        setValuesURL.append(exportField);
-                        setValuesURL.append("=");
-                        setValuesURL.append(URLEncoder.encode(variable.getValue().asString(), "UTF-8"));
-                    }
-                }
-            }
-            if (paramsAdded) {
-                logger.trace("Setting variables: {}", setValuesURL);
-                getRestServer().doPut(setValuesURL.toString());
-            }
-
-            progress.finished(Summary.create(urp, null));
-            return true;
-        } catch (IOException e) {
-            e.printStackTrace();
-            progress.failed(e.getMessage(), true);    // TODO: try again?
-            return false;
-        }
+        return true;
     }
 
     // TODO: this is (almost) duplicate of method in Study

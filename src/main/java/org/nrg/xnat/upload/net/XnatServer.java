@@ -12,6 +12,7 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.xnat.upload.net.xnat.AnonScriptRetriever;
+import org.nrg.xnat.upload.net.xnat.BuildInfoRetriever;
 import org.nrg.xnat.upload.ui.UIUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +20,7 @@ import org.slf4j.LoggerFactory;
 import java.net.*;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.regex.Matcher;
@@ -72,6 +74,7 @@ public class XnatServer {
         setValidatedUrl(connection.getURL());
         setSessionCookies(connection);
         setUsingUnverifiedHttps(connection);
+        _buildInfo = _executor.submit(new BuildInfoRetriever());
         _siteWideAnonScript = _executor.submit(new AnonScriptRetriever());
     }
 
@@ -224,8 +227,8 @@ public class XnatServer {
      * @param connection The connection from which cookies should be pulled.
      */
     public void setSessionCookies(final HttpURLConnection connection) {
-        final Map<String, List<String>> fields  = connection.getHeaderFields();
-        final List<String>              cookies = Lists.newArrayList();
+        final Map<String, List<String>> fields = connection.getHeaderFields();
+        final List<String> cookies = Lists.newArrayList();
         if (fields.containsKey("Cookie")) {
             cookies.addAll(fields.get("Cookie"));
         }
@@ -260,6 +263,25 @@ public class XnatServer {
     @SuppressWarnings("unused")
     public void setSessionId(final String jSessionId) {
         _cookies.put("JSESSIONID", new HttpCookie("JSESSIONID", jSessionId));
+    }
+
+    /**
+     * Gets the server version for the current configured XNAT server. If an error occurs while trying to retrieve the
+     * version, this method will return an empty string.
+     *
+     * @return The version of the current configured XNAT server.
+     */
+    @JsonIgnore
+    public String getServerVersion() {
+        try {
+            final Map<String, String> properties = _buildInfo.get();
+            if (properties.containsKey("version")) {
+                return properties.get("version");
+            }
+        } catch (InterruptedException | ExecutionException e) {
+            _log.warn("An error occurred trying to get the server version.", e);
+        }
+        return "";
     }
 
     /**
@@ -356,8 +378,8 @@ public class XnatServer {
      */
     private PasswordAuthentication getUserInfo(final String url) {
         try {
-            final String  userInfo = new URL(url).getUserInfo();
-            final Matcher matcher  = USER_INFO_PATTERN.matcher(userInfo);
+            final String userInfo = new URL(url).getUserInfo();
+            final Matcher matcher = USER_INFO_PATTERN.matcher(userInfo);
             if (matcher.matches()) {
                 return new PasswordAuthentication(matcher.group(1), matcher.group(2).toCharArray());
             }
@@ -383,6 +405,7 @@ public class XnatServer {
     private final String                         _username;
     private final String                         _name;
     private       char[]                         _password;
+    private       Future<Map<String, String>>    _buildInfo;
     private       Future<MizerContextWithScript> _siteWideAnonScript;
 
     private final Map<String, HttpCookie> _cookies = Maps.newHashMap();

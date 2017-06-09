@@ -614,7 +614,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         }
 
         try {
-            if (project.getSessionMergingSettings().contains("'16'")) {
+            if (project.getSessionMergingSettings().contains("16")) {
                 //scan overwrite is not allowed
                 //confirm if this session exists with scans
                 if (hasScans(project.toString(), sessionLabel)) {

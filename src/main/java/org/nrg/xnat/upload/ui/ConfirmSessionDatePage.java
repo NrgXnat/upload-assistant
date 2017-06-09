@@ -27,6 +27,8 @@ import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import java.awt.*;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import java.io.IOException;
 import java.util.Calendar;
 import java.util.Date;
@@ -36,7 +38,7 @@ import java.util.concurrent.ExecutionException;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 import static org.nrg.xnat.upload.ui.Constants.NO_DATE;
 
-public final class ConfirmSessionDatePage extends WizardPage {
+public final class ConfirmSessionDatePage extends WizardPage implements PropertyChangeListener {
 
     public static String getDescription() {
         return Messages.getPageTitle(ConfirmSessionDatePage.class);
@@ -190,6 +192,7 @@ public final class ConfirmSessionDatePage extends WizardPage {
         final JPanel dateOptions = new JPanel();
         dateOptions.setLayout(new FlowLayout(FlowLayout.LEADING));
         dateOptions.add(_dateChooser);
+        _dateChooser.addPropertyChangeListener(this);
 
         if (_requireDate) {
             //require time as well
@@ -306,6 +309,16 @@ public final class ConfirmSessionDatePage extends WizardPage {
             }
         }
         return null;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void propertyChange(final PropertyChangeEvent event) {
+        if (event.getPropertyName().startsWith("date")) {
+            userInputReceived(_dateChooser, event);
+        }
     }
 
     /**

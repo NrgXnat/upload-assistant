@@ -8,6 +8,7 @@
  */
 package org.nrg.xnat.upload.net.xnat;
 
+import org.nrg.xnat.upload.net.HttpException;
 import org.nrg.xnat.upload.net.HttpURLConnectionProcessor;
 
 import java.io.InputStream;
@@ -33,8 +34,16 @@ class BaseScriptApplicatorRetriever<ApplicatorT> implements Callable<ApplicatorT
      */
     public final ApplicatorT call() throws Exception {
         final ConnectionProcessor<ApplicatorT> processor = new ConnectionProcessor<>(_factory);
-        getRestServer().doGet(_path, processor);
-        return processor.getApplicator();
+        try {
+            getRestServer().doGet(_path, processor);
+            return processor.getApplicator();
+        } catch (HttpException e) {
+            // This is OK, there was just no script to be found.
+            if (e.getResponseCode() == 404) {
+                return null;
+            }
+            throw e;
+        }
     }
 
     public static final class ConnectionProcessor<ApplicatorT> implements HttpURLConnectionProcessor {

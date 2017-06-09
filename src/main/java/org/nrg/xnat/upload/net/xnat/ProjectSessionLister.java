@@ -10,7 +10,10 @@ package org.nrg.xnat.upload.net.xnat;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.nrg.xnat.upload.net.HttpException;
 import org.nrg.xnat.upload.net.JSONDecoder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.util.concurrent.Callable;
@@ -24,7 +27,15 @@ public final class ProjectSessionLister implements Callable<ProjectSessionCollec
 
     public ProjectSessionCollection call() throws IOException, JSONException {
         final ProjectSessionExtractor extractor = new ProjectSessionExtractor();
-        getRestServer().doGet(_path, extractor);
+        try {
+            getRestServer().doGet(_path, extractor);
+        } catch (HttpException e) {
+            if (e.getResponseCode() == 404) {
+                _log.warn("Got a 404 calling {}. This may mean there are no sessions, but it may also mean something went wrong on the server.", _path);
+            } else {
+                throw e;
+            }
+        }
         return extractor.getSessions();
     }
 
@@ -45,5 +56,8 @@ public final class ProjectSessionLister implements Callable<ProjectSessionCollec
     }
 
     private static final String URL_TEMPLATE = "/data/projects/%s/experiments?columns=ID,label,xnat:experimentData/meta/status&format=json";
+
+    private static final Logger _log = LoggerFactory.getLogger(ProjectSessionLister.class);
+
     private final String _path;
 }
