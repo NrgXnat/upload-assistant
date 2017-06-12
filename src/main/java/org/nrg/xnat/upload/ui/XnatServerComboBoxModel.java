@@ -9,17 +9,18 @@
 
 package org.nrg.xnat.upload.ui;
 
-import com.google.common.collect.Lists;
+import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.net.XnatServer;
 
-import java.util.*;
 import javax.swing.*;
+import java.util.Comparator;
 
 public class XnatServerComboBoxModel extends DefaultComboBoxModel<XnatServer> {
-    public XnatServerComboBoxModel(final List<XnatServer> servers) {
-        for (final XnatServer server : servers) {
-            addElement(server);
-        }
+    private final UploadAssistantSettings _settings;
+
+    public XnatServerComboBoxModel(final UploadAssistantSettings settings) {
+        _settings = settings;
+        refresh();
     }
 
     @Override
@@ -47,12 +48,11 @@ public class XnatServerComboBoxModel extends DefaultComboBoxModel<XnatServer> {
         }
     }
 
-    public List<String> getServerNames() {
-        final List<String> serverNames = Lists.newArrayList();
-        for (int index = 0; index < getSize(); index++) {
-            serverNames.add(getElementAt(index).getName());
+    public void refresh() {
+        removeAllElements();
+        for (final XnatServer server : _settings.getXnatServers()) {
+            addElement(server);
         }
-        return serverNames;
     }
 
     private static final Comparator<XnatServer> COMPARATOR = new Comparator<XnatServer>() {

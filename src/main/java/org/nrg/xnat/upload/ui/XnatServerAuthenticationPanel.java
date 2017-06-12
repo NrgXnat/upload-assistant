@@ -8,7 +8,6 @@
  */
 package org.nrg.xnat.upload.ui;
 
-import com.google.common.collect.Lists;
 import org.apache.commons.lang3.ArrayUtils;
 import org.nrg.framework.ui.TraceableGridBagPanel;
 import org.nrg.xnat.upload.application.UploadAssistantSettings;
@@ -31,7 +30,7 @@ public final class XnatServerAuthenticationPanel extends TraceableGridBagPanel {
         _parent = parent;
         _settings = settings;
 
-        _serverListModel = new XnatServerComboBoxModel(_settings.getXnatServers());
+        _serverListModel = new XnatServerComboBoxModel(_settings);
         _serverList = new JComboBox<XnatServer>() {{
             setModel(_serverListModel);
             addItemListener(new ItemListener() {
@@ -156,32 +155,17 @@ public final class XnatServerAuthenticationPanel extends TraceableGridBagPanel {
      * as an unsaved option.
      */
     protected void adjustPanelState() {
+        final ItemListener[] listeners = _serverList.getItemListeners();
+        for (final ItemListener listener : listeners) {
+            _serverList.removeItemListener(listener);
+        }
+        _serverListModel.refresh();
+        for (final ItemListener listener : listeners) {
+            _serverList.addItemListener(listener);
+        }
+
         final List<String> servers = _settings.getXnatServerNames();
         Collections.sort(servers);
-
-        final List<String> listed = _serverListModel.getServerNames();
-
-        // Added will tell us which servers have been added since the list was populated. Deleted will tell us which
-        // servers have been deleted since the list was populated.
-        final List<String> added = Lists.newArrayList(servers);
-        final List<String> deleted = Lists.newArrayList(listed);
-        added.removeAll(deleted);
-        deleted.removeAll(servers);
-
-        if (added.size() > 0) {
-            for (final String server : added) {
-                _serverListModel.addElement(_settings.getXnatServer(server));
-            }
-        }
-        if (deleted.size() > 0) {
-            // Sort and reverse the deleted items, so that we delete by element index: removing from the beginning
-            // changes the index of later elements and requires maintaining an offset index.
-            Collections.sort(deleted);
-            Collections.reverse(deleted);
-            for (final String server : deleted) {
-                _serverListModel.removeElementAt(listed.indexOf(server));
-            }
-        }
 
         if (servers.size() > 0) {
             final XnatServer server = _settings.getCurrentXnatServer();
