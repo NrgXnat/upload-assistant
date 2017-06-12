@@ -20,11 +20,13 @@ import org.nrg.xnat.upload.util.Messages;
 
 import javax.swing.*;
 import java.awt.*;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import java.util.Map;
 
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 
-public final class XnatServerAuthenticationPage extends WizardPage {
+public final class XnatServerAuthenticationPage extends WizardPage implements PropertyChangeListener {
     public static String getDescription() {
         return Messages.getMessage("xnatserverauthenticationpage.step");
     }
@@ -190,4 +192,11 @@ public final class XnatServerAuthenticationPage extends WizardPage {
     private final XnatServerConfigurationPanel  _configurationPanel;
 
     private String _currentCard;
+
+    @Override
+    public void propertyChange(final PropertyChangeEvent event) {
+        if (StringUtils.equals(ClearPreferencesAction.APPLICATION_SETTINGS, event.getPropertyName())) {
+            refresh();
+        }
+    }
 }

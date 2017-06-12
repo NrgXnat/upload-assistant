@@ -19,6 +19,8 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 
 public final class XnatServerConfigurationPanel extends TraceableGridBagPanel implements ActionListener {
     public XnatServerConfigurationPanel(final XnatServerAuthenticationPage parent, final UploadAssistantSettings settings, final boolean trace) {
@@ -27,8 +29,21 @@ public final class XnatServerConfigurationPanel extends TraceableGridBagPanel im
         _parent = parent;
         _settings = settings;
 
-        _address = new JTextField();
-        _allowUnverifiedHttps = new JCheckBox(Messages.getMessage("xnatserverconfigurationpanel.controls.unverifiedssl"));
+        _address = new JTextField() {{
+            setToolTipText(Messages.getMessage("xnatserverconfigurationpanel.controls.address.tooltip"));
+            addFocusListener(new FocusAdapter() {
+                @Override
+                public void focusLost(final FocusEvent event) {
+                    super.focusLost(event);
+                    if (!configureAllowUnverifiedHttps(getText())) {
+                        _username.requestFocusInWindow();
+                    }
+                }
+            });
+        }};
+        _allowUnverifiedHttps = new JCheckBox(Messages.getMessage("xnatserverconfigurationpanel.controls.unverifiedssl")) {{
+            setToolTipText(Messages.getMessage("xnatserverconfigurationpanel.controls.unverifiedssl.tooltip"));
+        }};
         _username = new JTextField();
 
         _save = new JButton(Messages.getMessage("xnatserverconfigurationpanel.controls.save")) {{
@@ -173,16 +188,18 @@ public final class XnatServerConfigurationPanel extends TraceableGridBagPanel im
         _cancel.setEnabled(_settings.getXnatServerNames().size() > 0);
     }
 
-    private void configureAllowUnverifiedHttps(final String address) {
-        if (StringUtils.startsWith(address, "http://")) {
+    private boolean configureAllowUnverifiedHttps(final String address) {
+        final boolean isHttp = StringUtils.startsWith(address, "http://");
+        if (isHttp) {
             _allowUnverifiedHttps.setSelected(false);
             _allowUnverifiedHttps.setEnabled(false);
         }
+        return !isHttp;
     }
 
     private void configureAllowUnverifiedHttps(final String address, final boolean allowUnverifiedHttps) {
-        configureAllowUnverifiedHttps(address);
-        if (_allowUnverifiedHttps.isEnabled()) {
+        final boolean isHttp = configureAllowUnverifiedHttps(address);
+        if (!isHttp) {
             _allowUnverifiedHttps.setSelected(allowUnverifiedHttps);
         }
     }

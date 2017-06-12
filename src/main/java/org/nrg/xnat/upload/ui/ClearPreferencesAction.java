@@ -20,10 +20,11 @@ import java.awt.event.ActionEvent;
 import java.util.prefs.BackingStoreException;
 
 public class ClearPreferencesAction extends AbstractAction {
-    public ClearPreferencesAction(final Component component, final XnatServerAuthenticationPage authenticationPage, final UploadAssistantSettings settings) {
+    public static final String APPLICATION_SETTINGS = "applicationSettings";
+
+    public ClearPreferencesAction(final Component component, final UploadAssistantSettings settings) {
         super(Messages.getMessage("menu.clear.title"));
         _component = component;
-        _authenticationPage = authenticationPage;
         _settings = settings;
     }
 
@@ -37,7 +38,7 @@ public class ClearPreferencesAction extends AbstractAction {
         if (confirm == JOptionPane.YES_OPTION) {
             try {
                 _settings.clearSavedSettings();
-                _authenticationPage.refresh();
+                firePropertyChange(APPLICATION_SETTINGS, "old", "cleared");
             } catch (BackingStoreException e) {
                 JOptionPane.showMessageDialog(_component, Messages.getMessage("menu.clear.error.message", e.getMessage()),
                                               Messages.getMessage("menu.clear.error.title"), JOptionPane.ERROR_MESSAGE);
@@ -48,6 +49,5 @@ public class ClearPreferencesAction extends AbstractAction {
     private static final Logger _log = LoggerFactory.getLogger(ClearPreferencesAction.class);
 
     private final Component                    _component;
-    private final XnatServerAuthenticationPage _authenticationPage;
     private final UploadAssistantSettings      _settings;
 }

@@ -14,6 +14,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.PropertyConfigurator;
 import org.netbeans.api.wizard.WizardDisplayer;
 import org.netbeans.api.wizard.WizardResultReceiver;
+import org.netbeans.api.wizard.displayer.NavButtonManager;
+import org.netbeans.api.wizard.displayer.WizardDisplayerImpl;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.nrg.dicom.mizer.service.MizerService;
@@ -152,10 +154,9 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.trace("{} initializing pages", this);
             LoggingThreadPoolExecutor.setUseLoggingExecutor(_settings.isUseLoggingExecutor());
 
-            final JFrame                       component          = this;
-            final XnatServerAuthenticationPage authenticationPage = new XnatServerAuthenticationPage(_settings);
-
+            final JFrame component = this;
             final String title = _settings.getProperty(Constants.APPLICATION_NAME);
+            final ClearPreferencesAction clearPreferencesAction = new ClearPreferencesAction(component, _settings);
 
             // We need an alias for this to use inside the object initialization blocks below.
             setJMenuBar(new JMenuBar() {{
@@ -173,7 +174,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                     }
                     add(new JMenuItem(Messages.getMessage("menu.clear.title")) {{
                         setMnemonic(KeyEvent.VK_A);
-                        addActionListener(new ClearPreferencesAction(component, authenticationPage, _settings));
+                        addActionListener(clearPreferencesAction);
                     }});
                     add(new JMenuItem(new ExitAction()));
                 }});
@@ -183,14 +184,16 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             addWindowListener(closeHandler);
             setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 
-            final List<WizardPage>    pages  = Lists.newArrayList();
+            final List<WizardPage> pages = Lists.newArrayList();
             final Map<String, Object> params = Maps.newLinkedHashMap();
 
             // First thing is to log into a server.
+            final XnatServerAuthenticationPage authenticationPage = new XnatServerAuthenticationPage(_settings);
+            clearPreferencesAction.addPropertyChangeListener(authenticationPage);
             pages.add(authenticationPage);
 
             // TODO: Try to get rid of all these stored in the params map and just use the settings object where appropriate.
-            final String  projectName    = _settings.getProject();
+            final String projectName = _settings.getProject();
             final boolean hasProjectName = StringUtils.isNotBlank(projectName);
             if (hasProjectName) {
                 _log.trace("Using project: {}", projectName);
@@ -265,6 +268,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.trace("{} installing displayer", this);
             final WizardDisplayer displayer = WizardDisplayer.installInContainer(this, null, wizard, null, params, this);
             displayer.setCloseHandler(closeHandler);
+            // final NavButtonManager buttons = ((WizardDisplayerImpl) displayer).getButtonManager();
         } catch (Throwable t) {
             displayError(t);
         }
@@ -304,8 +308,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
     private void displayError(final Throwable t) {
         _log.error("Application startup failed", t);
-        final StringWriter sw     = new StringWriter();
-        final PrintWriter  writer = new PrintWriter(sw);
+        final StringWriter sw = new StringWriter();
+        final PrintWriter writer = new PrintWriter(sw);
         writer.println("Application startup failed; please contact your XNAT administrator for help.");
         writer.println("Error details: " + t.getMessage());
         t.printStackTrace(writer);

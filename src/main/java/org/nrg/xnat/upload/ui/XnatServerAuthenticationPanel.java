@@ -179,6 +179,8 @@ public final class XnatServerAuthenticationPanel extends TraceableGridBagPanel {
             _delete.setEnabled(true);
             _serverList.setEnabled(servers.size() > 1);
             _serverList.setVisible(true);
+
+            _password.requestFocusInWindow();
         } else {
             if (_serverList.getItemCount() > 0) {
                 _serverList.removeAllItems();
