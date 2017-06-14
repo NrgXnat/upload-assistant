@@ -62,7 +62,6 @@ public final class EcatSession implements Session {
         return null;
     }
 
-
     /* (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#getDateTime()
      */
@@ -73,9 +72,9 @@ public final class EcatSession implements Session {
         final String message = Messages.getFormattedMessage("ecatsession.selecttimezone");
 
         if (timeZone == null) {
-            final JComboBox<String> list  = new JComboBox<>(timezones);
-            final JPanel            panel = new JPanel();
-            final JLabel            label = new JLabel(message);
+            final JComboBox<String> list = new JComboBox<>(timezones);
+            final JPanel panel = new JPanel();
+            final JLabel label = new JLabel(message);
 
             panel.add(label);
             panel.add(list);
@@ -84,7 +83,7 @@ public final class EcatSession implements Session {
             timeZone = TimeZone.getTimeZone(timezones[list.getSelectedIndex()]);
         }
         DateTime original = new DateTime(first.getDate().getTime());
-        DateTime zoned    = original.withZone(DateTimeZone.forTimeZone(timeZone));
+        DateTime zoned = original.withZone(DateTimeZone.forTimeZone(timeZone));
         return zoned.toDate();
     }
 
@@ -188,14 +187,14 @@ public final class EcatSession implements Session {
      * @see java.lang.Object#toString()
      */
     public String toString() {
-        Date             sessionDate = getDateTime();
-        SimpleDateFormat sdf         = new SimpleDateFormat("MM/dd/yyyy HH:mm z");
+        Date sessionDate = getDateTime();
+        SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy HH:mm z");
         if (timeZone != null) {
             sdf.setTimeZone(timeZone);
         }
 
         final StringBuilder builder = new StringBuilder("ECAT study ");
-        final String        studyId = getID();
+        final String studyId = getID();
         if (null != studyId) {
             builder.append(studyId);
         }
@@ -233,14 +232,14 @@ public final class EcatSession implements Session {
             return false;
         }
 
-        final UploadAssistantSettings settings     = getSettings();
-        final Project                 project      = settings.getCurrentProject();
-        final Subject                 subject      = settings.getCurrentSubject();
-        final String                  session      = settings.getSessionLabel().getValue().asString();
+        final UploadAssistantSettings settings = getSettings();
+        final Project project = settings.getCurrentProject();
+        final Subject subject = settings.getCurrentSubject();
+        final String session = settings.getSessionLabel().getValue().asString();
 
         final Map<String, SessionVariable> variables = settings.getSessionVariables();
-        final String                       visit     = variables.containsKey(VISIT_LABEL) ? variables.get(VISIT_LABEL).getValue().asString() : null;
-        final String                       protocol  = variables.containsKey(PROTOCOL_LABEL) ? variables.get(PROTOCOL_LABEL).getValue().asString() : null;
+        final String visit = variables.containsKey(VISIT_LABEL) ? variables.get(VISIT_LABEL).getValue().asString() : null;
+        final String protocol = variables.containsKey(PROTOCOL_LABEL) ? variables.get(PROTOCOL_LABEL).getValue().asString() : null;
 
         final String timestamp = makeTimestamp();
 
@@ -277,12 +276,12 @@ public final class EcatSession implements Session {
         path.append("&SOURCE=uploader");
 
         // add scans to session, and the data file to each scan
-        int       index = 0;
-        final int size  = data.size();
+        int index = 0;
+        final int size = data.size();
 
         for (final Iterator<MatrixDataFile> iterator = data.iterator(); iterator.hasNext(); ) {
             final MatrixDataFile dataFile = iterator.next();
-            final File           f        = dataFile.getFile();
+            final File f = dataFile.getFile();
             while (true) {
                 try {
                     final String scan = String.format("%s&SUBJECT_ID=%s&overwrite=append&xnat:petSessionData/scans/scan/ID=%d", path, subject.getLabel(), ++index);
@@ -320,7 +319,7 @@ public final class EcatSession implements Session {
     // TODO: this is (almost) duplicate of method in Study
     private void closeSession(final String path, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {
         final String session = getSettings().getPredefinedSessionLabel();
-        final URL    baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();
+        final URL baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();
 
         // Close session and return result
         try {
@@ -346,7 +345,7 @@ public final class EcatSession implements Session {
                 getRestServer().doPost(path + queryParams, handler);
 
                 final String resultPath = Study.getWebAppRelativePath(baseURL, handler.getResponseEntity());
-                final URL    result     = new URL(baseURL + "/" + resultPath);
+                final URL result = new URL(baseURL + "/" + resultPath);
 
                 // TODO: build summary, notify user
                 final UploadResultPanel resultPanel = new UploadResultPanel(session, Study.buildSessionViewURL(result, resultPath));

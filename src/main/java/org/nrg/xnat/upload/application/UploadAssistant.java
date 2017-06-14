@@ -41,7 +41,8 @@ import java.net.URL;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ForkJoinPool;
 import java.util.prefs.BackingStoreException;
 
 import static org.nrg.xnat.upload.data.SessionVariableNames.PROTOCOL_LABEL;
@@ -139,6 +140,14 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         return _instance._context.getBean(MizerService.class);
     }
 
+    public static ExecutorService getExecutorService() {
+        return _instance._context.getBean("executorService", ExecutorService.class);
+    }
+
+    public static ForkJoinPool getForkJoinPool() {
+        return _instance._context.getBean(ForkJoinPool.class);
+    }
+
     public static UploadAssistant getInstance() {
         return _instance;
     }
@@ -207,7 +216,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             final String subjectName = _settings.getSubject();
             if (StringUtils.isNotBlank(subjectName)) {
                 // if (!hasProjectName) {
-                    // TODO: use a placeholder?
+                // TODO: use a placeholder?
                 //    throw new UnsupportedOperationException("can't assign subject without project");
                 // } else {
                 //    final Project project = _settings.getCurrentProject();
@@ -266,7 +275,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             pages.add(new AssignSessionVariablesPage());
             _log.trace("session variables");
             _log.trace("{} creating wizard", this);
-            final Wizard wizard = WizardPage.createWizard(pages.toArray(new WizardPage[pages.size()]), new UploadWizardResultProducer(this, Executors.newCachedThreadPool()));
+            final Wizard wizard = WizardPage.createWizard(pages.toArray(new WizardPage[pages.size()]), new UploadWizardResultProducer(this, getExecutorService()));
             _log.trace("{} installing displayer", this);
             final WizardDisplayer displayer = WizardDisplayer.installInContainer(this, null, wizard, null, params, this);
             displayer.setCloseHandler(closeHandler);

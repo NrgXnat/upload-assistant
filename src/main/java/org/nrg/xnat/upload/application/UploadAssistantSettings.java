@@ -394,21 +394,12 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     }
 
     /**
-     * Gets the current project. Returns null if the project hasn't yet been set.
+     * This method is just a pass-through to the {@link XnatServer#getCurrentProject()} method.
      *
-     * @return The current project if configured, null otherwise.
+     * @return The current project for the current XNAT server.
      */
     public Project getCurrentProject() {
-        return _currentProject;
-    }
-
-    /**
-     * Sets the current project to the indicated value.
-     *
-     * @param project The project to set as current.
-     */
-    public void setCurrentProject(final Project project) {
-        _currentProject = project;
+        return getCurrentXnatServer().getCurrentProject();
     }
 
     /**
@@ -783,7 +774,6 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     private String                       _protocol;
     private String                       _expectedModality;
     private String                       _log4jUrl;
-    private Project                      _currentProject;
     private Subject                      _currentSubject;
     private Session                      _currentSession;
     private Date                         _currentSessionDate;

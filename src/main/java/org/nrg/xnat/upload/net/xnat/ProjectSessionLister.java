@@ -16,16 +16,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.concurrent.Callable;
+import java.util.concurrent.RecursiveTask;
 
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 
-public final class ProjectSessionLister implements Callable<ProjectSessionCollection> {
+public final class ProjectSessionLister extends RecursiveTask<ProjectSessionCollection> {
     public ProjectSessionLister(final String project) {
         _path = String.format(URL_TEMPLATE, project);
     }
 
-    public ProjectSessionCollection call() throws IOException, JSONException {
+    public ProjectSessionCollection compute() throws JSONException {
         final ProjectSessionExtractor extractor = new ProjectSessionExtractor();
         try {
             getRestServer().doGet(_path, extractor);
@@ -33,8 +33,10 @@ public final class ProjectSessionLister implements Callable<ProjectSessionCollec
             if (e.getResponseCode() == 404) {
                 _log.warn("Got a 404 calling {}. This may mean there are no sessions, but it may also mean something went wrong on the server.", _path);
             } else {
-                throw e;
+                completeExceptionally(e);
             }
+        } catch (IOException e) {
+            completeExceptionally(e);
         }
         return extractor.getSessions();
     }

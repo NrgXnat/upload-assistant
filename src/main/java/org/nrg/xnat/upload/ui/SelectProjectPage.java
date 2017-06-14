@@ -13,8 +13,6 @@ import org.json.JSONException;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
-import org.nrg.framework.generics.GenericUtils;
-import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
@@ -26,7 +24,6 @@ import java.io.IOException;
 import java.util.*;
 import java.util.List;
 
-import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public final class SelectProjectPage extends WizardPage {
@@ -111,7 +108,7 @@ public final class SelectProjectPage extends WizardPage {
      * @return Returns <b>WizardPanelNavResult.PROCEED</b> in all cases.
      */
     public WizardPanelNavResult allowBack(String stepName, Map settings, Wizard wizard) {
-        getSettings().setCurrentProject(null);
+        getSettings().getCurrentXnatServer().setCurrentProject(null);
         return WizardPanelNavResult.PROCEED;
     }
 
@@ -128,13 +125,13 @@ public final class SelectProjectPage extends WizardPage {
      */
     @Override
     public WizardPanelNavResult allowNext(final String stepName, final Map settings, final Wizard wizard) {
-        final Project current = getSettings().getCurrentProject();
+        final Project current = getSettings().getCurrentXnatServer().getCurrentProject();
         if (null != current) {
             current.dispose();
         }
         final String projectId = _projects.getSelectedValue();
         if (StringUtils.isNotBlank(projectId)) {
-            getSettings().setCurrentProject(projectId);
+            getSettings().getCurrentXnatServer().setCurrentProject(projectId);
             return WizardPanelNavResult.PROCEED;
         }
         return WizardPanelNavResult.REMAIN_ON_PAGE;
@@ -144,7 +141,7 @@ public final class SelectProjectPage extends WizardPage {
      * {@inheritDoc}
      */
     public String toString() {
-        final Project project = getSettings().getCurrentProject();
+        final Project project = getSettings().getCurrentXnatServer().getCurrentProject();
         return project != null ? project.toString() : "";
     }
 
