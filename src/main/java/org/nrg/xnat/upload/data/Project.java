@@ -83,7 +83,7 @@ public class Project {
     public Collection<Subject> getSubjects() throws ExecutionException, InterruptedException {
         // TODO: Optimally this should parse the _subjects Future ONCE then store those results.
         final Map<String, String> subjectMap = _subjects.get();
-        _log.info("Adding {} subjects", subjectMap.size());
+        _log.info("Got {} subjects for project {}", subjectMap.size(), _name);
         final Collection<Subject> subjects = Sets.newLinkedHashSet();
         for (final Map.Entry<String, String> subjectEntry : subjectMap.entrySet()) {
             _log.info("Adding subject {}:{}", subjectEntry.getKey(), subjectEntry.getValue());

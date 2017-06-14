@@ -10,6 +10,7 @@ package org.nrg.xnat.upload.ui;
 
 import org.json.JSONException;
 import org.netbeans.spi.wizard.WizardPage;
+import org.nrg.xnat.upload.application.UploadAssistant;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.Subject;
 import org.nrg.xnat.upload.util.Messages;
@@ -22,6 +23,7 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.IOException;
+import java.util.Collection;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.concurrent.Callable;
@@ -112,8 +114,12 @@ public class SelectSubjectPage extends WizardPage {
                     listModel.removeAllElements();
                     try {
                         final SortedSet<Subject> subjects = new TreeSet<>(new Subject.SubjectComparator());
-                        subjects.addAll(_project.getSubjects());
+                        final Collection<Subject> found = _project.getSubjects();
+                        logger.info("Found {} subjects for the project {}", found.size(), _project.toString());
+                        subjects.addAll(found);
+
                         for (final Subject subject : subjects) {
+                            logger.info("Adding subject [{}] {}", subject.getId(), subject.getLabel());
                             if (!listModel.contains(subject)) {
                                 listModel.addElement(subject);
                             }
@@ -126,8 +132,8 @@ public class SelectSubjectPage extends WizardPage {
                         if (cause instanceof IOException) {
                             final Object[] options = {"Retry", "Cancel"};
                             final int n = JOptionPane.showOptionDialog(SelectSubjectPage.this,
-                                                                       "Unable to contact " + getSettings().getCurrentXnatServer().getAddress() + ": " + cause.getMessage(),
-                                                                       "Network error",
+                                                                       Messages.getFormattedMessage("selectsubjectpage.networkerror.message", getSettings().getCurrentXnatServer().getAddress(), cause.getMessage()),
+                                                                       Messages.getMessage("selectsubjectpage.networkerror.title"),
                                                                        JOptionPane.YES_NO_OPTION,
                                                                        JOptionPane.ERROR_MESSAGE,
                                                                        null,
@@ -141,8 +147,8 @@ public class SelectSubjectPage extends WizardPage {
                         } else if (cause instanceof JSONException) {
                             final Object[] options = {"Retry", "Cancel"};
                             final int n = JOptionPane.showOptionDialog(SelectSubjectPage.this,
-                                                                       "Received invalid response from " + getSettings().getCurrentXnatServer().getAddress(),
-                                                                       "Server error",
+                                                                       Messages.getFormattedMessage("selectsubjectpage.servererror.message", getSettings().getCurrentXnatServer().getAddress()),
+                                                                       Messages.getMessage("selectsubjectpage.servererror.title"),
                                                                        JOptionPane.YES_NO_OPTION,
                                                                        JOptionPane.ERROR_MESSAGE,
                                                                        null,
@@ -159,7 +165,10 @@ public class SelectSubjectPage extends WizardPage {
                             try {
                                 Thread.sleep(1000);
                             } catch (InterruptedException ignore) {
-                                JOptionPane.showMessageDialog(null, "Got an exception: " + ignore.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                                JOptionPane.showMessageDialog(UploadAssistant.getInstance(),
+                                                              Messages.getFormattedMessage("error.generic.message", ignore.getMessage()),
+                                                              Messages.getMessage("error.generic.title"),
+                                                              JOptionPane.ERROR_MESSAGE);
                             }
                         }
                     }

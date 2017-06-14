@@ -154,12 +154,21 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             (!modalities.contains(expectedModality) ||
              (("PT".equalsIgnoreCase(expectedModality) || "PET".equalsIgnoreCase(expectedModality) || "PETMR".equalsIgnoreCase(expectedModality)) &&
               (!(modalities.contains("PT") || modalities.contains("PET")))))) {
-            JOptionPane.showMessageDialog(this, Messages.getMessage("assignsessionvariablespage.unexpected.modality.message"), Messages.getMessage("assignsessionvariablespage.unexpected.modality.title"), JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this,
+                                          Messages.getFormattedMessage("assignsessionvariablespage.unexpected.modality.message"),
+                                          Messages.getMessage("assignsessionvariablespage.unexpected.modality.title"),
+                                          JOptionPane.WARNING_MESSAGE);
         }
         if (sessionDate == null && confirmedDate != null && confirmedDate != Constants.NO_DATE) {
-            JOptionPane.showMessageDialog(this, Messages.getMessage("assignsessionvariablespage.null.session.date.message"), Messages.getMessage("assignsessionvariablespage.null.session.date.title"), JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this,
+                                          Messages.getFormattedMessage("assignsessionvariablespage.null.session.date.message"),
+                                          Messages.getMessage("assignsessionvariablespage.null.session.date.title"),
+                                          JOptionPane.WARNING_MESSAGE);
         } else if (!isSessionDateOk(confirmedDate, sessionDate, session.getTimeZone())) {
-            JOptionPane.showMessageDialog(this, Messages.getMessage("assignsessionvariablespage.invalid.session.date.message"), Messages.getMessage("assignsessionvariablespage.invalid.session.date.title"), JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this,
+                                          Messages.getFormattedMessage("assignsessionvariablespage.invalid.session.date.message"),
+                                          Messages.getMessage("assignsessionvariablespage.invalid.session.date.title"),
+                                          JOptionPane.ERROR_MESSAGE);
         } else {
             add(addContent(new JPanel(new GridBagLayout())), BorderLayout.CENTER);
         }
@@ -508,7 +517,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                         if (allowOverwriteOnDupeSessionLabels) {
                             final List<String> options = Messages.getMessages("assignsessionvariablespage.dup.session.id.options.overwrite", "assignsessionvariablespage.dup.session.id.options.append", "assignsessionvariablespage.dup.session.id.options.new");
                             int selected = JOptionPane.showOptionDialog(this,
-                                                                        Messages.getMessage("assignsessionvariablespage.dup.session.id.message.with.overwrite"),
+                                                                        Messages.getFormattedMessage("assignsessionvariablespage.dup.session.id.message.with.overwrite"),
                                                                         Messages.getMessage("assignsessionvariablespage.dup.session.id.title"),
                                                                         JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE, null,
                                                                         options.toArray(new String[3]), options.get(2));
@@ -526,7 +535,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                         } else if (allowAppendOnDupeSessionLabels) {
                             final List<String> options = Messages.getMessages("assignsessionvariablespage.dup.session.id.options.append", "assignsessionvariablespage.dup.session.id.options.new");
                             int selected = JOptionPane.showOptionDialog(this,
-                                                                        Messages.getMessage("assignsessionvariablespage.dup.session.id.message"),
+                                                                        Messages.getFormattedMessage("assignsessionvariablespage.dup.session.id.message"),
                                                                         Messages.getMessage("assignsessionvariablespage.dup.session.id.title"),
                                                                         JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null,
                                                                         options.toArray(new String[2]), options.get(1));
@@ -540,7 +549,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                             }
                         } else {
                             JOptionPane.showMessageDialog(this,
-                                                          Messages.getMessage("assignsessionvariablespage.dup.session.id.wo.append.message"),
+                                                          Messages.getFormattedMessage("assignsessionvariablespage.dup.session.id.wo.append.message"),
                                                           Messages.getMessage("assignsessionvariablespage.dup.session.id.title"),
                                                           JOptionPane.WARNING_MESSAGE);
                             return true;
@@ -603,7 +612,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             for (ProjectSession ps : project.getSessionLabels().getSessions()) {
                 if (StringUtils.equals(sessionLabel, ps.getLabel()) && !StringUtils.equals("active", ps.getStatus())) {
                     JOptionPane.showMessageDialog(this,
-                                                  Messages.getMessage("assignsessionvariablespage.locked.session.id.wo.append.message"),
+                                                  Messages.getFormattedMessage("assignsessionvariablespage.locked.session.id.wo.append.message"),
                                                   Messages.getMessage("assignsessionvariablespage.dup.session.id.title"),
                                                   JOptionPane.WARNING_MESSAGE);
                     return false;
@@ -619,7 +628,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                 //confirm if this session exists with scans
                 if (hasScans(project.toString(), sessionLabel)) {
                     JOptionPane.showMessageDialog(this,
-                                                  Messages.getMessage("assignsessionvariablespage.scan.conflict.session.id.wo.append.message"),
+                                                  Messages.getFormattedMessage("assignsessionvariablespage.scan.conflict.session.id.wo.append.message"),
                                                   Messages.getMessage("assignsessionvariablespage.dup.session.id.title"),
                                                   JOptionPane.WARNING_MESSAGE);
                     return false;

@@ -14,6 +14,7 @@ import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
 import org.nrg.framework.generics.GenericUtils;
+import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
@@ -47,7 +48,7 @@ public final class SelectProjectPage extends WizardPage {
         _projects.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         _projects.addMouseListener(new DoubleClickListener(this));
 
-        this._dimensions = dimensions;
+        _dimensions = dimensions;
 
         setOpaque(true);
         setLongDescription(Messages.getPageDescription(SelectProjectPage.class));
@@ -67,7 +68,7 @@ public final class SelectProjectPage extends WizardPage {
     public void renderingPage() {
         logger.trace("rendering SelectProjectPage");
         try {
-            final List<String> projects = GenericUtils.convertToTypedList(getRestServer().getValues(PROJECTS_REST_PATH, "id"), String.class);
+            final List<String> projects = getSettings().getCurrentXnatServer().getProjects();
             if (projects.size() > 0) {
                 Collections.sort(projects);
                 _projects.setListData(new Vector<>(projects));
@@ -133,8 +134,7 @@ public final class SelectProjectPage extends WizardPage {
         }
         final String projectId = _projects.getSelectedValue();
         if (StringUtils.isNotBlank(projectId)) {
-            final Project project = new Project(projectId);
-            getSettings().setCurrentProject(project);
+            getSettings().setCurrentProject(projectId);
             return WizardPanelNavResult.PROCEED;
         }
         return WizardPanelNavResult.REMAIN_ON_PAGE;
@@ -147,8 +147,6 @@ public final class SelectProjectPage extends WizardPage {
         final Project project = getSettings().getCurrentProject();
         return project != null ? project.toString() : "";
     }
-
-    private static final String PROJECTS_REST_PATH = "/data/projects?permissions=edit&dataType=xnat:subjectData";
 
     private final Logger logger = LoggerFactory.getLogger(SelectProjectPage.class);
 

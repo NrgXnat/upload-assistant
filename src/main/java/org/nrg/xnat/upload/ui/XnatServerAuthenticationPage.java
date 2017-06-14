@@ -76,43 +76,43 @@ public final class XnatServerAuthenticationPage extends WizardPage implements Pr
             final String message, title;
             switch (e.getFailure()) {
                 case AuthenticationFailed:
-                    message = Messages.getMessage("xnatserverauthenticationpage.authenticationfailed.message", address);
+                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.authenticationfailed.message", address);
                     title = Messages.getMessage("xnatserverauthenticationpage.authenticationfailed.title");
                     break;
 
                 case Unauthorized:
-                    message = Messages.getMessage("xnatserverauthenticationpage.unauthorized.message", address);
+                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.unauthorized.message", address);
                     title = Messages.getMessage("xnatserverauthenticationpage.unauthorized.title");
                     break;
 
                 case NotAnXnatServer:
-                    message = Messages.getMessage("xnatserverauthenticationpage.notanxnat.message", address);
+                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.notanxnat.message", address);
                     title = Messages.getMessage("xnatserverauthenticationpage.notanxnat.title");
                     break;
 
                 case UnverifiedHttps:
-                    message = Messages.getMessage("xnatserverauthenticationpage.unverified.message", address);
+                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.unverified.message", address);
                     title = Messages.getMessage("xnatserverauthenticationpage.unverified.title");
                     break;
 
                 case EmptyAddress:
                 case InvalidAddress:
-                    message = Messages.getMessage("xnatserverconfigurationpanel.invalidserver.message", address);
+                    message = Messages.getFormattedMessage("xnatserverconfigurationpanel.invalidserver.message", address);
                     title = Messages.getMessage("xnatserverconfigurationpanel.invalidserver.title");
                     break;
 
                 case Unsupported:
-                    message = Messages.getMessage("xnatserverauthenticationpage.unsupported.message", address, e.getMessage());
+                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.unsupported.message", address, e.getMessage());
                     title = Messages.getMessage("xnatserverauthenticationpage.unsupported.title");
                     break;
 
                 case SystemError:
-                    message = Messages.getMessage("xnatserverauthenticationpage.systemerror.message", address, e.getMessage());
+                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.systemerror.message", address, e.getMessage());
                     title = Messages.getMessage("xnatserverauthenticationpage.systemerror.title");
                     break;
 
                 default:
-                    message = Messages.getMessage("xnatserverauthenticationpage.unknown.message", address, e.getMessage());
+                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.unknown.message", address, e.getMessage());
                     title = Messages.getMessage("xnatserverauthenticationpage.unknown.title");
                     break;
             }

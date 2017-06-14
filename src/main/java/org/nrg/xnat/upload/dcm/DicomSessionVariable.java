@@ -15,9 +15,11 @@ import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.values.ConstantValue;
 import org.nrg.dicom.mizer.values.Value;
 import org.nrg.dicom.mizer.variables.Variable;
+import org.nrg.xnat.upload.application.UploadAssistant;
 import org.nrg.xnat.upload.data.AbstractSessionVariable;
 import org.nrg.xnat.upload.data.SessionVariable;
 import org.nrg.xnat.upload.data.ValueListener;
+import org.nrg.xnat.upload.util.Messages;
 
 import javax.swing.*;
 import java.util.Set;
@@ -49,7 +51,10 @@ public abstract class DicomSessionVariable extends AbstractSessionVariable imple
                 return new ConstantValue(initialValue.on(_sampleObject));
             } catch (ScriptEvaluationException e) {
                 //non-ideal, but somewhat protects against HTTP issues in GetURL
-                JOptionPane.showMessageDialog(null, "An serious error was encountered while preparing the DICOM.\nPlease contact your site administrator with the following error\nmessage before uploading this data, as it could contain incorrect data.\n\n" + e.getMessage(), "DICOM Script Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(UploadAssistant.getInstance(),
+                                              Messages.getFormattedMessage("dicomsessionvariable.seriouserror.message", e.getMessage()),
+                                              Messages.getMessage("dicomsessionvariable.seriouserror.title"),
+                                              JOptionPane.ERROR_MESSAGE);
                 return null;
             }
         }

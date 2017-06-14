@@ -121,8 +121,10 @@ public class UIUtils {
      */
     public static void handleApplicationError(Component component, Throwable throwable) {
         String message = throwable.getMessage();
-        String formattedMessage = StringUtils.isBlank(message) ? "" : message + "\n";
-        handleApplicationError(component, "Found exception of type: " + throwable.getClass().getName() + "\n" + formattedMessage + formatStackTrace(throwable.getStackTrace()));
+        String formattedMessage = StringUtils.isBlank(message)
+                                  ? Messages.getFormattedMessage("error.exception.info.withoutmessage", throwable.getClass().getName(), formatStackTrace(throwable.getStackTrace()))
+                                  : Messages.getFormattedMessage("error.exception.info.withmessage", throwable.getClass().getName(), message + formatStackTrace(throwable.getStackTrace()));
+        handleApplicationError(component, formattedMessage);
     }
 
     /**
@@ -136,7 +138,7 @@ public class UIUtils {
      */
     public static void handleUserError(final Component component, final String message, final String title, final int messageType) {
         if (component != null) {
-            JOptionPane.showMessageDialog(component, message, StringUtils.isNotBlank(title) ? title : Messages.getMessage("error.title.generic"), messageType);
+            JOptionPane.showMessageDialog(component, message, StringUtils.isNotBlank(title) ? title : Messages.getMessage("error.generic.title"), messageType);
         }
     }
 
@@ -147,7 +149,7 @@ public class UIUtils {
      * @param message   A message indicating the error.
      */
     public static void handleApplicationError(Component component, String message) {
-        handleApplicationError(component, message, "Error", JOptionPane.ERROR_MESSAGE);
+        handleApplicationError(component, message, Messages.getMessage("error.generic.title"), JOptionPane.ERROR_MESSAGE);
     }
 
     /**
@@ -162,7 +164,7 @@ public class UIUtils {
         Logger log;
         if (component != null) {
             if (StringUtils.isBlank(title)) {
-                title = "Error";
+                title = Messages.getMessage("error.generic.title");
             }
             JOptionPane.showMessageDialog(component, message, title, messageType);
             log = LoggerFactory.getLogger(component.getClass());
@@ -181,7 +183,7 @@ public class UIUtils {
      */
     public static void handleUrlClick(Component component, String defaultValue) {
         JOptionPane.showInputDialog(component,
-                                    Messages.getMessage(Messages.ERROR_MSG_NOURLSUPPORT),
+                                    Messages.getFormattedMessage(Messages.ERROR_MSG_NOURLSUPPORT),
                                     Messages.getMessage(Messages.ERROR_TITLE_NOURLSUPPORT),
                                     JOptionPane.ERROR_MESSAGE, null, null, defaultValue);
     }

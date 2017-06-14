@@ -9,6 +9,8 @@
 
 package org.nrg.xnat.upload.ui;
 
+import org.nrg.xnat.upload.util.Messages;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseEvent;
@@ -34,7 +36,10 @@ public class UriClickListener implements MouseListener {
                 UIUtils.handleUrlClick(event.getComponent(), _uri.toString());
             }
         } catch (IOException e) {
-            UIUtils.handleApplicationError(event.getComponent(), "An error occurred when the URI was clicked: " + e.getMessage(), "Error Opening Page", JOptionPane.ERROR_MESSAGE);
+            UIUtils.handleApplicationError(event.getComponent(),
+                                           Messages.getFormattedMessage("uriclicklistener.error.message", e.getMessage()),
+                                           Messages.getMessage("uriclicklistener.error.title"),
+                                           JOptionPane.ERROR_MESSAGE);
         }
     }
 

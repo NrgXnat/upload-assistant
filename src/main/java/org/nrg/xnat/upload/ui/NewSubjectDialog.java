@@ -14,6 +14,7 @@ import org.nrg.xnat.Labels;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.Subject;
 import org.nrg.xnat.upload.data.SubjectInformation;
+import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -69,10 +70,9 @@ public class NewSubjectDialog extends AssistantDialog {
                 } catch (SubjectInformation.UploadSubjectException e) {
                     _log.error("Unable to create subject " + label, e);
                     JOptionPane.showMessageDialog(NewSubjectDialog.this,
-                            "There was a problem uploading the new subject " + label
-                                    + ": " + e.getMessage(),
-                            "Subject creation failed",
-                            JOptionPane.ERROR_MESSAGE);
+                                                  Messages.getFormattedMessage("newsubjectdialog.error.message", label, e.getMessage()),
+                                                  Messages.getMessage("newsubjectdialog.error.title"),
+                                                  JOptionPane.ERROR_MESSAGE);
                     throw e;
                 }
             }

@@ -70,7 +70,7 @@ public final class EcatSession implements Session {
 
         // The first time this is called, the user is prompted to enter the timezone in which this
         // session was acquired. Subsequent calls re-use the timezone that was selected.
-        final String message = Messages.getMessage("ecatsession.selecttimezone");
+        final String message = Messages.getFormattedMessage("ecatsession.selecttimezone");
 
         if (timeZone == null) {
             final JComboBox<String> list  = new JComboBox<>(timezones);

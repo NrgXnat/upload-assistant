@@ -26,8 +26,8 @@ public class Messages {
     public static final String VOCABULARY_PREARCHIVE       = "vocabulary.prearchive";
     public static final String UPLOADRESULTPANEL_SUCCESS   = "uploadresultpanel.success";
     public static final String UPLOADRESULTPANEL_DEST_LINK = "uploadresultpanel.dest.link";
-    public static final String ERROR_TITLE_NOURLSUPPORT    = "error.title.nourlsupport";
-    public static final String ERROR_MSG_NOURLSUPPORT      = "error.msg.nourlsupport";
+    public static final String ERROR_TITLE_NOURLSUPPORT    = "error.nourlsupport.title";
+    public static final String ERROR_MSG_NOURLSUPPORT      = "error.nourlsupport.message";
 
     public static String getPageTitle(final Class<?> clazz) {
         return getResourceBundle().getString(StringUtils.lowerCase(clazz.getSimpleName()) + ".title");
@@ -77,6 +77,18 @@ public class Messages {
             messages.add(getMessage(key));
         }
         return messages;
+    }
+
+    /**
+     * Gets a message formatted for HTML display. This is mostly for use in dialogs.
+     *
+     * @param key  The key for the resource to be retrieved.
+     * @param args Objects to be injected into the formatted string.
+     *
+     * @return The requested resource formatted with the submitted arguments.
+     */
+    public static String getFormattedMessage(final String key, final Object... args) {
+        return getMessage("messages.formatted", getMessage(key, args));
     }
 
     /**

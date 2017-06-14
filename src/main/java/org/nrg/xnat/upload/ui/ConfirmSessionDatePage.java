@@ -181,7 +181,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 
         final Insets standardInsets = new Insets(5, 5, 5, 5);
 
-        _container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.session.date.label")), new GridBagConstraints() {{
+        _container.add(new JLabel(Messages.getFormattedMessage("confirmsessiondatapage.session.date.label")), new GridBagConstraints() {{
             gridx = 0;
             gridy = 0;
             ipadx = ipady = 5;
@@ -210,7 +210,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
         }});
 
         if (_requireDate) {
-            _container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.session.date.message")), new GridBagConstraints() {{
+            _container.add(new JLabel(Messages.getFormattedMessage("confirmsessiondatapage.session.date.message")), new GridBagConstraints() {{
                 gridx = 1;
                 gridy = 1;
                 ipadx = ipady = 5;
@@ -219,7 +219,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
                 insets = standardInsets;
             }});
         } else {
-            _container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.session.date.message2")), new GridBagConstraints() {{
+            _container.add(new JLabel(Messages.getFormattedMessage("confirmsessiondatapage.session.date.message2")), new GridBagConstraints() {{
                 gridx = 1;
                 gridy = 1;
                 ipadx = ipady = 5;
@@ -376,7 +376,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
                 try {
                     Thread.sleep(1000);
                 } catch (InterruptedException ignore) {
-                    JOptionPane.showMessageDialog(null, "Got an exception: " + ignore.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(_container, Messages.getFormattedMessage("error.generic.message", ignore.getMessage()), Messages.getMessage("error.generic.title"), JOptionPane.ERROR_MESSAGE);
                 }
             }
             return null;
@@ -433,10 +433,10 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
     private void promptForRetry(final Throwable cause) throws CanceledOperationException {
         final boolean isIOException = cause instanceof IOException || cause instanceof InterruptedException;
         final String title = Messages.getMessage(isIOException ? "confirmsessiondatapage.visit.ioexception.title" : "confirmsessiondatapage.visit.jsonexception.title");
-        final String message = Messages.getMessage((isIOException ? "confirmsessiondatapage.visit.ioexception.message" : "confirmsessiondatapage.visit.jsonexception.message"), getSettings().getCurrentXnatServer().getAddress());
+        final String messageKey = isIOException ? "confirmsessiondatapage.visit.ioexception.message" : "confirmsessiondatapage.visit.jsonexception.message";
         final Object[] options = {"Retry", "Cancel"};
         final int response = JOptionPane.showOptionDialog(ConfirmSessionDatePage.this,
-                                                          message,
+                                                          Messages.getFormattedMessage(messageKey, getSettings().getCurrentXnatServer().getAddress()),
                                                           title,
                                                           JOptionPane.YES_NO_OPTION,
                                                           JOptionPane.ERROR_MESSAGE,

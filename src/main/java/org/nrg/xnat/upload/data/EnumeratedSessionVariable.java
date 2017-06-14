@@ -11,6 +11,7 @@ package org.nrg.xnat.upload.data;
 import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.dicom.mizer.values.Value;
+import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -107,7 +108,7 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
             }
         } else if (ItemEvent.SELECTED == e.getStateChange()) {
             if (OTHER_ITEM == e.getItem()) {
-                final String value = JOptionPane.showInputDialog("Enter a value for " + getName() + ":");
+                final String value = JOptionPane.showInputDialog(Messages.getFormattedMessage("enumeratedsessionvariable.entervalue", getName()));
                 if (null == value) {
                     if (null == lastDeselected) {
                         _comboBox.setSelectedIndex(0);

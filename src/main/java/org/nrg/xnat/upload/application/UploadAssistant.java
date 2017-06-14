@@ -14,8 +14,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.PropertyConfigurator;
 import org.netbeans.api.wizard.WizardDisplayer;
 import org.netbeans.api.wizard.WizardResultReceiver;
-import org.netbeans.api.wizard.displayer.NavButtonManager;
-import org.netbeans.api.wizard.displayer.WizardDisplayerImpl;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.nrg.dicom.mizer.service.MizerService;
@@ -23,8 +21,6 @@ import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
 import org.nrg.framework.pinto.PintoApplication;
 import org.nrg.framework.pinto.PintoException;
 import org.nrg.xnat.upload.data.AssignedSessionVariable;
-import org.nrg.xnat.upload.data.Project;
-import org.nrg.xnat.upload.data.Subject;
 import org.nrg.xnat.upload.net.RestServer;
 import org.nrg.xnat.upload.ui.*;
 import org.nrg.xnat.upload.util.Messages;
@@ -143,6 +139,10 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         return _instance._context.getBean(MizerService.class);
     }
 
+    public static UploadAssistant getInstance() {
+        return _instance;
+    }
+
     /**
      */
     private void start() {
@@ -196,8 +196,9 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             final String projectName = _settings.getProject();
             final boolean hasProjectName = StringUtils.isNotBlank(projectName);
             if (hasProjectName) {
-                _log.trace("Using project: {}", projectName);
-                _settings.setCurrentProject(new Project(projectName));
+                throw new UnsupportedOperationException("XNAT Upload Assistant does not yet support pre-defined project uploads.");
+                // _log.trace("Using project: {}", projectName);
+                // _settings.setCurrentProject(new Project(projectName));
             } else {
                 pages.add(new SelectProjectPage(dimension));
                 _log.trace("project");
@@ -205,19 +206,20 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
             final String subjectName = _settings.getSubject();
             if (StringUtils.isNotBlank(subjectName)) {
-                if (!hasProjectName) {
+                // if (!hasProjectName) {
                     // TODO: use a placeholder?
-                    throw new UnsupportedOperationException("can't assign subject without project");
-                } else {
-                    final Project project = _settings.getCurrentProject();
-                    for (final Subject subject : project.getSubjects()) {
-                        if (subjectName.equals(subject.getLabel()) || subjectName.equals(subject.getId())) {
-                            _settings.setCurrentSubject(subject);
-                            _log.trace("Found subject {}", subjectName);
-                            break;
-                        }
-                    }
-                }
+                //    throw new UnsupportedOperationException("can't assign subject without project");
+                // } else {
+                //    final Project project = _settings.getCurrentProject();
+                //    for (final Subject subject : project.getSubjects()) {
+                //        if (subjectName.equals(subject.getLabel()) || subjectName.equals(subject.getId())) {
+                //            _settings.setCurrentSubject(subject);
+                //            _log.trace("Found subject {}", subjectName);
+                //            break;
+                //        }
+                //    }
+                // }
+                throw new UnsupportedOperationException("XNAT Upload Assistant does not yet support pre-defined project/subject uploads.");
             }
 
             if (_settings.getCurrentSubject() == null) {
@@ -361,7 +363,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             if (window != null) {
                 if (!_parent.isFinished()) {
                     final int confirm = JOptionPane.showOptionDialog(window,
-                                                                     Messages.getMessage("dialog.exit.message", _applicationName),
+                                                                     Messages.getFormattedMessage("dialog.exit.message", _applicationName),
                                                                      Messages.getMessage("dialog.exit.title"), JOptionPane.YES_NO_OPTION,
                                                                      JOptionPane.QUESTION_MESSAGE, null, null, null);
                     if (confirm == JOptionPane.YES_OPTION) {

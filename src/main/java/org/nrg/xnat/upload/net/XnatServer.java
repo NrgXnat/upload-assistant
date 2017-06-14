@@ -3,6 +3,7 @@ package org.nrg.xnat.upload.net;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.google.common.base.Joiner;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import org.apache.commons.lang3.ArrayUtils;
@@ -11,13 +12,17 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.framework.concurrency.LoggingThreadPoolExecutor;
+import org.nrg.framework.generics.GenericUtils;
+import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.net.xnat.AnonScriptRetriever;
 import org.nrg.xnat.upload.net.xnat.BuildInfoRetriever;
 import org.nrg.xnat.upload.ui.UIUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.net.*;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
@@ -26,6 +31,7 @@ import java.util.concurrent.Future;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 import static org.nrg.xnat.upload.ui.UIUtils.VERIFY_XNAT_PATH;
 
 /**
@@ -59,6 +65,48 @@ public class XnatServer {
             }
         }
         _name = UIUtils.formatXnatServerName(_address, _username);
+    }
+
+    public List<String> retrieveProjects() throws IOException {
+        final List<String> projects = GenericUtils.convertToTypedList(getRestServer().getValues(PROJECTS_REST_PATH, "id"), String.class);
+        if (_log.isInfoEnabled()) {
+            _log.info("Retrieved {} projects from server at {}: {}", projects.size(), getAddress(), Joiner.on(", ").join(projects));
+        }
+
+        // Initialize the project map with null values.
+        _projects.clear();
+        for (final String project : projects) {
+            _projects.put(project, null);
+        }
+
+        return projects;
+    }
+
+    public List<String> getProjects() throws IOException {
+        return _projects.isEmpty() ? retrieveProjects() : new ArrayList<>(_projects.keySet());
+    }
+
+    public Project getProject(final String projectId) {
+        if (!_projects.containsKey(projectId)) {
+            return null;
+        }
+
+        final Project project = _projects.get(projectId);
+        if (project != null) {
+            return project;
+        }
+
+        _projects.put(projectId, new Project(projectId));
+
+        return _projects.get(projectId);
+    }
+
+    public Project getCurrentProject() {
+        return getProject(_currentProjectId);
+    }
+
+    public void setCurrentProject(final String projectId) {
+        _currentProjectId = projectId;
     }
 
     /**
@@ -393,7 +441,8 @@ public class XnatServer {
         return StringUtils.isNotBlank(address) && address.matches("^http://.*$");
     }
 
-    private static final Pattern USER_INFO_PATTERN = Pattern.compile("(?<username>[^:@/]*):(?<password>[^:@]*)");
+    private static final Pattern USER_INFO_PATTERN  = Pattern.compile("(?<username>[^:@/]*):(?<password>[^:@]*)");
+    private static final String  PROJECTS_REST_PATH = "/data/projects?permissions=edit&dataType=xnat:subjectData";
 
     private static final Logger          _log      = LoggerFactory.getLogger(XnatServer.class);
     private static final ExecutorService _executor = LoggingThreadPoolExecutor.newCachedThreadPool(new HttpExceptionHandler(404));
@@ -407,6 +456,8 @@ public class XnatServer {
     private       char[]                         _password;
     private       Future<Map<String, String>>    _buildInfo;
     private       Future<MizerContextWithScript> _siteWideAnonScript;
+    private       String                         _currentProjectId;
 
-    private final Map<String, HttpCookie> _cookies = Maps.newHashMap();
+    private final Map<String, Project>    _projects = Maps.newHashMap();
+    private final Map<String, HttpCookie> _cookies  = Maps.newHashMap();
 }
