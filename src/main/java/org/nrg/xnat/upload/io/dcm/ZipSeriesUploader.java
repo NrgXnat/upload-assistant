@@ -32,6 +32,7 @@ import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.zip.ZipOutputStream;
 
+import static org.nrg.xnat.upload.application.UploadAssistant.getCurrentXnatServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
@@ -46,6 +47,8 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
         _series = series;
         _zipper = new SeriesZipper(contexts);
         _progress = progress;
+
+        _currentXnatServer = getCurrentXnatServer();
     }
 
     public Set<String> call() throws HttpUploadException, IOException {
@@ -59,14 +62,12 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
     public Set<String> sendFixedSize() throws HttpUploadException, IOException {
         final File zipFile = _zipper.buildSeriesZipFile(_series);
         try {
-            final long  zipSize  = zipFile.length();
+            final long zipSize = zipFile.length();
             final float zipRatio = (float) _series.getSize() / zipSize;
-
-            final XnatServer server = getSettings().getCurrentXnatServer();
 
             logger.trace("creating connection to {}", _url);
 
-            final HttpURLConnection connection = getRestServer().getNewConnection(_url, "POST", server);
+            final HttpURLConnection connection = getRestServer().getNewConnection(_url, "POST", _currentXnatServer);
             connection.setRequestProperty(CONTENT_TYPE_HEADER, CONTENT_TYPE_ZIP);
             connection.setFixedLengthStreamingMode((int) zipSize);
             connection.connect();
@@ -75,7 +76,7 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
                  final OutputStream output = connection.getOutputStream()) {
                 logger.trace("connection open; starting data send");
                 final byte[] buf = new byte[BUF_SIZE];
-                int          chunk;
+                int chunk;
                 for (int total = 0; (chunk = input.read(buf)) != -1; total += chunk) {
                     logger.trace("copying {} / {}", total, zipSize);
                     long adjustedChunkSize = (long) (chunk * zipRatio);
@@ -100,7 +101,7 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
         logger.warn("XNAT may not support chunked mode! After this fails, set fixed-size-streaming to true.");
 
         logger.trace("creating connection to {}", _url);
-        final HttpURLConnection connection = getRestServer().getNewConnection(_url, "POST", getSettings().getCurrentXnatServer());
+        final HttpURLConnection connection = getRestServer().getNewConnection(_url, "POST", _currentXnatServer);
         connection.setRequestProperty(CONTENT_TYPE_HEADER, CONTENT_TYPE_ZIP);
         connection.setChunkedStreamingMode(0);
         if (logger.isDebugEnabled()) {
@@ -150,4 +151,5 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
     private final Series                   _series;
     private final SeriesZipper             _zipper;
     private final UploadStatisticsReporter _progress;
+    private final XnatServer               _currentXnatServer;
 }

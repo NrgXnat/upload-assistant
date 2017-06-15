@@ -56,6 +56,7 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 
+import static org.nrg.xnat.upload.application.UploadAssistant.getCurrentXnatServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 import static org.nrg.xnat.upload.data.SessionVariableNames.*;
 
@@ -218,7 +219,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
     private void initialize() {
         setForwardNavigationMode(WizardController.MODE_CAN_FINISH);
 
-        project = getSettings().getCurrentProject();
+        project = getCurrentXnatServer().getCurrentProject();
         subject = getSettings().getCurrentSubject();
         session = getSettings().getCurrentSession();
         sessionDate = session.getDateTime();
@@ -236,7 +237,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             unsetDate = true;
         }
 
-        _siteWideAnonScript = getSettings().getCurrentXnatServer().getSiteWideAnonScript();
+        _siteWideAnonScript = getCurrentXnatServer().getSiteWideAnonScript();
     }
 
     private JPanel addContent(final JPanel panel) {
@@ -254,7 +255,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         predefinedMappings.put(SUBJECT, vSubject);
 
         final UploadAssistantSettings settings = getSettings();
-        final Project project = settings.getCurrentProject();
+        final Project project = getCurrentXnatServer().getCurrentProject();
 
         final Set<String> modalities = session.getModalities();
 

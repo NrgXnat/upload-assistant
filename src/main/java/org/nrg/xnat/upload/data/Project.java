@@ -162,12 +162,6 @@ public class Project {
         return _sessionMergingSetting.get();
     }
 
-    public void dispose() {
-        _sessions.cancel(true);
-        _subjects.cancel(true);
-        _ecatScriptApplicator.cancel(true);
-    }
-
     /**
      * Submits a job to this project's executor service.
      *

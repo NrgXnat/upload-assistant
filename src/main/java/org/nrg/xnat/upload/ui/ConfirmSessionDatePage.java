@@ -35,6 +35,7 @@ import java.util.Date;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
+import static org.nrg.xnat.upload.application.UploadAssistant.getCurrentXnatServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 import static org.nrg.xnat.upload.ui.Constants.NO_DATE;
 
@@ -46,6 +47,14 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 
     public ConfirmSessionDatePage() {
         setLongDescription(Messages.getPageDescription(ConfirmSessionDatePage.class));
+
+        _dateChooser = new JDateChooser(null, UIUtils.DEFAULT_DATE_FORMAT, JDateChooserTextFieldDataEditor.getInstance());
+        _dateChooser.addPropertyChangeListener(this);
+
+        _timeSpinner = new JSpinner(new SpinnerDateModel(Utils.trimDate(new Date()), null, null, Calendar.MINUTE));
+        _timeSpinner.setEditor(new JSpinner.DateEditor(_timeSpinner, "HH:mm"));
+
+        _noDate = new JCheckBox(Messages.getMessage("confirmsessiondatapage.no.date.description"), false);
 
         _visitList.setName("crVisit");
         _visitList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -154,7 +163,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 
         setBusy(true);
 
-        _project = getSettings().getCurrentProject();
+        _project = getCurrentXnatServer().getCurrentProject();
         _subject = getSettings().getCurrentSubject();
 
         if (_project != null) {
@@ -171,7 +180,8 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
             setCursor(Cursor.getDefaultCursor());
         }
 
-        add(_container);
+        final JPanel container = new TraceableGridBagPanel();
+        add(container);
 
         try {
             _requireDate = _project.getRequireDateSetting();
@@ -181,7 +191,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 
         final Insets standardInsets = new Insets(5, 5, 5, 5);
 
-        _container.add(new JLabel(Messages.getFormattedMessage("confirmsessiondatapage.session.date.label")), new GridBagConstraints() {{
+        container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.session.date.label")), new GridBagConstraints() {{
             gridx = 0;
             gridy = 0;
             ipadx = ipady = 5;
@@ -192,15 +202,13 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
         final JPanel dateOptions = new JPanel();
         dateOptions.setLayout(new FlowLayout(FlowLayout.LEADING));
         dateOptions.add(_dateChooser);
-        _dateChooser.addPropertyChangeListener(this);
 
         if (_requireDate) {
             //require time as well
-            _timeSpinner.setEditor(new JSpinner.DateEditor(_timeSpinner, "HH:mm"));
             dateOptions.add(_timeSpinner);
         }
 
-        _container.add(dateOptions, new GridBagConstraints() {{
+        container.add(dateOptions, new GridBagConstraints() {{
             gridx = 1;
             gridy = 0;
             ipadx = ipady = 5;
@@ -209,25 +217,17 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
             insets = standardInsets;
         }});
 
-        if (_requireDate) {
-            _container.add(new JLabel(Messages.getFormattedMessage("confirmsessiondatapage.session.date.message")), new GridBagConstraints() {{
-                gridx = 1;
-                gridy = 1;
-                ipadx = ipady = 5;
-                anchor = GridBagConstraints.FIRST_LINE_START;
-                fill = GridBagConstraints.HORIZONTAL;
-                insets = standardInsets;
-            }});
-        } else {
-            _container.add(new JLabel(Messages.getFormattedMessage("confirmsessiondatapage.session.date.message2")), new GridBagConstraints() {{
-                gridx = 1;
-                gridy = 1;
-                ipadx = ipady = 5;
-                anchor = GridBagConstraints.FIRST_LINE_START;
-                fill = GridBagConstraints.HORIZONTAL;
-                insets = standardInsets;
-            }});
-            _container.add(_noDate, new GridBagConstraints() {{
+        container.add(new JLabel(Messages.getFormattedMessage(_requireDate ? "confirmsessiondatapage.session.date.message" : "confirmsessiondatapage.session.date.message")), new GridBagConstraints() {{
+            gridx = 1;
+            gridy = 1;
+            ipadx = ipady = 5;
+            anchor = GridBagConstraints.FIRST_LINE_START;
+            fill = GridBagConstraints.HORIZONTAL;
+            insets = standardInsets;
+        }});
+
+        if (!_requireDate) {
+            container.add(_noDate, new GridBagConstraints() {{
                 gridx = 1;
                 gridy = 2;
                 ipadx = ipady = 5;
@@ -241,7 +241,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
             refreshVisitList();
             refreshVisitModalityList(null);
 
-            _container.add(new JSeparator(SwingConstants.HORIZONTAL), new GridBagConstraints() {{
+            container.add(new JSeparator(SwingConstants.HORIZONTAL), new GridBagConstraints() {{
                 gridy = 2;
                 ipadx = ipady = 3;
                 anchor = GridBagConstraints.FIRST_LINE_START;
@@ -249,21 +249,21 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
                 fill = GridBagConstraints.HORIZONTAL;
                 insets = standardInsets;
             }});
-            _container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.visit.label")), new GridBagConstraints() {{
+            container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.visit.label")), new GridBagConstraints() {{
                 gridx = 0;
                 gridy = 4;
                 ipadx = ipady = 5;
                 anchor = GridBagConstraints.FIRST_LINE_START;
                 insets = standardInsets;
             }});
-            _container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.modality.label")), new GridBagConstraints() {{
+            container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.modality.label")), new GridBagConstraints() {{
                 gridx = 1;
                 gridy = 4;
                 ipadx = ipady = 5;
                 anchor = GridBagConstraints.FIRST_LINE_START;
                 insets = standardInsets;
             }});
-            _container.add(new JScrollPane(_visitList), new GridBagConstraints() {{
+            container.add(new JScrollPane(_visitList), new GridBagConstraints() {{
                 gridx = 0;
                 gridy = 5;
                 ipadx = ipady = 5;
@@ -271,7 +271,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
                 fill = GridBagConstraints.HORIZONTAL;
                 insets = standardInsets;
             }});
-            _container.add(new JScrollPane(_modalityList), new GridBagConstraints() {{
+            container.add(new JScrollPane(_modalityList), new GridBagConstraints() {{
                 gridx = 1;
                 gridy = 5;
                 ipadx = ipady = 5;
@@ -327,6 +327,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
     @Override
     protected void recycle() {
         removeAll();
+        validate();
     }
 
     /**
@@ -376,7 +377,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
                 try {
                     Thread.sleep(1000);
                 } catch (InterruptedException ignore) {
-                    JOptionPane.showMessageDialog(_container, Messages.getFormattedMessage("error.generic.message", ignore.getMessage()), Messages.getMessage("error.generic.title"), JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(this, Messages.getFormattedMessage("error.generic.message", ignore.getMessage()), Messages.getMessage("error.generic.title"), JOptionPane.ERROR_MESSAGE);
                 }
             }
             return null;
@@ -436,7 +437,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
         final String messageKey = isIOException ? "confirmsessiondatapage.visit.ioexception.message" : "confirmsessiondatapage.visit.jsonexception.message";
         final Object[] options = {"Retry", "Cancel"};
         final int response = JOptionPane.showOptionDialog(ConfirmSessionDatePage.this,
-                                                          Messages.getFormattedMessage(messageKey, getSettings().getCurrentXnatServer().getAddress()),
+                                                          Messages.getFormattedMessage(messageKey, getCurrentXnatServer().getAddress()),
                                                           title,
                                                           JOptionPane.YES_NO_OPTION,
                                                           JOptionPane.ERROR_MESSAGE,
@@ -455,15 +456,14 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 
     private static final Logger logger = LoggerFactory.getLogger(ConfirmSessionDatePage.class);
 
-    private final JPanel                             _container         = new TraceableGridBagPanel();
     private final DefaultListModel<VisitOccurrenceI> _visitListModel    = new DefaultListModel<>();
     private final JList<VisitOccurrenceI>            _visitList         = new JList<>(_visitListModel);
     private final DefaultListModel<VisitModalityI>   _modalityListModel = new DefaultListModel<>();
     private final JList<VisitModalityI>              _modalityList      = new JList<>(_modalityListModel);
 
-    private final JDateChooser _dateChooser = new JDateChooser(null, UIUtils.DEFAULT_DATE_FORMAT, JDateChooserTextFieldDataEditor.getInstance());
-    private final JSpinner     _timeSpinner = new JSpinner(new SpinnerDateModel(Utils.trimDate(new Date()), null, null, Calendar.MINUTE));
-    private final JCheckBox    _noDate      = new JCheckBox(Messages.getMessage("confirmsessiondatapage.no.date.description"), false);
+    private final JDateChooser _dateChooser;
+    private final JSpinner     _timeSpinner;
+    private final JCheckBox    _noDate;
 
     private Project        _project       = null;
     private Subject        _subject       = null;

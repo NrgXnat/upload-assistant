@@ -14,12 +14,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Callable;
 
+import static org.nrg.xnat.upload.application.UploadAssistant.getCurrentXnatServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
-import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public final class SessionMergingSetting implements Callable<List<String>> {
     public List<String> call() {
-        final String version = getSettings().getCurrentXnatServer().getServerVersion();
+        final String version = getCurrentXnatServer().getServerVersion();
         if (StringUtils.startsWith("1.7", version)) {
             return getSessionMergingSetting(SITE_17_PATH);
         } else if (StringUtils.startsWith("1.6", version)) {

@@ -394,24 +394,6 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     }
 
     /**
-     * Gets the current project. Returns null if the project hasn't yet been set.
-     *
-     * @return The current project if configured, null otherwise.
-     */
-    public Project getCurrentProject() {
-        return _currentProject;
-    }
-
-    /**
-     * Sets the current project to the indicated value.
-     *
-     * @param project The project to set as current.
-     */
-    public void setCurrentProject(final Project project) {
-        _currentProject = project;
-    }
-
-    /**
      * Gets the current subject. Returns null if the subject hasn't yet been set.
      *
      * @return The current subject if configured, null otherwise.

@@ -90,7 +90,7 @@ public class Study extends MapEntity implements Entity, Session {
         put(Tag.AccessionNumber, accessionNumber);
         put(Tag.StudyDescription, description);
 
-        _server = getSettings().getCurrentXnatServer();
+        _server = getCurrentXnatServer();
         _siteWideScript = _server.getSiteWideAnonScript();
     }
 
@@ -322,7 +322,7 @@ public class Study extends MapEntity implements Entity, Session {
             }
 
             final UploadAssistantSettings settings = getSettings();
-            final Project                 project  = settings.getCurrentProject();
+            final Project                 project  = getCurrentXnatServer().getCurrentProject();
             final Subject                 subject  = settings.getCurrentSubject();
             final String                  session  = settings.getSessionLabel().getValue().asString();
 
@@ -622,7 +622,7 @@ public class Study extends MapEntity implements Entity, Session {
                     queryParams += "&PROTOCOL=" + ((AssignedSessionVariable) params.get(PROTOCOL_LABEL)).getValue().asString();
                 }
 
-                final URL baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();
+                final URL baseURL = getCurrentXnatServer().getValidatedUrl();
                 getRestServer().doPost(getWebAppRelativePath(baseURL, url.getPath()) + queryParams, handler);
 
                 String response   = handler.getResponseEntity();

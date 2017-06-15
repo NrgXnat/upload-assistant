@@ -37,6 +37,7 @@ import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
+import static org.nrg.xnat.upload.application.UploadAssistant.getCurrentXnatServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 import static org.nrg.xnat.upload.data.SessionVariableNames.PROTOCOL_LABEL;
@@ -70,7 +71,7 @@ public final class EcatSession implements Session {
 
         // The first time this is called, the user is prompted to enter the timezone in which this
         // session was acquired. Subsequent calls re-use the timezone that was selected.
-        final String message = Messages.getFormattedMessage("ecatsession.selecttimezone");
+        final String message = Messages.getMessage("ecatsession.selecttimezone");
 
         if (timeZone == null) {
             final JComboBox<String> list  = new JComboBox<>(timezones);
@@ -234,7 +235,7 @@ public final class EcatSession implements Session {
         }
 
         final UploadAssistantSettings settings     = getSettings();
-        final Project                 project      = settings.getCurrentProject();
+        final Project                 project      = getCurrentXnatServer().getCurrentProject();
         final Subject                 subject      = settings.getCurrentSubject();
         final String                  session      = settings.getSessionLabel().getValue().asString();
 
@@ -320,7 +321,7 @@ public final class EcatSession implements Session {
     // TODO: this is (almost) duplicate of method in Study
     private void closeSession(final String path, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {
         final String session = getSettings().getPredefinedSessionLabel();
-        final URL    baseURL = getSettings().getCurrentXnatServer().getValidatedUrl();
+        final URL    baseURL = getCurrentXnatServer().getValidatedUrl();
 
         // Close session and return result
         try {

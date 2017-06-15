@@ -23,8 +23,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
+import static org.nrg.xnat.upload.application.UploadAssistant.getCurrentXnatServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
-import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 import static org.nrg.xnat.upload.data.SessionVariableNames.PROJECT;
 
 public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
@@ -52,7 +52,7 @@ public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
     private MizerContextWithScript getSiteWideContext() throws IOException, MizerException {
         final Map<String, String> fetched = getRestServer().getValueMap(SITE_URL_TEMPLATE, PROJ_ANON_STATUS, PROJ_ANON_VERSION, PROJ_ANON_CONTENTS);
         if (fetched.size() == 0 || !fetched.containsKey(PROJ_ANON_STATUS) || !StringUtils.equalsAnyIgnoreCase(fetched.get(PROJ_ANON_STATUS), "enabled", "true")) {
-            _log.trace("Site-wide anon script for {} is disabled", getSettings().getCurrentXnatServer().getAddress());
+            _log.trace("Site-wide anon script for {} is disabled", getCurrentXnatServer().getAddress());
             return null;
         }
 

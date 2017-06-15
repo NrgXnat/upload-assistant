@@ -36,6 +36,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
+import static org.nrg.xnat.upload.application.UploadAssistant.getCurrentXnatServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public final class SelectSessionPage extends WizardPage implements SessionSelectionListener {
@@ -119,7 +120,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
         @Override
         public List<Session> call() {
             if (_filter == null) {
-                final Project project = getSettings().getCurrentProject();
+                final Project project = getCurrentXnatServer().getCurrentProject();
                 try {
                     if (project == null) {
                         _filter = new SeriesImportFilterApplicatorRetriever(null);

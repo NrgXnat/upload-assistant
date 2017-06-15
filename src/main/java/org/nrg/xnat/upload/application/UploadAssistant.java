@@ -22,6 +22,7 @@ import org.nrg.framework.pinto.PintoApplication;
 import org.nrg.framework.pinto.PintoException;
 import org.nrg.xnat.upload.data.AssignedSessionVariable;
 import org.nrg.xnat.upload.net.RestServer;
+import org.nrg.xnat.upload.net.XnatServer;
 import org.nrg.xnat.upload.ui.*;
 import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
@@ -133,6 +134,10 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
 
     public static UploadAssistantSettings getSettings() {
         return _instance._settings;
+    }
+
+    public static XnatServer getCurrentXnatServer() {
+        return _instance._settings.getCurrentXnatServer();
     }
 
     public static MizerService getMizerService() {

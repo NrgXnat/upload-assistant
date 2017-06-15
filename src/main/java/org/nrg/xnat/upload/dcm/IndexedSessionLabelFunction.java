@@ -9,8 +9,8 @@
 package org.nrg.xnat.upload.dcm;
 
 import org.nrg.dcm.edit.AbstractIndexedLabelFunction;
-import org.nrg.dicom.mizer.scripts.ScriptFunction;
 import org.nrg.dcm.edit.annotations.DicomEdit4Function;
+import org.nrg.dicom.mizer.scripts.ScriptFunction;
 import org.nrg.xnat.upload.data.Project;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
+import static org.nrg.xnat.upload.application.UploadAssistant.getCurrentXnatServer;
 import static org.nrg.xnat.upload.data.SessionVariableNames.PROJECT;
 import static org.nrg.xnat.upload.data.SessionVariableNames.SESSIONS;
 
@@ -37,7 +38,7 @@ public final class IndexedSessionLabelFunction extends AbstractIndexedLabelFunct
             final Object object = context.get(PROJECT);
             final Project project;
             if (object instanceof String) {
-                project = new Project((String) object);
+                project = getCurrentXnatServer().getProject((String) object);
             } else if (object instanceof Project) {
                 project = (Project) object;
             } else {

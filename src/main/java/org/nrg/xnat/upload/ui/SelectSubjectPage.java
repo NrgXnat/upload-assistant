@@ -29,6 +29,7 @@ import java.util.TreeSet;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 
+import static org.nrg.xnat.upload.application.UploadAssistant.getCurrentXnatServer;
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
 
 public class SelectSubjectPage extends WizardPage {
@@ -57,7 +58,7 @@ public class SelectSubjectPage extends WizardPage {
       */
     protected void recycle() {
         removeAll();
-        refreshSubjectList();
+        listModel.clear();
         validate();
     }
 
@@ -67,7 +68,7 @@ public class SelectSubjectPage extends WizardPage {
       */
     protected void renderingPage() {
         setBusy(true);
-        _project = getSettings().getCurrentProject();
+        _project = getCurrentXnatServer().getCurrentProject();
         final JScrollPane subjectList = new JScrollPane(list);
         if (null != dimension) {
             subjectList.setPreferredSize(dimension);
@@ -132,7 +133,7 @@ public class SelectSubjectPage extends WizardPage {
                         if (cause instanceof IOException) {
                             final Object[] options = {"Retry", "Cancel"};
                             final int n = JOptionPane.showOptionDialog(SelectSubjectPage.this,
-                                                                       Messages.getFormattedMessage("selectsubjectpage.networkerror.message", getSettings().getCurrentXnatServer().getAddress(), cause.getMessage()),
+                                                                       Messages.getFormattedMessage("selectsubjectpage.networkerror.message", getCurrentXnatServer().getAddress(), cause.getMessage()),
                                                                        Messages.getMessage("selectsubjectpage.networkerror.title"),
                                                                        JOptionPane.YES_NO_OPTION,
                                                                        JOptionPane.ERROR_MESSAGE,
@@ -147,7 +148,7 @@ public class SelectSubjectPage extends WizardPage {
                         } else if (cause instanceof JSONException) {
                             final Object[] options = {"Retry", "Cancel"};
                             final int n = JOptionPane.showOptionDialog(SelectSubjectPage.this,
-                                                                       Messages.getFormattedMessage("selectsubjectpage.servererror.message", getSettings().getCurrentXnatServer().getAddress()),
+                                                                       Messages.getFormattedMessage("selectsubjectpage.servererror.message", getCurrentXnatServer().getAddress()),
                                                                        Messages.getMessage("selectsubjectpage.servererror.title"),
                                                                        JOptionPane.YES_NO_OPTION,
                                                                        JOptionPane.ERROR_MESSAGE,

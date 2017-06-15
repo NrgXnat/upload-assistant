@@ -13,21 +13,19 @@ import org.json.JSONException;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
-import org.nrg.framework.generics.GenericUtils;
-import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
+import javax.swing.event.ListSelectionEvent;
 import java.awt.*;
 import java.io.IOException;
 import java.util.*;
 import java.util.List;
 
-import static org.nrg.xnat.upload.application.UploadAssistant.getRestServer;
-import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
+import static org.nrg.xnat.upload.application.UploadAssistant.getCurrentXnatServer;
 
 public final class SelectProjectPage extends WizardPage {
     public static String getDescription() {
@@ -68,19 +66,19 @@ public final class SelectProjectPage extends WizardPage {
     public void renderingPage() {
         logger.trace("rendering SelectProjectPage");
         try {
-            final List<String> projects = getSettings().getCurrentXnatServer().getProjects();
+            final List<String> projects = getCurrentXnatServer().getProjects();
             if (projects.size() > 0) {
                 Collections.sort(projects);
                 _projects.setListData(new Vector<>(projects));
                 _projects.setEnabled(true);
                 logger.trace("SelectProjectPage ready with projects {}", Arrays.toString(_projects.getComponents()));
             } else {
-                _projects.setListData(new Vector<>(Collections.singletonList(Messages.getMessage("selectprojectpage.noprojects.message", getSettings().getCurrentXnatServer().getAddress()))));
+                _projects.setListData(new Vector<>(Collections.singletonList(Messages.getMessage("selectprojectpage.noprojects.message", getCurrentXnatServer().getAddress()))));
                 _projects.setEnabled(false);
-                logger.trace("SelectProjectPage has no projects for server ", getSettings().getCurrentXnatServer().getAddress());
+                logger.trace("SelectProjectPage has no projects for server ", getCurrentXnatServer().getAddress());
             }
         } catch (IOException e) {
-            logger.error("An error occurred trying to retrieve the list of projects from the current server at " + getSettings().getCurrentXnatServer().getAddress(), e);
+            logger.error("An error occurred trying to retrieve the list of projects from the current server at " + getCurrentXnatServer().getAddress(), e);
         }
         final JScrollPane pane = new JScrollPane(_projects);
         if (null != _dimensions) {
@@ -98,7 +96,10 @@ public final class SelectProjectPage extends WizardPage {
      * @return Returns null if the page state is valid, otherwise returns a message indicating what needs to be done.
      */
     protected String validateContents(final Component component, final Object object) {
-        return _projects.isSelectionEmpty() ? "" : null;
+        if (object != null && ((ListSelectionEvent) object).getValueIsAdjusting()) {
+            return _validation;
+        }
+        return _validation = _projects.getSelectedIndex() < 0 ? "" : null;
     }
 
     /**
@@ -111,7 +112,7 @@ public final class SelectProjectPage extends WizardPage {
      * @return Returns <b>WizardPanelNavResult.PROCEED</b> in all cases.
      */
     public WizardPanelNavResult allowBack(String stepName, Map settings, Wizard wizard) {
-        getSettings().setCurrentProject(null);
+        getCurrentXnatServer().setCurrentProject(null);
         return WizardPanelNavResult.PROCEED;
     }
 
@@ -128,13 +129,9 @@ public final class SelectProjectPage extends WizardPage {
      */
     @Override
     public WizardPanelNavResult allowNext(final String stepName, final Map settings, final Wizard wizard) {
-        final Project current = getSettings().getCurrentProject();
-        if (null != current) {
-            current.dispose();
-        }
         final String projectId = _projects.getSelectedValue();
         if (StringUtils.isNotBlank(projectId)) {
-            getSettings().setCurrentProject(projectId);
+            getCurrentXnatServer().setCurrentProject(projectId);
             return WizardPanelNavResult.PROCEED;
         }
         return WizardPanelNavResult.REMAIN_ON_PAGE;
@@ -144,7 +141,7 @@ public final class SelectProjectPage extends WizardPage {
      * {@inheritDoc}
      */
     public String toString() {
-        final Project project = getSettings().getCurrentProject();
+        final Project project = getCurrentXnatServer().getCurrentProject();
         return project != null ? project.toString() : "";
     }
 
@@ -152,4 +149,6 @@ public final class SelectProjectPage extends WizardPage {
 
     private final JList<String> _projects;
     private final Dimension     _dimensions;
+
+    private String _validation = "";
 }
