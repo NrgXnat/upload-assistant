@@ -82,10 +82,12 @@ public class XnatServer {
         return projects;
     }
 
+    @JsonIgnore
     public List<String> getProjects() throws IOException {
         return _projects.isEmpty() ? retrieveProjects() : new ArrayList<>(_projects.keySet());
     }
 
+    @JsonIgnore
     public Project getProject(final String projectId) {
         if (!_projects.containsKey(projectId)) {
             return null;
@@ -101,11 +103,16 @@ public class XnatServer {
         return _projects.get(projectId);
     }
 
+    @JsonIgnore
     public Project getCurrentProject() {
-        return getProject(_currentProjectId);
+        return getProject(getCurrentProjectId());
     }
 
-    public void setCurrentProject(final String projectId) {
+    public String getCurrentProjectId() {
+        return _currentProjectId;
+    }
+
+    public void setCurrentProjectId(final String projectId) {
         _currentProjectId = projectId;
     }
 
@@ -275,8 +282,8 @@ public class XnatServer {
      * @param connection The connection from which cookies should be pulled.
      */
     public void setSessionCookies(final HttpURLConnection connection) {
-        final Map<String, List<String>> fields = connection.getHeaderFields();
-        final List<String> cookies = Lists.newArrayList();
+        final Map<String, List<String>> fields  = connection.getHeaderFields();
+        final List<String>              cookies = Lists.newArrayList();
         if (fields.containsKey("Cookie")) {
             cookies.addAll(fields.get("Cookie"));
         }
@@ -426,8 +433,8 @@ public class XnatServer {
      */
     private PasswordAuthentication getUserInfo(final String url) {
         try {
-            final String userInfo = new URL(url).getUserInfo();
-            final Matcher matcher = USER_INFO_PATTERN.matcher(userInfo);
+            final String  userInfo = new URL(url).getUserInfo();
+            final Matcher matcher  = USER_INFO_PATTERN.matcher(userInfo);
             if (matcher.matches()) {
                 return new PasswordAuthentication(matcher.group(1), matcher.group(2).toCharArray());
             }

@@ -80,6 +80,18 @@ public class Messages {
     }
 
     /**
+     * Gets a message formatted for HTML display as a label. This is mostly for use in dialogs.
+     *
+     * @param key  The key for the resource to be retrieved.
+     * @param args Objects to be injected into the formatted string.
+     *
+     * @return The requested resource formatted with the submitted arguments.
+     */
+    public static String getLabel(final String key, final Object... args) {
+        return getMessage("labels.formatted", getMessage(key, args));
+    }
+
+    /**
      * Gets a message formatted for HTML display. This is mostly for use in dialogs.
      *
      * @param key  The key for the resource to be retrieved.

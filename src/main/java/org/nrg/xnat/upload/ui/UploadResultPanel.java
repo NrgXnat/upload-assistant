@@ -22,19 +22,19 @@ public final class UploadResultPanel extends JPanel {
 
         final Box box = new Box(BoxLayout.Y_AXIS);
         add(box);
-        box.add(new JLabel(Messages.getFormattedMessage(Messages.UPLOADRESULTPANEL_SUCCESS, Messages.getMessage(isArchived ? Messages.VOCABULARY_ARCHIVE : Messages.VOCABULARY_PREARCHIVE))));
+        box.add(new JLabel(Messages.getMessage(Messages.UPLOADRESULTPANEL_SUCCESS, Messages.getMessage(isArchived ? Messages.VOCABULARY_ARCHIVE : Messages.VOCABULARY_PREARCHIVE))));
         box.add(Box.createVerticalStrut(Constants.SPACING));
         box.add(link);
     }
 
     public JLabel getLinkForResource(final String label, final URL url) {
-        final JLabel link = new JLabel(Messages.getFormattedMessage(Messages.UPLOADRESULTPANEL_DEST_LINK, url, label));
+        final JLabel link = new JLabel(Messages.getMessage(Messages.UPLOADRESULTPANEL_DEST_LINK, url, label));
         link.setCursor(Constants.LINK_CURSOR);
         try {
             final URI uri = new URI(url.toString()); //url.toURI();
             link.addMouseListener(new UriClickListener(uri));
         } catch (URISyntaxException e) {
-            UIUtils.handleApplicationError(this, Messages.getFormattedMessage("uploadresultpanel.error.message", e.getMessage()), Messages.getMessage("uploadresultpanel.error.title"), JOptionPane.ERROR_MESSAGE);
+            UIUtils.handleApplicationError(this, Messages.getMessage("uploadresultpanel.error.message", e.getMessage()), Messages.getMessage("uploadresultpanel.error.title"), JOptionPane.ERROR_MESSAGE);
         }
         return link;
     }

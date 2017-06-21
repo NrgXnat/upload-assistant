@@ -18,6 +18,7 @@ import org.nrg.framework.ui.SwingProgressMonitor;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.Session;
 import org.nrg.xnat.upload.io.MasterTrawler;
+import org.nrg.xnat.upload.net.HttpExceptionHandler;
 import org.nrg.xnat.upload.net.xnat.SeriesImportFilterApplicatorRetriever;
 import org.nrg.xnat.upload.ui.SelectSessionAction.SessionSelectionListener;
 import org.nrg.xnat.upload.util.Messages;
@@ -50,7 +51,7 @@ public final class SelectSessionPage extends WizardPage implements SessionSelect
         return Messages.getPageTitle(SelectSessionPage.class);
     }
 
-    private final ExecutorService executor = LoggingThreadPoolExecutor.newCachedThreadPool();
+    private final ExecutorService executor = LoggingThreadPoolExecutor.newCachedThreadPool(new HttpExceptionHandler(404));
 
     private Future<List<Session>> sessionLister = null;
 

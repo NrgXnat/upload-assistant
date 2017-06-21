@@ -27,6 +27,7 @@ import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import java.awt.*;
+import java.awt.event.ItemEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.IOException;
@@ -191,7 +192,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 
         final Insets standardInsets = new Insets(5, 5, 5, 5);
 
-        container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.session.date.label")), new GridBagConstraints() {{
+        container.add(new JLabel(Messages.getLabel("confirmsessiondatapage.session.date.label")), new GridBagConstraints() {{
             gridx = 0;
             gridy = 0;
             ipadx = ipady = 5;
@@ -217,7 +218,8 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
             insets = standardInsets;
         }});
 
-        container.add(new JLabel(Messages.getFormattedMessage(_requireDate ? "confirmsessiondatapage.session.date.message" : "confirmsessiondatapage.session.date.message")), new GridBagConstraints() {{
+        final String message = Messages.getFormattedMessage(_requireDate ? "confirmsessiondatapage.session.date.message" : "confirmsessiondatapage.session.date.message2");
+        container.add(new JLabel(message), new GridBagConstraints() {{
             gridx = 1;
             gridy = 1;
             ipadx = ipady = 5;
@@ -249,14 +251,14 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
                 fill = GridBagConstraints.HORIZONTAL;
                 insets = standardInsets;
             }});
-            container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.visit.label")), new GridBagConstraints() {{
+            container.add(new JLabel(Messages.getLabel("confirmsessiondatapage.visit.label")), new GridBagConstraints() {{
                 gridx = 0;
                 gridy = 4;
                 ipadx = ipady = 5;
                 anchor = GridBagConstraints.FIRST_LINE_START;
                 insets = standardInsets;
             }});
-            container.add(new JLabel(Messages.getMessage("confirmsessiondatapage.modality.label")), new GridBagConstraints() {{
+            container.add(new JLabel(Messages.getLabel("confirmsessiondatapage.modality.label")), new GridBagConstraints() {{
                 gridx = 1;
                 gridy = 4;
                 ipadx = ipady = 5;
@@ -297,9 +299,21 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
      */
     @Override
     protected String validateContents(final Component component, final Object event) {
+        if (event instanceof ItemEvent) {
+            final ItemEvent itemEvent = (ItemEvent) event;
+            if (itemEvent.getStateChange() == ItemEvent.SELECTED && _dateChooser.isEnabled()) {
+                _dateChooser.setEnabled(false);
+                _timeSpinner.setEnabled(false);
+            } else if (itemEvent.getStateChange() == ItemEvent.DESELECTED && !_dateChooser.isEnabled()) {
+                _dateChooser.setEnabled(true);
+                _timeSpinner.setEnabled(true);
+            }
+        }
+
         if (_dateChooser.getDate() == null && !_noDate.isSelected()) {
             return Messages.getMessage("confirmsessiondatapage.session.date.problem");
         }
+
         if (_visitTemplate != null) {
             if (_visitList.isSelectionEmpty()) {
                 return Messages.getMessage("confirmsessiondatapage.visit.problem");
@@ -308,6 +322,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
                 return Messages.getMessage("confirmsessiondatapage.visit.modality.problem");
             }
         }
+
         return null;
     }
 

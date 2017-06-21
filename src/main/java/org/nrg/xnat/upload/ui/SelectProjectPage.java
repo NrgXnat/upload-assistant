@@ -112,7 +112,7 @@ public final class SelectProjectPage extends WizardPage {
      * @return Returns <b>WizardPanelNavResult.PROCEED</b> in all cases.
      */
     public WizardPanelNavResult allowBack(String stepName, Map settings, Wizard wizard) {
-        getCurrentXnatServer().setCurrentProject(null);
+        getCurrentXnatServer().setCurrentProjectId(null);
         return WizardPanelNavResult.PROCEED;
     }
 
@@ -131,7 +131,7 @@ public final class SelectProjectPage extends WizardPage {
     public WizardPanelNavResult allowNext(final String stepName, final Map settings, final Wizard wizard) {
         final String projectId = _projects.getSelectedValue();
         if (StringUtils.isNotBlank(projectId)) {
-            getCurrentXnatServer().setCurrentProject(projectId);
+            getCurrentXnatServer().setCurrentProjectId(projectId);
             return WizardPanelNavResult.PROCEED;
         }
         return WizardPanelNavResult.REMAIN_ON_PAGE;

@@ -43,7 +43,8 @@ public class Project {
     public Project(final String name) {
         _name = name;
         _sessions = _executor.submit(new ProjectSessionLister(name));
-        _subjects = _executor.submit(new ProjectSubjectLister(name));
+        _subjectLister = new ProjectSubjectLister(name);
+        _subjects = _executor.submit(_subjectLister);
         _anonScript = _executor.submit(new AnonScriptRetriever(this));
 
         final Future<Map<String, String>> sessionsMap = _executor.submit(new ProjectSessionConverter(_sessions));
@@ -96,6 +97,10 @@ public class Project {
         }
         subjects.addAll(_newSubjects);
         return subjects;
+    }
+
+    public String getSubjectListerUri() {
+        return _subjectLister.getUri();
     }
 
     public boolean hasSubject(final String name) throws ExecutionException, InterruptedException {
@@ -197,6 +202,7 @@ public class Project {
     private final Set<Subject>    _newSubjects = Sets.newLinkedHashSet();    // locally added subjects
 
     private final String                           _name;
+    private final ProjectSubjectLister             _subjectLister;
     private final Future<Map<String, String>>      _subjects;
     private final Future<ProjectSessionCollection> _sessions;
     private final Future<MizerContextWithScript>   _anonScript;

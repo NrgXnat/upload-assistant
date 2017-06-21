@@ -436,14 +436,14 @@ public class RestServer {
                         if (attempts++ < 3) {
                             continue TRY_PUT;
                         }
-                        throw new HttpException(responseCode, connection.getResponseMessage(), "Unable to connect to " + url.toString());
+                        throw new HttpException(responseCode, connection.getResponseMessage(), connection.getRequestMethod() + " " + url);
 
                     case HTTP_CONFLICT:
                         throw new ConflictHttpException(getErrorEntity(connection));
 
                     default:
                         throw new HttpException(responseCode, connection.getResponseMessage(),
-                                                connection.getRequestMethod() + " to " + url + " got a non-routine response.",
+                                                connection.getRequestMethod() + " " + url,
                                                 getErrorEntity(connection));
                 }
             } finally {

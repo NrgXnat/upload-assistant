@@ -16,10 +16,10 @@ public class HttpException extends IOException {
      *
      * @param responseCode    The response code that occurred.
      * @param responseMessage The message that accompanied the response.
-     * @param text            The text for the exception.
+     * @param operation       The operation that caused the exception in the form METHOD URL.
      */
-    public HttpException(final int responseCode, final String responseMessage, final String text) {
-        this(responseCode, responseMessage, text, null);
+    public HttpException(final int responseCode, final String responseMessage, final String operation) {
+        this(responseCode, responseMessage, operation, null);
     }
 
     /**
@@ -27,12 +27,13 @@ public class HttpException extends IOException {
      *
      * @param responseCode    The response code that occurred.
      * @param responseMessage The message that accompanied the response.
-     * @param text            The text for the exception.
+     * @param operation       The operation that caused the exception in the form METHOD URL.
      * @param entity          The entity returned with the HTTP response.
      */
-    public HttpException(final int responseCode, final String responseMessage, final String text, final String entity) {
-        super(buildMessage(responseCode, responseMessage, text));
+    public HttpException(final int responseCode, final String responseMessage, final String operation, final String entity) {
+        super(buildMessage(responseCode, responseMessage, operation));
         _responseCode = responseCode;
+        _operation = operation;
         _entity = entity;
     }
 
@@ -43,6 +44,15 @@ public class HttpException extends IOException {
      */
     public int getResponseCode() {
         return _responseCode;
+    }
+
+    /**
+     * Gets the operation that caused the exception.
+     *
+     * @return The operation in the form METHOD URL.
+     */
+    public String getOperation() {
+        return _operation;
     }
 
     /**
@@ -66,6 +76,7 @@ public class HttpException extends IOException {
         return buffer.toString();
     }
 
-    private final int _responseCode;
+    private final int    _responseCode;
+    private final String _operation;
     private final String _entity;
 }

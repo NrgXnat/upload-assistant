@@ -203,7 +203,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             if (hasProjectName) {
                 throw new UnsupportedOperationException("XNAT Upload Assistant does not yet support pre-defined project uploads.");
                 // _log.trace("Using project: {}", projectName);
-                // _settings.setCurrentProject(new Project(projectName));
+                // _settings.setCurrentProjectId(new Project(projectName));
             } else {
                 pages.add(new SelectProjectPage(dimension));
                 _log.trace("project");

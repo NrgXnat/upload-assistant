@@ -8,11 +8,14 @@
  */
 package org.nrg.xnat.upload.ui;
 
+import com.google.common.base.Joiner;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONException;
 import org.netbeans.spi.wizard.WizardPage;
 import org.nrg.xnat.upload.application.UploadAssistant;
 import org.nrg.xnat.upload.data.Project;
 import org.nrg.xnat.upload.data.Subject;
+import org.nrg.xnat.upload.net.HttpException;
 import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,7 +39,6 @@ public class SelectSubjectPage extends WizardPage {
 
     private static final Logger logger = LoggerFactory.getLogger(SelectSubjectPage.class);
     private final JList<Subject> list;
-    private final DefaultListModel<Subject> listModel = new DefaultListModel<>();
     private final Dimension dimension;
     private Project _project;
 
@@ -45,8 +47,8 @@ public class SelectSubjectPage extends WizardPage {
     }
 
     public SelectSubjectPage(final Dimension dimension) {
+        list = new JList<>();
         this.dimension = dimension;
-        list = new JList<>(listModel);
         list.setName("subject");
         list.addMouseListener(new DoubleClickListener(this));
         setLongDescription(Messages.getPageDescription(SelectSubjectPage.class));
@@ -57,8 +59,9 @@ public class SelectSubjectPage extends WizardPage {
       * @see org.netbeans.spi.wizard.WizardPage#recycle()
       */
     protected void recycle() {
+        logger.info("Recycling the SelectSubjectPage");
         removeAll();
-        listModel.clear();
+        list.removeAll();
         validate();
     }
 
@@ -94,8 +97,8 @@ public class SelectSubjectPage extends WizardPage {
       * (non-Javadoc)
       * @see org.netbeans.spi.wizard.WizardPage#validateContents(java.awt.Component, java.lang.Object)
       */
-    protected String validateContents(final Component component, final Object o) {
-        if (o instanceof ListSelectionEvent) {
+    protected String validateContents(final Component component, final Object event) {
+        if (event instanceof ListSelectionEvent) {
             getSettings().setCurrentSubject(list.isSelectionEmpty() ? null : list.getSelectedValue());
         }
         return getSettings().getCurrentSubject() == null ? "Select a subject to proceed" : null;
@@ -106,31 +109,61 @@ public class SelectSubjectPage extends WizardPage {
      *
      * @param selection item in the subjects list to be selected after refresh
      */
-    void refreshSubjectList(final Object selection) {
+    void refreshSubjectList(final Subject selection) {
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         getSettings().setCurrentSubject(null);
-        final Callable<Object> doRefresh = new Callable<Object>() {
-            public Object call() throws IOException, JSONException {
+        final Callable<Subject> doRefresh = new Callable<Subject>() {
+            public Subject call() throws IOException, JSONException {
                 for (; ; ) {
-                    listModel.removeAllElements();
+                    list.removeAll();
                     try {
-                        final SortedSet<Subject> subjects = new TreeSet<>(new Subject.SubjectComparator());
                         final Collection<Subject> found = _project.getSubjects();
-                        logger.info("Found {} subjects for the project {}", found.size(), _project.toString());
+                        if (logger.isDebugEnabled()) {
+                            logger.debug("Found {} subjects for the project {}: ", found.size(), _project.toString(), Joiner.on(", ").join(found));
+                        } else {
+                            logger.info("Found {} subjects for the project {}", found.size(), _project.toString());
+                        }
+
+                        final SortedSet<Subject> subjects = new TreeSet<>(new Subject.SubjectComparator());
                         subjects.addAll(found);
 
-                        for (final Subject subject : subjects) {
-                            logger.info("Adding subject [{}] {}", subject.getId(), subject.getLabel());
-                            if (!listModel.contains(subject)) {
-                                listModel.addElement(subject);
-                            }
+                        if (selection == null) {
+                            logger.info("There's no selected subject (null) so the list of subjects doesn't contain that.");
+                        } else if (subjects.contains(selection)) {
+                            logger.info("Found the selected subject {}" + selection.toString());
+                        } else {
+                            logger.info("The list of subjects doesn't contain the selected subject.");
                         }
+                        list.setListData(subjects.toArray(new Subject[subjects.size()]));
                         break;
                     } catch (InterruptedException retry) {
                         logger.info("subject retrieval interrupted, retrying", retry);
                     } catch (ExecutionException e) {
                         final Throwable cause = e.getCause();
-                        if (cause instanceof IOException) {
+                        if (cause instanceof HttpException) {
+                            final HttpException httpException = (HttpException) cause;
+                            final String message;
+                            if (StringUtils.isBlank(httpException.getEntity()) || StringUtils.equals("{}", httpException.getEntity())) {
+                                message = Messages.getFormattedMessage("selectsubjectpage.httperrorwithoutmessage.message", httpException.getResponseCode(), httpException.getOperation());
+                            } else {
+                                message = Messages.getFormattedMessage("selectsubjectpage.httperrorwithmessage.message", httpException.getResponseCode(), httpException.getOperation(), httpException.getEntity());
+                            }
+                            final Object[] options = {"Retry", "Cancel"};
+                            final int n = JOptionPane.showOptionDialog(SelectSubjectPage.this,
+                                                                       message,
+                                                                       Messages.getMessage("selectsubjectpage.httperror.title"),
+                                                                       JOptionPane.YES_NO_OPTION,
+                                                                       JOptionPane.ERROR_MESSAGE,
+                                                                       null,
+                                                                       options,
+                                                                       options[0]);
+                            if (JOptionPane.NO_OPTION == n) {
+                                logger.error("error getting subject list; cancelling at user request", cause.getMessage());
+                                break;
+                            } else {
+                                logger.error("error getting subject list; retrying at user request", cause.getMessage());
+                            }
+                        } else if (cause instanceof IOException) {
                             final Object[] options = {"Retry", "Cancel"};
                             final int n = JOptionPane.showOptionDialog(SelectSubjectPage.this,
                                                                        Messages.getFormattedMessage("selectsubjectpage.networkerror.message", getCurrentXnatServer().getAddress(), cause.getMessage()),
@@ -195,9 +228,22 @@ public class SelectSubjectPage extends WizardPage {
         refreshSubjectList(getSettings().getCurrentSubject());
     }
 
-    private void selectSubject(Object selection) {
-        if (listModel.contains(selection)) {
+    private static boolean contains(final JList<Subject> list, final Subject subject) {
+        final ListModel<Subject> model = list.getModel();
+        final int size = model.getSize();
+        for (int index = 0; index < size; index++) {
+            final Subject next = model.getElementAt(index);
+            if (next.equals(subject)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void selectSubject(final Subject selection) {
+        if (contains(list, selection)) {
             list.setSelectedValue(selection, true);
         }
+        list.invalidate();
     }
 }
