@@ -9,6 +9,7 @@
 package org.nrg.xnat.upload.ui;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.time.StopWatch;
 import org.json.JSONException;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
@@ -40,11 +41,15 @@ public final class SelectProjectPage extends WizardPage {
         // constructor spins off threads to retrieve the contained subjects and sessions.
         // This is smart if we're creating one Project at a time, but troublesome when
         // creating lots of Projects.
-        logger.trace("initializing SelectProjectPage; querying XNAT for project labels");
+        _log.trace("initializing SelectProjectPage; querying XNAT for project labels");
+
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        _projects = new JList<>();
-        _projects.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        _projects.addMouseListener(new DoubleClickListener(this));
+
+        _projects = new JList<String>() {{
+            setName("projects");
+            setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            addMouseListener(new DoubleClickListener(SelectProjectPage.this));
+        }};
 
         _dimensions = dimensions;
 
@@ -54,37 +59,55 @@ public final class SelectProjectPage extends WizardPage {
     }
 
     /**
-     * Removes all existing controls to trigger re-rendering of the page.
-     */
-    public void recycle() {
-        removeAll();
-    }
-
-    /**
      * {@inheritDoc}
      */
     public void renderingPage() {
-        logger.trace("rendering SelectProjectPage");
+        _log.trace("rendering SelectProjectPage");
+        final StopWatch stopWatch = new StopWatch();
+        stopWatch.start();
         try {
             final List<String> projects = getCurrentXnatServer().getProjects();
             if (projects.size() > 0) {
                 Collections.sort(projects);
                 _projects.setListData(new Vector<>(projects));
                 _projects.setEnabled(true);
-                logger.trace("SelectProjectPage ready with projects {}", Arrays.toString(_projects.getComponents()));
+                if (StringUtils.isNotBlank(getCurrentXnatServer().getCurrentProjectId())) {
+                    _projects.setSelectedValue(getCurrentXnatServer().getCurrentProjectId(), true);
+                } else {
+                    _projects.setSelectedIndex(0);
+                }
+                _log.trace("SelectProjectPage ready with projects {}", Arrays.toString(_projects.getComponents()));
             } else {
                 _projects.setListData(new Vector<>(Collections.singletonList(Messages.getMessage("selectprojectpage.noprojects.message", getCurrentXnatServer().getAddress()))));
                 _projects.setEnabled(false);
-                logger.trace("SelectProjectPage has no projects for server ", getCurrentXnatServer().getAddress());
+                _log.trace("SelectProjectPage has no projects for server ", getCurrentXnatServer().getAddress());
             }
         } catch (IOException e) {
-            logger.error("An error occurred trying to retrieve the list of projects from the current server at " + getCurrentXnatServer().getAddress(), e);
+            _log.error("An error occurred trying to retrieve the list of projects from the current server at " + getCurrentXnatServer().getAddress(), e);
         }
         final JScrollPane pane = new JScrollPane(_projects);
         if (null != _dimensions) {
             pane.setPreferredSize(_dimensions);
         }
         add(pane);
+        stopWatch.stop();
+        _log.info("It took {}ms to get the projects for the server and populate the list.", stopWatch.getTime());
+        SwingUtilities.invokeLater(new Runnable() {
+            public void run() {
+                _projects.requestFocusInWindow();
+            }
+        });
+
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    protected void recycle() {
+        _log.info("Recycling SelectSubjectPage");
+        _projects.setModel(new DefaultListModel<String>());
+        removeAll();
+        validate();
     }
 
     /**
@@ -145,7 +168,7 @@ public final class SelectProjectPage extends WizardPage {
         return project != null ? project.toString() : "";
     }
 
-    private final Logger logger = LoggerFactory.getLogger(SelectProjectPage.class);
+    private final Logger _log = LoggerFactory.getLogger(SelectProjectPage.class);
 
     private final JList<String> _projects;
     private final Dimension     _dimensions;

@@ -34,6 +34,7 @@ import java.util.Collections;
 import java.util.Iterator;
 
 import static org.nrg.xnat.upload.application.UploadAssistant.getSettings;
+import static org.nrg.xnat.upload.ui.AssignSessionVariablesPage.isPet;
 
 public final class DicomTrawler implements Trawler {
 
@@ -89,7 +90,7 @@ public final class DicomTrawler implements Trawler {
                     final String description = object.getString(Tag.SeriesDescription);
                     logger.debug("Found series import filters, testing series for inclusion/exclusion and suggested modality: {}", description);
                     if (_filters.shouldIncludeDicomObject(object) && (manualSplitter == null || manualSplitter.shouldIncludeDicomObject(object))) {
-                        logger.info("DICOM object {} allowed in by import filters, including in session", description);
+                        logger.debug("DICOM object {} allowed in by import filters, including in session", description);
                         final Study study;
                         if (_filters.shouldSeparatePetMr() || (manualSplitter != null && manualSplitter.shouldIncludeDicomObject(object))) {
                             final String modality =  _filters != null ? _filters.findModality(object) : null;
@@ -105,7 +106,7 @@ public final class DicomTrawler implements Trawler {
             }
         }
 
-        logger.debug("DicomTrawler complete with {} sessions", studies.size());
+        logger.info("DicomTrawler complete with {} sessions", studies.size());
 
         return new ArrayList<Session>(studies.getAll());
     }
@@ -118,12 +119,12 @@ public final class DicomTrawler implements Trawler {
         }
 
         public boolean shouldIncludeDicomObject(DicomObject object) {
-            if (StringUtils.equals(expectedModality, "PET") || StringUtils.equals(expectedModality, "PT")) {
+            if (isPet(expectedModality)) {
                 String modality = object.getString(Tag.Modality);
                 return !(modality != null && (modality.equals("MR")));
             } else if (StringUtils.equals(expectedModality, "MR")) {
                 String modality = object.getString(Tag.Modality);
-                return !(modality != null && (modality.equals("PET") || modality.equals("PT")));
+                return !(modality != null && isPet(modality));
             } else {
                 return true;
             }

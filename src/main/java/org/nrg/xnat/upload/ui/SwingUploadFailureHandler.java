@@ -58,7 +58,7 @@ public class SwingUploadFailureHandler implements UploadFailureHandler {
         } else {
             insertFailure(item, cause);
             return actions.get(JOptionPane.showOptionDialog(parent,
-                                                            Messages.getFormattedMessage("error.uploadfailure.message", item, cause, failures.size(), getFailuresDescription(failures)),
+                                                            Messages.getDialogFormattedMessage("error.uploadfailure.message", item, cause, failures.size(), getFailuresDescription(failures)),
                                                             Messages.getMessage("error.uploadfailure.title"),
                                                             JOptionPane.YES_NO_OPTION,
                                                             JOptionPane.ERROR_MESSAGE,

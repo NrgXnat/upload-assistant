@@ -37,7 +37,7 @@ public class UriClickListener implements MouseListener {
             }
         } catch (IOException e) {
             UIUtils.handleApplicationError(event.getComponent(),
-                                           Messages.getFormattedMessage("uriclicklistener.error.message", e.getMessage()),
+                                           Messages.getDialogFormattedMessage("uriclicklistener.error.message", e.getMessage()),
                                            Messages.getMessage("uriclicklistener.error.title"),
                                            JOptionPane.ERROR_MESSAGE);
         }

@@ -32,7 +32,7 @@ public class ClearPreferencesAction extends AbstractAction {
     public void actionPerformed(ActionEvent event) {
         _log.info("Now performing the action {}", event.getActionCommand());
         final int confirm = JOptionPane.showOptionDialog(_component,
-                                                         Messages.getFormattedMessage("menu.clear.message"),
+                                                         Messages.getDialogFormattedMessage("menu.clear.message"),
                                                          (String) getValue(Action.NAME), JOptionPane.YES_NO_OPTION,
                                                          JOptionPane.QUESTION_MESSAGE, null, null, null);
         if (confirm == JOptionPane.YES_OPTION) {
@@ -40,7 +40,7 @@ public class ClearPreferencesAction extends AbstractAction {
                 _settings.clearSavedSettings();
                 firePropertyChange(APPLICATION_SETTINGS, "old", "cleared");
             } catch (BackingStoreException e) {
-                JOptionPane.showMessageDialog(_component, Messages.getFormattedMessage("menu.clear.error.message", e.getMessage()),
+                JOptionPane.showMessageDialog(_component, Messages.getDialogFormattedMessage("menu.clear.error.message", e.getMessage()),
                                               Messages.getMessage("menu.clear.error.title"), JOptionPane.ERROR_MESSAGE);
             }
         }

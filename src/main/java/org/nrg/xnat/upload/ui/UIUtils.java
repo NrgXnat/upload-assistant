@@ -122,8 +122,8 @@ public class UIUtils {
     public static void handleApplicationError(Component component, Throwable throwable) {
         String message = throwable.getMessage();
         String formattedMessage = StringUtils.isBlank(message)
-                                  ? Messages.getFormattedMessage("error.exception.info.withoutmessage", throwable.getClass().getName(), formatStackTrace(throwable.getStackTrace()))
-                                  : Messages.getFormattedMessage("error.exception.info.withmessage", throwable.getClass().getName(), message + formatStackTrace(throwable.getStackTrace()));
+                                  ? Messages.getDialogFormattedMessage("error.exception.info.withoutmessage", throwable.getClass().getName(), formatStackTrace(throwable.getStackTrace()))
+                                  : Messages.getDialogFormattedMessage("error.exception.info.withmessage", throwable.getClass().getName(), message + formatStackTrace(throwable.getStackTrace()));
         handleApplicationError(component, formattedMessage);
     }
 
@@ -183,7 +183,7 @@ public class UIUtils {
      */
     public static void handleUrlClick(Component component, String defaultValue) {
         JOptionPane.showInputDialog(component,
-                                    Messages.getFormattedMessage(Messages.ERROR_MSG_NOURLSUPPORT),
+                                    Messages.getDialogFormattedMessage(Messages.ERROR_MSG_NOURLSUPPORT),
                                     Messages.getMessage(Messages.ERROR_TITLE_NOURLSUPPORT),
                                     JOptionPane.ERROR_MESSAGE, null, null, defaultValue);
     }

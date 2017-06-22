@@ -10,7 +10,6 @@ package org.nrg.xnat.upload.ui;
 
 import com.toedter.calendar.JDateChooser;
 import org.apache.commons.lang3.time.DateUtils;
-import org.nrg.framework.ui.TraceableGridBagPanel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

@@ -8,6 +8,8 @@
  */
 package org.nrg.xnat.upload.net;
 
+import org.apache.commons.lang3.StringUtils;
+
 import java.io.IOException;
 
 public class HttpException extends IOException {
@@ -62,6 +64,16 @@ public class HttpException extends IOException {
      */
     public String getEntity() {
         return _entity;
+    }
+
+    /**
+     * Indicates whether the exception thinks the response entity has useful information for the application user.
+     * "Useful" in this case means not blank, not an empty JSON entity (i.e. "{}" or "[]"), and not an HTML page.
+     *
+     * @return Whether the response entity appears to contain information useful to the application user.
+     */
+    public boolean isUsefulEntity() {
+        return StringUtils.isNotBlank(_entity) && !StringUtils.equals("{}", _entity) && !StringUtils.equals("[]", _entity) && !StringUtils.contains(_entity, "<html");
     }
 
     private static String buildMessage(final int code, final String message, final String text) {

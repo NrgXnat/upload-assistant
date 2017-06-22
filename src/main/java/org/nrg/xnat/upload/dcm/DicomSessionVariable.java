@@ -52,7 +52,7 @@ public abstract class DicomSessionVariable extends AbstractSessionVariable imple
             } catch (ScriptEvaluationException e) {
                 //non-ideal, but somewhat protects against HTTP issues in GetURL
                 JOptionPane.showMessageDialog(UploadAssistant.getInstance(),
-                                              Messages.getFormattedMessage("dicomsessionvariable.seriouserror.message", e.getMessage()),
+                                              Messages.getDialogFormattedMessage("dicomsessionvariable.seriouserror.message", e.getMessage()),
                                               Messages.getMessage("dicomsessionvariable.seriouserror.title"),
                                               JOptionPane.ERROR_MESSAGE);
                 return null;

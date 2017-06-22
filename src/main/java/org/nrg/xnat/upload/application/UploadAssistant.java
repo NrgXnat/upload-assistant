@@ -159,9 +159,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.trace("{} initializing pages", this);
             LoggingThreadPoolExecutor.setUseLoggingExecutor(_settings.isUseLoggingExecutor());
 
-            final JFrame component = this;
             final String title = _settings.getProperty(Constants.APPLICATION_NAME);
-            final ClearPreferencesAction clearPreferencesAction = new ClearPreferencesAction(component, _settings);
+            final ClearPreferencesAction clearPreferencesAction = new ClearPreferencesAction(UploadAssistant.this, _settings);
 
             // We need an alias for this to use inside the object initialization blocks below.
             setJMenuBar(new JMenuBar() {{
@@ -169,12 +168,12 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                     setMnemonic(KeyEvent.VK_I);
                     add(new JMenuItem(Messages.getMessage("menu.about.title", title)) {{
                         setMnemonic(KeyEvent.VK_A);
-                        addActionListener(new AboutAction(component, _settings));
+                        addActionListener(new AboutAction(UploadAssistant.this, _settings));
                     }});
                     if (Messages.getSupportedLocales().size() > 1) {
                         add(new JMenuItem(Messages.getMessage("menu.locale.title")) {{
                             setMnemonic(KeyEvent.VK_L);
-                            addActionListener(new ChooseLocaleAction(component, _settings));
+                            addActionListener(new ChooseLocaleAction(UploadAssistant.this, _settings));
                         }});
                     }
                     add(new JMenuItem(Messages.getMessage("menu.clear.title")) {{
@@ -368,7 +367,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             if (window != null) {
                 if (!_parent.isFinished()) {
                     final int confirm = JOptionPane.showOptionDialog(window,
-                                                                     Messages.getFormattedMessage("dialog.exit.message", _applicationName),
+                                                                     Messages.getDialogFormattedMessage("dialog.exit.message", _applicationName),
                                                                      Messages.getMessage("dialog.exit.title"), JOptionPane.YES_NO_OPTION,
                                                                      JOptionPane.QUESTION_MESSAGE, null, null, null);
                     if (confirm == JOptionPane.YES_OPTION) {

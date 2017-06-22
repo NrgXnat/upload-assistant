@@ -70,7 +70,7 @@ public class NewSubjectDialog extends AssistantDialog {
                 } catch (SubjectInformation.UploadSubjectException e) {
                     _log.error("Unable to create subject " + label, e);
                     JOptionPane.showMessageDialog(NewSubjectDialog.this,
-                                                  Messages.getFormattedMessage("newsubjectdialog.error.message", label, e.getMessage()),
+                                                  Messages.getDialogFormattedMessage("newsubjectdialog.error.message", label, e.getMessage()),
                                                   Messages.getMessage("newsubjectdialog.error.title"),
                                                   JOptionPane.ERROR_MESSAGE);
                     throw e;

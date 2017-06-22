@@ -10,6 +10,7 @@ package org.nrg.xnat.upload.ui;
 
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.time.StopWatch;
 import org.netbeans.spi.wizard.Wizard;
 import org.netbeans.spi.wizard.WizardPage;
 import org.netbeans.spi.wizard.WizardPanelNavResult;
@@ -17,6 +18,8 @@ import org.nrg.xnat.upload.application.UploadAssistantSettings;
 import org.nrg.xnat.upload.net.XnatConnectionException;
 import org.nrg.xnat.upload.net.XnatServer;
 import org.nrg.xnat.upload.util.Messages;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
 import java.awt.*;
@@ -67,6 +70,8 @@ public final class XnatServerAuthenticationPage extends WizardPage implements Pr
             server.setPassword(password);
         }
 
+        final StopWatch stopWatch = new StopWatch();
+        stopWatch.start();
         try {
             getRestServer().verifyServer(server);
             _settings.setCurrentXnatServer(server);
@@ -76,43 +81,43 @@ public final class XnatServerAuthenticationPage extends WizardPage implements Pr
             final String message, title;
             switch (e.getFailure()) {
                 case AuthenticationFailed:
-                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.authenticationfailed.message", address);
+                    message = Messages.getDialogFormattedMessage("xnatserverauthenticationpage.authenticationfailed.message", address);
                     title = Messages.getMessage("xnatserverauthenticationpage.authenticationfailed.title");
                     break;
 
                 case Unauthorized:
-                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.unauthorized.message", address);
+                    message = Messages.getDialogFormattedMessage("xnatserverauthenticationpage.unauthorized.message", address);
                     title = Messages.getMessage("xnatserverauthenticationpage.unauthorized.title");
                     break;
 
                 case NotAnXnatServer:
-                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.notanxnat.message", address);
+                    message = Messages.getDialogFormattedMessage("xnatserverauthenticationpage.notanxnat.message", address);
                     title = Messages.getMessage("xnatserverauthenticationpage.notanxnat.title");
                     break;
 
                 case UnverifiedHttps:
-                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.unverified.message", address);
+                    message = Messages.getDialogFormattedMessage("xnatserverauthenticationpage.unverified.message", address);
                     title = Messages.getMessage("xnatserverauthenticationpage.unverified.title");
                     break;
 
                 case EmptyAddress:
                 case InvalidAddress:
-                    message = Messages.getFormattedMessage("xnatserverconfigurationpanel.invalidserver.message", address);
+                    message = Messages.getDialogFormattedMessage("xnatserverconfigurationpanel.invalidserver.message", address);
                     title = Messages.getMessage("xnatserverconfigurationpanel.invalidserver.title");
                     break;
 
                 case Unsupported:
-                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.unsupported.message", address, e.getMessage());
+                    message = Messages.getDialogFormattedMessage("xnatserverauthenticationpage.unsupported.message", address, e.getMessage());
                     title = Messages.getMessage("xnatserverauthenticationpage.unsupported.title");
                     break;
 
                 case SystemError:
-                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.systemerror.message", address, e.getMessage());
+                    message = Messages.getDialogFormattedMessage("xnatserverauthenticationpage.systemerror.message", address, e.getMessage());
                     title = Messages.getMessage("xnatserverauthenticationpage.systemerror.title");
                     break;
 
                 default:
-                    message = Messages.getFormattedMessage("xnatserverauthenticationpage.unknown.message", address, e.getMessage());
+                    message = Messages.getDialogFormattedMessage("xnatserverauthenticationpage.unknown.message", address, e.getMessage());
                     title = Messages.getMessage("xnatserverauthenticationpage.unknown.title");
                     break;
             }
@@ -120,6 +125,16 @@ public final class XnatServerAuthenticationPage extends WizardPage implements Pr
             JOptionPane.showMessageDialog(this, message, title, JOptionPane.WARNING_MESSAGE);
             setProblem(message);
             return WizardPanelNavResult.REMAIN_ON_PAGE;
+        } finally {
+            stopWatch.stop();
+            LOG.info("It took {}ms to verify the server or fail.", stopWatch.getTime());
+        }
+    }
+
+    @Override
+    public void propertyChange(final PropertyChangeEvent event) {
+        if (StringUtils.equals(ClearPreferencesAction.APPLICATION_SETTINGS, event.getPropertyName())) {
+            refresh();
         }
     }
 
@@ -186,17 +201,12 @@ public final class XnatServerAuthenticationPage extends WizardPage implements Pr
     private static final String AUTHENTICATION_PANEL_NAME = XnatServerAuthenticationPanel.class.getName();
     private static final String CONFIGURATION_PANEL_NAME  = XnatServerConfigurationPanel.class.getName();
 
+    private static final Logger LOG = LoggerFactory.getLogger(XnatServerAuthenticationPage.class);
+
     private final UploadAssistantSettings       _settings;
     private final CardLayout                    _layout;
     private final XnatServerAuthenticationPanel _authenticationPanel;
     private final XnatServerConfigurationPanel  _configurationPanel;
 
     private String _currentCard;
-
-    @Override
-    public void propertyChange(final PropertyChangeEvent event) {
-        if (StringUtils.equals(ClearPreferencesAction.APPLICATION_SETTINGS, event.getPropertyName())) {
-            refresh();
-        }
-    }
 }

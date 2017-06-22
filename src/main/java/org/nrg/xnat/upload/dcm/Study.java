@@ -368,7 +368,7 @@ public class Study extends MapEntity implements Entity, Session {
             for (final String name : variables.keySet()) {
                 if (!StringUtils.equalsAny(name, PROJECT, SUBJECT, SESSION, VISIT_LABEL, PROTOCOL_LABEL)) {
                     final Value value = variables.get(name).getValue();
-                    properties.setProperty(name, value != null ? value.asString() : "");
+                    properties.setProperty(name, value != null ? StringUtils.defaultIfBlank(value.asString(), "") : "");
                 }
             }
 
@@ -456,7 +456,7 @@ public class Study extends MapEntity implements Entity, Session {
                 final String uri = uris.iterator().next();
                 try {
                     final URL url = new URL(baseURL.toString() + uri);
-                    return closeSession(url, parameters, progress, failures);
+                    return closeSession(url, session, parameters, progress, failures);
                 } catch (MalformedURLException e) {
                     progress.failed("<p>The XNAT server provided an invalid response</p>" + "<p>" + uri + "</p>" + "<p>Please contact your XNAT system administrators for help.</p>", false);
                     return false;
@@ -602,9 +602,7 @@ public class Study extends MapEntity implements Entity, Session {
         }
     }
 
-    private boolean closeSession(final URL url, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {
-        final String session = getSettings().getPredefinedSessionLabel();
-
+    private boolean closeSession(final URL url, final String session, final Map<?, ?> params, final ResultProgressHandle progress, final Map<?, ?> failures) {
         // Close session and return result
         try {
             if (failures.isEmpty()) {

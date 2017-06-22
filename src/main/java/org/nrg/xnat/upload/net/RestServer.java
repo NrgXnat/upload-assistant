@@ -438,6 +438,9 @@ public class RestServer {
                         }
                         throw new HttpException(responseCode, connection.getResponseMessage(), connection.getRequestMethod() + " " + url);
 
+                    case HTTP_NOT_FOUND:
+                        throw new NotFoundHttpException(connection.getRequestMethod() + " " + url);
+
                     case HTTP_CONFLICT:
                         throw new ConflictHttpException(getErrorEntity(connection));
 

@@ -218,7 +218,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
             insets = standardInsets;
         }});
 
-        final String message = Messages.getFormattedMessage(_requireDate ? "confirmsessiondatapage.session.date.message" : "confirmsessiondatapage.session.date.message2");
+        final String message = Messages.getDialogFormattedMessage(_requireDate ? "confirmsessiondatapage.session.date.message" : "confirmsessiondatapage.session.date.message2");
         container.add(new JLabel(message), new GridBagConstraints() {{
             gridx = 1;
             gridy = 1;
@@ -285,6 +285,12 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
 
         setProblem(Messages.getMessage("confirmsessiondatapage.session.date.problem"));
 
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                _dateChooser.requestFocusInWindow();
+            }
+        });
         setBusy(false);
     }
 
@@ -392,7 +398,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
                 try {
                     Thread.sleep(1000);
                 } catch (InterruptedException ignore) {
-                    JOptionPane.showMessageDialog(this, Messages.getFormattedMessage("error.generic.message", ignore.getMessage()), Messages.getMessage("error.generic.title"), JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(this, Messages.getDialogFormattedMessage("error.generic.message", ignore.getMessage()), Messages.getMessage("error.generic.title"), JOptionPane.ERROR_MESSAGE);
                 }
             }
             return null;
@@ -452,7 +458,7 @@ public final class ConfirmSessionDatePage extends WizardPage implements Property
         final String messageKey = isIOException ? "confirmsessiondatapage.visit.ioexception.message" : "confirmsessiondatapage.visit.jsonexception.message";
         final Object[] options = {"Retry", "Cancel"};
         final int response = JOptionPane.showOptionDialog(ConfirmSessionDatePage.this,
-                                                          Messages.getFormattedMessage(messageKey, getCurrentXnatServer().getAddress()),
+                                                          Messages.getDialogFormattedMessage(messageKey, getCurrentXnatServer().getAddress()),
                                                           title,
                                                           JOptionPane.YES_NO_OPTION,
                                                           JOptionPane.ERROR_MESSAGE,

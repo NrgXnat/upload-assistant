@@ -16,18 +16,20 @@ import org.nrg.framework.utilities.BasicXnatResourceLocator;
 import org.springframework.core.io.Resource;
 
 import java.io.IOException;
+import java.net.URL;
 import java.text.MessageFormat;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class Messages {
-    public static final String VOCABULARY_ARCHIVE          = "vocabulary.archive";
-    public static final String VOCABULARY_PREARCHIVE       = "vocabulary.prearchive";
-    public static final String UPLOADRESULTPANEL_SUCCESS   = "uploadresultpanel.success";
-    public static final String UPLOADRESULTPANEL_DEST_LINK = "uploadresultpanel.dest.link";
-    public static final String ERROR_TITLE_NOURLSUPPORT    = "error.nourlsupport.title";
-    public static final String ERROR_MSG_NOURLSUPPORT      = "error.nourlsupport.message";
+    public static final String VOCABULARY_ARCHIVE                  = "vocabulary.archive";
+    public static final String VOCABULARY_PREARCHIVE               = "vocabulary.prearchive";
+    public static final String UPLOADRESULTPANEL_SUCCESS_WITHLABEL = "uploadresultpanel.success.withlabel";
+    public static final String UPLOADRESULTPANEL_SUCCESS_NOLABEL   = "uploadresultpanel.success.nolabel";
+    public static final String UPLOADRESULTPANEL_DEST_LINK         = "uploadresultpanel.dest.link";
+    public static final String ERROR_TITLE_NOURLSUPPORT            = "error.nourlsupport.title";
+    public static final String ERROR_MSG_NOURLSUPPORT              = "error.nourlsupport.message";
 
     public static String getPageTitle(final Class<?> clazz) {
         return getResourceBundle().getString(StringUtils.lowerCase(clazz.getSimpleName()) + ".title");
@@ -92,15 +94,42 @@ public class Messages {
     }
 
     /**
-     * Gets a message formatted for HTML display. This is mostly for use in dialogs.
+     * Gets a message formatted for display on a full page.
      *
      * @param key  The key for the resource to be retrieved.
      * @param args Objects to be injected into the formatted string.
      *
      * @return The requested resource formatted with the submitted arguments.
      */
-    public static String getFormattedMessage(final String key, final Object... args) {
-        return getMessage("messages.formatted", getMessage(key, args));
+    public static String getPageFormattedMessage(final String key, final Object... args) {
+        return getMessage("messages.page.formatted", getMessage(key, args));
+    }
+
+    /**
+     * Gets a message formatted for display in a 400-px boundary. This is primarily for use in dialogs.
+     *
+     * @param key  The key for the resource to be retrieved.
+     * @param args Objects to be injected into the formatted string.
+     *
+     * @return The requested resource formatted with the submitted arguments.
+     */
+    public static String getDialogFormattedMessage(final String key, final Object... args) {
+        return getMessage("messages.dialog.formatted", getMessage(key, args));
+    }
+
+    /**
+     * Gets a link formatted with message and URL. This can be inserted into any other message as an argument and
+     * formatted within a {@link #getPageFormattedMessage(String, Object...) page} or {@link
+     * #getDialogFormattedMessage(String, Object...) dialog}.
+     *
+     * @param url  The URL for the link.
+     * @param key  The key for the resource to be used for the link text.
+     * @param args Objects to be injected into the formatted string.
+     *
+     * @return The requested resource formatted with the submitted arguments.
+     */
+    public static String getFormattedLink(final URL url, final String key, final Object... args) {
+        return getMessage("link.formatted", url.toString(), getMessage(key, args));
     }
 
     /**
@@ -186,8 +215,8 @@ public class Messages {
         return _bundle;
     }
 
-    private static final Pattern RESOURCE_LOCALE = Pattern.compile("^[a-zA-Z_.]+_(?<language>[a-z]{2})_(?<dialect>[A-Z]{2}).properties$");
-    private static final LocaleWrapper.Comparator LOCALE_COMPARATOR = new LocaleWrapper.Comparator();
-    private static final Map<String, LocaleWrapper> _locales = Maps.newHashMap();
+    private static final Pattern                    RESOURCE_LOCALE   = Pattern.compile("^[a-zA-Z_.]+_(?<language>[a-z]{2})_(?<dialect>[A-Z]{2}).properties$");
+    private static final LocaleWrapper.Comparator   LOCALE_COMPARATOR = new LocaleWrapper.Comparator();
+    private static final Map<String, LocaleWrapper> _locales          = Maps.newHashMap();
     private static ResourceBundle _bundle;
 }

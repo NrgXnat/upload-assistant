@@ -32,88 +32,41 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
                                            final String format,
                                            final ValueValidator validator) {
         super(name);
-        this.format = format;
-        this.validator = validator;
+
+        _format = format;
+        _validator = validator;
+        _text = new JTextField(getValidName());
+
         setDependency(dependency);
-        text = new JTextField(getValidName());
     }
 
-    /*
-     * (non-Javadoc)
-     * @see javax.swing.event.DocumentListener#changedUpdate(javax.swing.event.DocumentEvent)
+    /**
+     * {@inheritDoc}
      */
     @Override
     public void changedUpdate(final DocumentEvent e) {
         edit();
     }
 
-    /* (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getEditor()
+    /**
+     * {@inheritDoc}
      */
     @Override
     public Component getEditor() {
-        return text;
+        return _text;
     }
 
-    /* (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#getValue()
+    /**
+     * {@inheritDoc}
      */
     @Override
     public synchronized Value getValue() {
-        final Value  value = super.getValue();
-        final String text  = this.text.getText();
+        final Value value = super.getValue();
+        final String text = _text.getText();
         if (value == null || !StringUtils.equals(value.asString(), value.asString())) {
             setValue(new ConstantValue(text));
         }
         return super.getValue();
-    }
-
-    /*
-     * (non-Javadoc)
-     * @see javax.swing.event.DocumentListener#insertUpdate(javax.swing.event.DocumentEvent)
-     */
-    @Override
-    public void insertUpdate(final DocumentEvent e) {
-        edit();
-    }
-
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#isHidden()
-     */
-    @Override
-    public boolean isHidden() {
-        return false;
-    }
-
-    /* (non-Javadoc)
-     * @see org.nrg.xnat.upload.data.SessionVariable#refresh()
-     */
-    @Override
-    public void refresh() {
-        try {
-            if (!edited) {
-                setValue(getValidName());
-            } else {
-                validate(text.getText());
-            }
-            fireHasChanged();
-        } catch (InvalidValueException e) {
-            logger.trace("ignoring change to " + dependency.getName(), e);
-        }
-    }
-
-    /*
-     * (non-Javadoc)
-     * @see javax.swing.event.DocumentListener#removeUpdate(javax.swing.event.DocumentEvent)
-     */
-    @Override
-    public void removeUpdate(final DocumentEvent e) {
-        edit();
-    }
-
-    public SessionVariable getDependency() {
-        return dependency;
     }
 
     /**
@@ -130,31 +83,88 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
         return updateDisplayValue();
     }
 
+    /**
+     * Gets the {@link SessionVariable} on which this variable depends for its indexed value.
+     *
+     * @return The {@link SessionVariable} on which this variable depends.
+     */
+    public SessionVariable getDependency() {
+        return _dependency;
+    }
+
+    /**
+     * Sets the {@link SessionVariable} on which this variable depends for its indexed value.
+     *
+     * @param dependency The {@link SessionVariable} on which this variable depends.
+     */
     public void setDependency(SessionVariable dependency) {
-        this.dependency = dependency;
+        _dependency = dependency;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void insertUpdate(final DocumentEvent e) {
+        edit();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean isHidden() {
+        return false;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void refresh() {
+        try {
+            if (!_edited) {
+                setValue(getValidName());
+            } else {
+                validate(_text.getText());
+            }
+            fireHasChanged();
+        } catch (InvalidValueException e) {
+            logger.trace("ignoring change to " + _dependency.getName(), e);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void removeUpdate(final DocumentEvent e) {
+        edit();
     }
 
     private void edit() {
-        edited = true;
-        editTo(text.getText());
+        _edited = true;
+        editTo(_text.getText());
     }
 
     private String getValidName() {
-        int    i = 1;
+        int i = 1;
         String name;
         do {
             final String value = getDependency() != null && getDependency().getValue() != null
                                  ? getDependency().getValue().asString()
                                  : null;
-            name = String.format(format, value, i++);
-        } while (!validator.isValid(name));
+            name = String.format(_format, value, i++);
+        } while (!_validator.isValid(name));
         return name;
     }
 
     private final Logger logger = LoggerFactory.getLogger(IndexedDependentSessionVariable.class);
-    private final String          format;
-    private       SessionVariable dependency;
-    private final ValueValidator  validator;
-    private final JTextField      text;
-    private boolean edited = false;
+
+    private final String          _format;
+    private final ValueValidator  _validator;
+    private final JTextField      _text;
+    private       SessionVariable _dependency;
+
+    private boolean _edited = false;
 }

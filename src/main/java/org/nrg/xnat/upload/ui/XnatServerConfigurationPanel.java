@@ -53,7 +53,7 @@ public final class XnatServerConfigurationPanel extends TraceableGridBagPanel im
                     final XnatServer server = getXnatServerFromControls();
                     if (server == null) {
                         final String address = _address.getText();
-                        UIUtils.handleUserError(parent, Messages.getFormattedMessage("xnatserverconfigurationpanel.invalidserver.message", address), Messages.getMessage("xnatserverconfigurationpanel.invalidserver.title", address), JOptionPane.INFORMATION_MESSAGE);
+                        UIUtils.handleUserError(parent, Messages.getDialogFormattedMessage("xnatserverconfigurationpanel.invalidserver.message", address), Messages.getMessage("xnatserverconfigurationpanel.invalidserver.title", address), JOptionPane.INFORMATION_MESSAGE);
                     } else {
                         _settings.saveServer(server);
                         _settings.setCurrentXnatServer(server);

@@ -108,7 +108,7 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
             }
         } else if (ItemEvent.SELECTED == e.getStateChange()) {
             if (OTHER_ITEM == e.getItem()) {
-                final String value = JOptionPane.showInputDialog(Messages.getFormattedMessage("enumeratedsessionvariable.entervalue", getName()));
+                final String value = JOptionPane.showInputDialog(Messages.getDialogFormattedMessage("enumeratedsessionvariable.entervalue", getName()));
                 if (null == value) {
                     if (null == lastDeselected) {
                         _comboBox.setSelectedIndex(0);
