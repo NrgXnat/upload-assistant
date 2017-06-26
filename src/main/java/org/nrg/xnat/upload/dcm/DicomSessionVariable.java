@@ -13,10 +13,12 @@ import org.dcm4che2.data.DicomObject;
 import org.nrg.dicom.mizer.exceptions.ScriptEvaluationException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.values.ConstantValue;
+import org.nrg.dicom.mizer.values.IndexedLabelValue;
 import org.nrg.dicom.mizer.values.Value;
 import org.nrg.dicom.mizer.variables.Variable;
 import org.nrg.xnat.upload.application.UploadAssistant;
 import org.nrg.xnat.upload.data.AbstractSessionVariable;
+import org.nrg.xnat.upload.data.IndexedDependentSessionVariable;
 import org.nrg.xnat.upload.data.SessionVariable;
 import org.nrg.xnat.upload.data.ValueListener;
 import org.nrg.xnat.upload.util.Messages;
@@ -25,7 +27,10 @@ import javax.swing.*;
 import java.util.Set;
 
 public abstract class DicomSessionVariable extends AbstractSessionVariable implements ValueListener {
-    public static DicomSessionVariable getSessionVariable(final Variable variable, final DicomObject sample) {
+    public static SessionVariable getSessionVariable(final Variable variable, final DicomObject sample) {
+        if (variable.getInitialValue() != null && variable.getInitialValue() instanceof IndexedLabelValue) {
+            return new IndexedDependentSessionVariable(variable);
+        }
         return new TextDicomVariable(variable, sample);
     }
 

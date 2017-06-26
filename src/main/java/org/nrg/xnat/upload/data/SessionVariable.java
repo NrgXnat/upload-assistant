@@ -35,6 +35,8 @@ public interface SessionVariable extends Variable {
 
     void addValidator(ValueValidator validator);
 
+    void addShadow(SessionVariable shadow);
+
     class InvalidValueException extends RuntimeException {
         public InvalidValueException(final String message) {
             super(message);

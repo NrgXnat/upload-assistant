@@ -329,7 +329,6 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
 
         // modality = PET indicates an ECAT data set, so obviously that's PET.
         final String leadModality = isPet(modalities) ? "PET" : SOPModel.getLeadModality(modalities);
-        final ExcludingValueValidator excluder = getSessionExcluder(project);
 
         final boolean hasVisitAndModality = settings.getSelectedVisit() != null && settings.getSelectedVisitModality() != null;
         final boolean hasPredefinedSessionLabel = StringUtils.isNotBlank(settings.getPredefinedSessionLabel());
@@ -379,6 +378,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                     } else {
                         logger.trace("setting (hidden) modality label from tracer variable {}", tracer);
                         variable.setInitialValue(tracer.getValue());
+                        tracer.addShadow(variable);
                         tracer.addListener(variable);
                     }
                 } catch (MultipleInitializationException e) {
@@ -406,6 +406,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
         // that results in a session label not already defined in this project.
         // TODO: This could be:
         // final AbstractSessionVariable defaultSessionLabel;
+        final ExcludingValueValidator excluder = getSessionExcluder(project);
         final IndexedDependentSessionVariable defaultSessionLabel;
         if (hasPETNoLabel) {
             // use the tracer instead of the modality string for PET
@@ -419,9 +420,13 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
 
         if (null == vSession) {
             vSession = defaultSessionLabel;
+        } else {
+            vSession.addValidator(excluder);
         }
 
-        if (vSession.isMutable() && (hasPETNoLabel || !LabelValueValidator.getInstance().isValid(vSession.getValue()))) {
+        if (vSession.isMutable()
+            && !LabelValueValidator.getInstance().isValid(vSession.getValue())
+            && !(vSession instanceof IndexedDependentSessionVariable)) {
             // The existing session variable doesn't have a useful initial value,
             // so shadow it with the default label format.
             try {
@@ -429,7 +434,6 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
             } catch (InvalidValueException e) {
                 logger.error("unable to set shadowed session variable", e);
             }
-
             defaultSessionLabel.addShadow(vSession);
             vSession = defaultSessionLabel;
         }
@@ -438,8 +442,6 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
 
         settings.setSessionVariables(variables);
         logger.trace("initialized session variables: {}", variables);
-
-        logger.trace("starting upload for {}", predefinedMappings);
 
         if (vSession.isMutable()) {
             // This handles JIRA XNAT-985: upon returning to the page, a new tracer control is created, but the session

@@ -8,8 +8,10 @@
  */
 package org.nrg.xnat.upload.dcm;
 
+import com.google.common.base.Function;
 import org.nrg.dcm.edit.AbstractIndexedLabelFunction;
 import org.nrg.dcm.edit.annotations.DicomEdit4Function;
+import org.nrg.dicom.mizer.exceptions.ScriptEvaluationException;
 import org.nrg.dicom.mizer.scripts.ScriptFunction;
 import org.nrg.xnat.upload.data.Project;
 import org.slf4j.Logger;
@@ -58,13 +60,19 @@ public final class IndexedSessionLabelFunction extends AbstractIndexedLabelFunct
     }
 
     /**
-     * This returns true in the case where the session label retrieval failed; this is
-     * sort of broken but prevents an ugly infinite loop situation.
-     * @param label    The label to test.
-     * @return Returns true if the label is available fo use.
+     * This returns a function that returns true in the case where the session label retrieval failed; this is sort of
+     * broken but prevents an ugly infinite loop situation.
+     *
+     * @return Returns the function to test for availability.
      */
-    protected boolean isAvailable(final String label) {
-        return !_sessions.containsKey(label) && !_sessions.containsValue(label);
+    @Override
+    protected Function<String, Boolean> isAvailable() throws ScriptEvaluationException {
+        return new Function<String, Boolean>() {
+            @Override
+            public Boolean apply(final String label) {
+                return !_sessions.containsKey(label) && !_sessions.containsValue(label);
+            }
+        };
     }
 
     private static final Logger _log = LoggerFactory.getLogger(IndexedSessionLabelFunction.class);

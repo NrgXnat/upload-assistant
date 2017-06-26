@@ -245,6 +245,7 @@ public abstract class AbstractSessionVariable implements SessionVariable {
      *
      * @param shadow The shadow to add.
      */
+    @Override
     public final void addShadow(final SessionVariable shadow) {
         if (!shadows.contains(shadow)) {
             shadows.add(shadow);

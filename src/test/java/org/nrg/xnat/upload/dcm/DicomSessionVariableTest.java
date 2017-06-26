@@ -56,7 +56,7 @@ public class DicomSessionVariableTest {
         final String   name     = "foo";
         final Variable variable = mock(Variable.class);
         when(variable.getName()).thenReturn(name);
-        final DicomSessionVariable dicomSessionVariable = DicomSessionVariable.getSessionVariable(variable, mock(DicomObject.class));
+        final SessionVariable dicomSessionVariable = DicomSessionVariable.getSessionVariable(variable, mock(DicomObject.class));
         assertEquals(name, dicomSessionVariable.getName());
     }
 

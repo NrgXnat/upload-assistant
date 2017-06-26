@@ -9,8 +9,11 @@
 package org.nrg.xnat.upload.data;
 
 import org.apache.commons.lang3.StringUtils;
+import org.nrg.dicom.mizer.exceptions.ScriptEvaluationException;
 import org.nrg.dicom.mizer.values.ConstantValue;
 import org.nrg.dicom.mizer.values.Value;
+import org.nrg.dicom.mizer.variables.BasicVariable;
+import org.nrg.dicom.mizer.variables.Variable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,6 +21,8 @@ import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
+import java.util.Collections;
+import java.util.Map;
 
 public class IndexedDependentSessionVariable extends AbstractSessionVariable implements SessionVariable, DocumentListener {
     /**
@@ -31,13 +36,26 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
                                            final SessionVariable dependency,
                                            final String format,
                                            final ValueValidator validator) {
-        super(name);
+        super(new BasicVariable(name));
 
         _format = format;
         _validator = validator;
-        _text = new JTextField(getValidName());
+        _text = new JTextField();
+
+        try {
+            _text.setText(getValidName());
+        } catch (ScriptEvaluationException e) {
+            logger.error("Got a script exception", e);
+            _text.setText("");
+        }
 
         setDependency(dependency);
+    }
+
+    public IndexedDependentSessionVariable(final Variable variable) {
+        super(variable);
+        _format = null;
+        _text = new JTextField(variable.getValue() != null ? variable.getValue().asString() : null);
     }
 
     /**
@@ -62,11 +80,16 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
     @Override
     public synchronized Value getValue() {
         final Value value = super.getValue();
-        final String text = _text.getText();
-        if (value == null || !StringUtils.equals(value.asString(), value.asString())) {
-            setValue(new ConstantValue(text));
+        if (value == null) {
+            if (!_edited) {
+                final Value initialValue = getInitialValue();
+                if (initialValue != null) {
+                    return initialValue;
+                }
+            }
+            return new ConstantValue(_text.getText());
         }
-        return super.getValue();
+        return value;
     }
 
     /**
@@ -124,13 +147,16 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
     public void refresh() {
         try {
             if (!_edited) {
-                setValue(getValidName());
+                _text.setText(getValidName());
             } else {
                 validate(_text.getText());
             }
+            // setValue(_text.getText());
             fireHasChanged();
         } catch (InvalidValueException e) {
-            logger.trace("ignoring change to " + _dependency.getName(), e);
+            logger.trace("Invalid value, ignoring change to " + _dependency.getName(), e);
+        } catch (ScriptEvaluationException e) {
+            logger.trace("Error in script, ignoring change to " + _dependency.getName(), e);
         }
     }
 
@@ -147,24 +173,37 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
         editTo(_text.getText());
     }
 
-    private String getValidName() {
-        int i = 1;
+    private String getValidName() throws ScriptEvaluationException {
+        int    i = 1;
         String name;
-        do {
-            final String value = getDependency() != null && getDependency().getValue() != null
-                                 ? getDependency().getValue().asString()
-                                 : null;
-            name = String.format(_format, value, i++);
-        } while (!_validator.isValid(name));
+        if (_validator != null) {
+            do {
+                name = getNameFromSource(i++);
+            } while (!_validator.isValid(name));
+        } else {
+            name = getNameFromSource(i);
+        }
         return name;
     }
 
-    private final Logger logger = LoggerFactory.getLogger(IndexedDependentSessionVariable.class);
+    private String getNameFromSource(final int index) throws ScriptEvaluationException {
+        final String value = _dependency != null && _dependency.getValue() != null
+                             ? _dependency.getValue().asString()
+                             : null;
+        return StringUtils.isNotBlank(_format)
+               ? String.format(_format, value, index)
+               : getValue().on(EMPTY);
+    }
 
-    private final String          _format;
-    private final ValueValidator  _validator;
-    private final JTextField      _text;
-    private       SessionVariable _dependency;
+    private static final Map<Integer, String> EMPTY = Collections.emptyMap();
+
+    private static final Logger logger = LoggerFactory.getLogger(IndexedDependentSessionVariable.class);
+
+    private final String     _format;
+    private final JTextField _text;
+
+    private ValueValidator  _validator;
+    private SessionVariable _dependency;
 
     private boolean _edited = false;
 }

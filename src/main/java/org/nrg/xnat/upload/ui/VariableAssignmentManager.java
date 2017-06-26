@@ -109,13 +109,15 @@ public final class VariableAssignmentManager {
 
             final Iterator<VariableRow> vi = _variables.iterator();
             while (vi.hasNext()) {
-                if (equals(vi.next())) {
+                final VariableRow next = vi.next();
+                if (equals(next)) {
                     break;
                 }
             }
 
             while (vi.hasNext()) {
-                vi.next()._variable.refresh();
+                final VariableRow next = vi.next();
+                next._variable.refresh();
             }
         }
 
