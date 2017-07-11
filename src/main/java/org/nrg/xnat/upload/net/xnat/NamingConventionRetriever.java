@@ -58,8 +58,8 @@ public class NamingConventionRetriever implements Callable<String> {
         try {
             final StringResponseProcessor processor = new StringResponseProcessor();
             getRestServer().doGet(path, processor);
-            JSONObject json = new JSONObject(processor.toString());
-            return json.getString("pattern");
+            final String jsonText = processor.toString();
+            return StringUtils.isNotBlank(jsonText) ? new JSONObject(jsonText).getString("pattern") : null;
         } catch (JSONException e) {
             logger.error("An error occurred processing the retrieved JSON", e);
             return null;
@@ -74,8 +74,8 @@ public class NamingConventionRetriever implements Callable<String> {
         }
     }
 
-    private static final String URL_TEMPLATE_SITE    = "/data/config/cr_naming/template?contents=true";
-    private static final String URL_TEMPLATE_PROJECT = "/data/projects/%s/config/cr_naming/template?contents=true";
+    private static final String URL_TEMPLATE_SITE    = "/data/config/cr_naming/template?contents=true&accept-not-found=true";
+    private static final String URL_TEMPLATE_PROJECT = "/data/projects/%s/config/cr_naming/template?contents=true&accept-not-found=true";
     private static final Logger logger               = LoggerFactory.getLogger(NamingConventionRetriever.class);
 
     private final String _projectPath;

@@ -10,9 +10,12 @@ package org.nrg.xnat.upload.net.xnat;
 
 import com.google.common.collect.Sets;
 import org.nrg.xnat.upload.net.StringListConnectionProcessor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
@@ -24,23 +27,30 @@ public final class PETTracerRetriever implements Callable<Set<String>> {
     }
 
     public Set<String> call() {
-        final StringListConnectionProcessor processor = new StringListConnectionProcessor();
-        try {
-            // check to see if we got back a status page instead of a list of tracers
-            // if so, there's no project specific list, so just get the site list instead
-            try {
-                getRestServer().doGet(_projectPath, processor);
-            } catch (Throwable t) {
-                getRestServer().doGet(URL_TEMPLATE_SITE, processor);
-            }
-            return Sets.newLinkedHashSet(processor);
-        } catch (Throwable t) {
-            return getDefaultTracers();
+        final Set<String> project = getTracers(_projectPath);
+        if (project != null && project.size() > 0) {
+            return project;
         }
+        final Set<String> site = getTracers(URL_TEMPLATE_SITE);
+        if (site != null && site.size() > 0) {
+            return site;
+        }
+        return getDefaultTracers();
     }
 
     public static Set<String> getDefaultTracers() {
         return Sets.newLinkedHashSet(DEFAULT_TRACERS);
+    }
+
+    private Set<String> getTracers(final String path) {
+        final StringListConnectionProcessor processor = new StringListConnectionProcessor();
+        try {
+            getRestServer().doGet(path, processor);
+            return new HashSet<>(processor.getStrings());
+        } catch (Throwable t) {
+            _log.warn("An error occurred trying to retrieve tracers from the path " + path, t);
+            return null;
+        }
     }
 
     private static Set<String> getDefaultTracers(final String resource) {
@@ -54,10 +64,12 @@ public final class PETTracerRetriever implements Callable<Set<String>> {
         }
     }
 
-    private static final String      URL_TEMPLATE_SITE        = "/data/config/tracers/tracers?contents=true";
-    private static final String      URL_TEMPLATE_PROJECT     = "/data/projects/%s/config/tracers/tracers?contents=true";
+    private static final String      URL_TEMPLATE_SITE        = "/data/config/tracers/tracers?contents=true&accept-not-found=true";
+    private static final String      URL_TEMPLATE_PROJECT     = "/data/projects/%s/config/tracers/tracers?contents=true&accept-not-found=true";
     private static final String      DEFAULT_TRACERS_RESOURCE = "/PET-tracers.txt";
     private static final Set<String> DEFAULT_TRACERS          = getDefaultTracers(DEFAULT_TRACERS_RESOURCE);
+
+    private static final Logger _log = LoggerFactory.getLogger(PETTracerRetriever.class);
 
     private final String _projectPath;
 }

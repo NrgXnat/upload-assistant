@@ -26,17 +26,18 @@ public final class ProjectSessionLister implements Callable<ProjectSessionCollec
     }
 
     public ProjectSessionCollection call() throws IOException, JSONException {
-        final ProjectSessionExtractor extractor = new ProjectSessionExtractor();
         try {
+            final ProjectSessionExtractor extractor = new ProjectSessionExtractor();
             getRestServer().doGet(_path, extractor);
+            return extractor.getSessions();
         } catch (HttpException e) {
             if (e.getResponseCode() == 404) {
                 _log.warn("Got a 404 calling {}. This may mean there are no sessions, but it may also mean something went wrong on the server.", _path);
+                return new ProjectSessionCollection();
             } else {
                 throw e;
             }
         }
-        return extractor.getSessions();
     }
 
     private static final class ProjectSessionExtractor implements JSONDecoder {

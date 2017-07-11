@@ -19,7 +19,7 @@ import java.util.concurrent.Callable;
 
 public final class ECATScriptApplicatorRetriever extends BaseScriptApplicatorRetriever<ScriptApplicator> implements Callable<ScriptApplicator> {
     public ECATScriptApplicatorRetriever(final String project, final Map<String, ? extends ScriptFunction> scriptFunctions) {
-        super(buildFactory(scriptFunctions), "/data/projects/" + project + "/resources/UPLOAD_CONFIG/files/ecat.eas");
+        super(buildFactory(scriptFunctions), "/data/projects/" + project + "/resources/UPLOAD_CONFIG/files/ecat.eas?accept-not-found=true");
     }
 
     private static ScriptApplicatorFactory<ScriptApplicator> buildFactory(final Map<String, ? extends ScriptFunction> scriptFunctions) {

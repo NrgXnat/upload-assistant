@@ -159,32 +159,22 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             _log.trace("{} initializing pages", this);
             LoggingThreadPoolExecutor.setUseLoggingExecutor(_settings.isUseLoggingExecutor());
 
-            final String title = _settings.getProperty(Constants.APPLICATION_NAME);
-            final ClearPreferencesAction clearPreferencesAction = new ClearPreferencesAction(UploadAssistant.this, _settings);
+            final XnatServerAuthenticationPage authenticationPage = new XnatServerAuthenticationPage(_settings);
 
             // We need an alias for this to use inside the object initialization blocks below.
             setJMenuBar(new JMenuBar() {{
                 add(new JMenu(Messages.getMessage("menu.info.title")) {{
                     setMnemonic(KeyEvent.VK_I);
-                    add(new JMenuItem(Messages.getMessage("menu.about.title", title)) {{
-                        setMnemonic(KeyEvent.VK_A);
-                        addActionListener(new AboutAction(UploadAssistant.this, _settings));
-                    }});
+                    add(new JMenuItem(new AboutAction(UploadAssistant.this, _settings)));
                     if (Messages.getSupportedLocales().size() > 1) {
-                        add(new JMenuItem(Messages.getMessage("menu.locale.title")) {{
-                            setMnemonic(KeyEvent.VK_L);
-                            addActionListener(new ChooseLocaleAction(UploadAssistant.this, _settings));
-                        }});
+                        add(new JMenuItem(new ChooseLocaleAction(UploadAssistant.this, _settings)));
                     }
-                    add(new JMenuItem(Messages.getMessage("menu.clear.title")) {{
-                        setMnemonic(KeyEvent.VK_A);
-                        addActionListener(clearPreferencesAction);
-                    }});
+                    add(new JMenuItem(new PreferencesAction(UploadAssistant.this, authenticationPage)));
                     add(new JMenuItem(new ExitAction()));
                 }});
             }});
 
-            final CloseHandler closeHandler = new CloseHandler(this, title);
+            final CloseHandler closeHandler = new CloseHandler(this, _settings.getProperty(Constants.APPLICATION_NAME));
             addWindowListener(closeHandler);
             setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 
@@ -192,8 +182,6 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             final Map<String, Object> params = Maps.newLinkedHashMap();
 
             // First thing is to log into a server.
-            final XnatServerAuthenticationPage authenticationPage = new XnatServerAuthenticationPage(_settings);
-            clearPreferencesAction.addPropertyChangeListener(authenticationPage);
             pages.add(authenticationPage);
 
             // TODO: Try to get rid of all these stored in the params map and just use the settings object where appropriate.

@@ -28,14 +28,14 @@ import java.util.Date;
 public class AboutAction extends AbstractAction {
 
     public AboutAction(final JFrame component, final UploadAssistantSettings settings) {
-        super(Messages.getMessage("menu.about.title"));
+        super(Messages.getMessage("menu.about.title", settings.getProperty(Constants.APPLICATION_NAME)));
         _component = component;
         _name = settings.getProperty(Constants.APPLICATION_NAME);
         _version = settings.getProperty(Constants.APPLICATION_VERSION);
         _vendor = settings.getProperty(Constants.APPLICATION_VENDOR);
         _buildDate = settings.getProperty(Constants.APPLICATION_BUILD_DATE);
         _buildNumber = settings.getProperty(Constants.APPLICATION_BUILD_NUMBER);
-        _buildCommit = settings.getProperty(Constants.APPLICATION_BUILD_COMMIT, "Unknown");
+        _buildCommit = settings.getProperty(Constants.APPLICATION_BUILD_COMMIT, Messages.getMessage("about.message.commit.unknown"));
     }
 
     @Override
@@ -83,11 +83,11 @@ public class AboutAction extends AbstractAction {
                 }
             };
 
-            final JLabel nameAndVersionLabel = new JLabel(Messages.getMessage("menu.about.message.name", name, version));
+            final JLabel nameAndVersionLabel = new JLabel(Messages.getMessage("about.message.name", name, version));
             nameAndVersionLabel.setOpaque(false);
-            final JLabel vendorLabel = new JLabel(Messages.getMessage("menu.about.message.vendor", vendor));
+            final JLabel vendorLabel = new JLabel(Messages.getMessage("about.message.vendor", vendor));
             vendorLabel.setOpaque(false);
-            final JLabel buildLabel = new JLabel(Messages.getMessage("menu.about.message.build", buildNumber, buildCommit, buildDate));
+            final JLabel buildLabel = new JLabel(Messages.getMessage("about.message.build", buildNumber, buildCommit, buildDate));
             buildLabel.setOpaque(false);
 
             final JPanel text = new JPanel(new GridLayout(0, 1, 5, 5));
@@ -97,7 +97,7 @@ public class AboutAction extends AbstractAction {
             text.add(vendorLabel);
             text.add(buildLabel);
 
-            final JButton close = new JButton(Messages.getMessage("menu.about.close")) {{
+            final JButton close = new JButton(Messages.getMessage("button.close")) {{
                 addActionListener(new ActionListener() {
                     public void actionPerformed(ActionEvent event) {
                         dispose();

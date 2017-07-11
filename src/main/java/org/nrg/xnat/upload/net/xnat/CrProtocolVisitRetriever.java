@@ -30,7 +30,7 @@ public class CrProtocolVisitRetriever implements Callable<VisitTemplateI> {
             }
 
             final StringResponseProcessor processor = new StringResponseProcessor();
-            getRestServer().doGet(String.format("/data/config/cr_protocol/templates/%s?contents=true", defaultVisit.getKey()), processor);
+            getRestServer().doGet(String.format("/data/config/cr_protocol/templates/%s?contents=true&accept-not-found=true", defaultVisit.getKey()), processor);
 
             final JSONArray visits = new JSONArray(processor.toString());
             defaultVisit.setVisits(visits);
@@ -60,7 +60,7 @@ public class CrProtocolVisitRetriever implements Callable<VisitTemplateI> {
             final VisitTemplate defaultVisit = getVisitTemplate(_projectPath);
             // check to see if we got back a status page instead of the setting
             // if so, there's no project specific list, so just get the site wide setting
-            if (StringUtils.equals(defaultVisit.getKey(), "DEFAULT")) {
+            if (defaultVisit == null || StringUtils.equals(defaultVisit.getKey(), "DEFAULT")) {
                 logger.debug("project specific visit template is DEFAULT");
                 throw new Exception("Use the site-wide script");
             } else if (StringUtils.isBlank(defaultVisit.getKey())) {
@@ -80,12 +80,12 @@ public class CrProtocolVisitRetriever implements Callable<VisitTemplateI> {
     private VisitTemplate getVisitTemplate(final String path) throws Exception {
         final StringResponseProcessor processor = new StringResponseProcessor();
         getRestServer().doGet(path, processor);
-        final JSONObject json = new JSONObject(processor.toString());
-        return new VisitTemplate(json, _project);
+        final String jsonText = processor.toString();
+        return StringUtils.isNotBlank(jsonText) ? new VisitTemplate(new JSONObject(jsonText), _project) : null;
     }
 
-    private static final String URL_TEMPLATE_SITE    = "/data/config/cr_protocol/default?contents=true";
-    private static final String URL_TEMPLATE_PROJECT = "/data/projects/%s/config/cr_protocol/template?contents=true";
+    private static final String URL_TEMPLATE_SITE    = "/data/config/cr_protocol/default?contents=true&accept-not-found=true";
+    private static final String URL_TEMPLATE_PROJECT = "/data/projects/%s/config/cr_protocol/template?contents=true&accept-not-found=true";
     private static final Logger logger               = LoggerFactory.getLogger(CrProtocolVisitRetriever.class);
 
     private final String  _projectPath;

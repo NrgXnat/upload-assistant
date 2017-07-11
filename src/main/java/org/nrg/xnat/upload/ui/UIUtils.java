@@ -1,7 +1,7 @@
 /*
  * upload-assistant: org.nrg.xnat.upload.ui.UIUtils
  * XNAT http://www.xnat.org
- * Copyright (c) 2016, Washington University School of Medicine
+ * Copyright (c) 2017, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
@@ -18,11 +18,12 @@ import org.nrg.xnat.upload.data.SessionVariable;
 import org.nrg.xnat.upload.util.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import javax.swing.*;
 import java.awt.*;
-import java.net.MalformedURLException;
-import java.net.URL;
+import java.io.IOException;
+import java.net.*;
 import java.util.Arrays;
 import java.util.Map;
 
@@ -42,6 +43,26 @@ public class UIUtils {
             }
         }
         return null;
+    }
+
+    /**
+     * Gets a connection to the specified URL. If a proxy is configured in the application settings, this method sets
+     * the connection to use that proxy.
+     *
+     * @param url The URL to connect to.
+     *
+     * @return A fully configured connection for the specified URL.
+     */
+    public static HttpURLConnection openConnection(final URL url) throws IOException {
+        if (!getSettings().hasProxySpecified()) {
+            return (HttpURLConnection) url.openConnection();
+        }
+        final HttpURLConnection connection = (HttpURLConnection) url.openConnection(getSettings().getProxy());
+        final String            proxyAuth  = getSettings().getProxyAuth();
+        if (StringUtils.isNotBlank(proxyAuth)) {
+            connection.setRequestProperty("Proxy-Authorization", proxyAuth);
+        }
+        return connection;
     }
 
     /**
@@ -206,7 +227,7 @@ public class UIUtils {
     private static final Logger _log = LoggerFactory.getLogger(UIUtils.class);
 
     public static JSONObject buildCommitEntity() {
-        final JSONObject entity = new JSONObject();
+        final JSONObject                   entity    = new JSONObject();
         final Map<String, SessionVariable> variables = getSettings().getSessionVariables();
         if (null == variables) {
             _log.error("session variables not assigned");
@@ -262,5 +283,19 @@ public class UIUtils {
         return StringUtils.defaultIfBlank(username, "<no user>") +
                " @ " + url.getHost() +
                (StringUtils.isNotBlank(url.getPath()) ? StringUtils.replace("/" + url.getPath(), "//", "/") : "");
+    }
+
+    public static String formatProxyUrl(final String address, final String port, final String username, final char[] password) throws URISyntaxException {
+        if (StringUtils.isBlank(address)) {
+            throw new URISyntaxException(address, "No address specified");
+        }
+        final UriComponentsBuilder builder = UriComponentsBuilder.newInstance().host(address);
+        if (StringUtils.isNotBlank(port)) {
+            builder.port(Integer.parseInt(port));
+        }
+        if (StringUtils.isNotBlank(username)) {
+            builder.userInfo(username + ":" + new String(password));
+        }
+        return builder.build().toString();
     }
 }

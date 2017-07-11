@@ -19,6 +19,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import org.apache.commons.lang3.StringUtils;
+import org.nrg.dicom.mizer.service.http.HttpClient;
 import org.nrg.framework.constants.PrearchiveCode;
 import org.nrg.framework.pinto.*;
 import org.nrg.xnat.upload.data.Project;
@@ -33,12 +34,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
-import java.net.URI;
-import java.net.URISyntaxException;
+import java.net.*;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
+
+import static java.net.Proxy.Type.HTTP;
 
 /**
  * Contains command-line parameters and values.
@@ -50,7 +52,6 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     public static final String CURRENT_XNAT_SERVER = "currentXnatServer";
     public static final String CURRENT_DIRECTORY   = "currentDirectory";
     public static final String CURRENT_LOCALE      = "locale";
-    private SessionVariable _sessionLabel;
 
     public UploadAssistantSettings(final Object parent, String[] arguments) throws PintoException {
         super(parent, arguments);
@@ -346,6 +347,81 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     @Value("props")
     public List<String> getPropertiesFilePaths() {
         return _fileSpecs;
+    }
+
+    /**
+     * Indicates the address of a proxy server to use for HTTP connections. This should take the following form:
+     *
+     * <pre>{@code <user:pass@>server<:port>}</pre>
+     *
+     * Note that HTTP vs HTTPS protocols are not supported. If no port is specified, <b>80</b> is presumed. No
+     * credentials are specified at all if none are provided on the proxy URL.
+     *
+     * @param proxyAddress The address to the proxy in the form described above.
+     */
+    @Parameter(value = "xx", longOption = "proxy", argCount = ArgCount.OneArgument, help = "Indicates the address of a proxy server to use for HTTP transactions.")
+    public void setProxy(final String proxyAddress) throws URISyntaxException {
+        _proxyAddress = proxyAddress;
+        if (StringUtils.isNotBlank(proxyAddress)) {
+            final URI uri = new URI(proxyAddress);
+            _proxy = new Proxy(HTTP, new InetSocketAddress(uri.getHost(), uri.getPort() == -1 ? 80 : uri.getPort()));
+
+            final String userInfo = uri.getUserInfo();
+            _proxyAuth = StringUtils.isNotBlank(userInfo) ? "Basic " + HttpClient.getBase64Encoded(userInfo) : null;
+        } else {
+            _proxy = null;
+            _proxyAuth = null;
+        }
+
+        // We do this as well so that any Mizer functions that use the HttpClient get the proxy settings as well.
+        HttpClient.setProxy(_proxy);
+        HttpClient.setProxyAuth(_proxyAuth);
+    }
+
+    /**
+     * Returns the value specified for the proxy server on the
+     *
+     * @return The paths specified for properties files.
+     */
+    @Value("xx")
+    public String getProxyAddress() {
+        return _proxyAddress;
+    }
+
+    /**
+     * Indicates whether a proxy has been specified for HTTP transactions. You can get a proxy instance
+     *
+     * @return Returns <b>true</b> if a proxy is specified, <b>false</b> otherwise.
+     */
+    public boolean hasProxySpecified() {
+        return _proxy != null;
+    }
+
+    /**
+     * Gets the configured proxy instance. If no proxy settings were specified, this method returns null.
+     *
+     * @return The configured proxy instance if specified.
+     */
+    public Proxy getProxy() {
+        return _proxy;
+    }
+
+    /**
+     * Gets the configured proxy authentication header value. If no proxy settings or user info were specified, this
+     * method returns null.
+     *
+     * @return The configured proxy authentication header value if specified.
+     */
+    public String getProxyAuth() {
+        return _proxyAuth;
+    }
+
+    /**
+     * Clears all current proxy settings.
+     */
+    public void clearProxy() {
+        _proxy = null;
+        _proxyAuth = null;
     }
 
     /**
@@ -774,6 +850,10 @@ public class UploadAssistantSettings extends AbstractPintoBean {
     private VisitOccurrenceI             _selectedVisit;
     private VisitModalityI               _selectedVisitModality;
     private Map<String, SessionVariable> _sessionVariables;
+    private SessionVariable              _sessionLabel;
+    private String                       _proxyAddress;
+    private Proxy                        _proxy;
+    private String                       _proxyAuth;
 
     private boolean _warnOnDupeSessionLabels;
     private boolean _allowOverwriteOnDupeSessionLabels;

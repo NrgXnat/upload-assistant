@@ -90,7 +90,11 @@ public class Messages {
      * @return The requested resource formatted with the submitted arguments.
      */
     public static String getLabel(final String key, final Object... args) {
-        return getMessage("labels.formatted", getMessage(key, args));
+        final String payload = getMessage(key, args);
+        if (payload.matches("^.*[a-zA-Z0-9]$")) {
+            return getMessage("labels.formatted", payload);
+        }
+        return getMessage("labels.formatted.punctuated", payload);
     }
 
     /**

@@ -83,9 +83,10 @@ public class SelectSubjectPage extends WizardPage {
         if (_project != null && _project.allowCreateSubject()) {
             final JButton newSubject = new JButton("Create new subject");
 
-            final JDialog newSubjectDialog = new NewSubjectDialog(this, _project);
+            final NewSubjectDialog newSubjectDialog = new NewSubjectDialog(this, _project);
             newSubject.addActionListener(new ActionListener() {
                 public void actionPerformed(ActionEvent e) {
+                    newSubjectDialog.reset();
                     newSubjectDialog.setVisible(true);
                 }
             });
@@ -151,6 +152,7 @@ public class SelectSubjectPage extends WizardPage {
                                                           Messages.getMessage("selectsubjectpage.httperror.title"),
                                                           JOptionPane.ERROR_MESSAGE);
                             _logger.error("Error getting subject list from {}", operation);
+                            break;
                         } else if (cause instanceof HttpException) {
                             final HttpException httpException = (HttpException) cause;
                             final String message;

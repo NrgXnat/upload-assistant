@@ -46,7 +46,7 @@ public final class XnatServerConfigurationPanel extends TraceableGridBagPanel im
         }};
         _username = new JTextField();
 
-        _save = new JButton(Messages.getMessage("xnatserverconfigurationpanel.controls.save")) {{
+        _save = new JButton(Messages.getMessage("button.save")) {{
             addActionListener(new ActionListener() {
                 @Override
                 public void actionPerformed(final ActionEvent event) {
@@ -66,7 +66,7 @@ public final class XnatServerConfigurationPanel extends TraceableGridBagPanel im
             });
         }};
 
-        _cancel = new JButton(Messages.getMessage("xnatserverconfigurationpanel.controls.cancel")) {{
+        _cancel = new JButton(Messages.getMessage("button.cancel")) {{
             addActionListener(new ActionListener() {
                 @Override
                 public void actionPerformed(final ActionEvent event) {

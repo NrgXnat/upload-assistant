@@ -254,7 +254,8 @@ public class RestServer {
         try {
             try {
                 final HttpURLConnection connection = getNewConnection(url, "GET", false, getConnectionHeaders(authentication));
-                connection.getResponseCode();
+                final int status = connection.getResponseCode();
+                logger.debug("Attempted to connect to URL {}, response: {}", url, status);
                 return connection;
             } catch (SSLHandshakeException e) {
                 if (allowUnverifiedHttps) {
@@ -284,7 +285,7 @@ public class RestServer {
     }
 
     private HttpURLConnection getNewConnection(final URL url, final String method, final Boolean unverifiedHttps, final Map<String, String> headers) throws IOException {
-        final HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        final HttpURLConnection connection = UIUtils.openConnection(url);
         connection.setRequestMethod(method);
         connection.setDoInput(true);
         connection.setDoOutput(true);
