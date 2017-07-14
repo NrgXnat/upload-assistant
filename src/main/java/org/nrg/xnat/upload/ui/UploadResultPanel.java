@@ -14,10 +14,12 @@ import org.nrg.xnat.upload.util.Messages;
 import javax.swing.*;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.util.Arrays;
+import java.util.List;
 
 public final class UploadResultPanel extends JPanel {
     public UploadResultPanel(final String label, final URL url) {
-        final boolean isArchived = url.getPath().split("/")[3].equalsIgnoreCase("archive");
+        final boolean isArchived = getIsArchived(url);
         final JLabel link = getLinkForResource(url);
 
         final Box box = new Box(BoxLayout.Y_AXIS);
@@ -30,6 +32,11 @@ public final class UploadResultPanel extends JPanel {
         box.add(new JLabel(message));
         box.add(Box.createVerticalStrut(Constants.SPACING));
         box.add(link);
+    }
+
+    private boolean getIsArchived(final URL url) {
+        final List<String> atoms = Arrays.asList(StringUtils.split(url.getPath(), "/"));
+        return StringUtils.equalsIgnoreCase("archive", atoms.get(atoms.indexOf("data") + 1));
     }
 
     public JLabel getLinkForResource(final URL url) {

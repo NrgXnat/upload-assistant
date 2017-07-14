@@ -91,7 +91,7 @@ public final class SelectProjectPage extends WizardPage {
         }
         add(pane);
         stopWatch.stop();
-        _log.info("It took {}ms to get the projects for the server and populate the list.", stopWatch.getTime());
+        _perfLog.info("It took {} ms to get the projects for the server and populate the list.", stopWatch.getTime());
         SwingUtilities.invokeLater(new Runnable() {
             public void run() {
                 _projects.requestFocusInWindow();
@@ -168,7 +168,8 @@ public final class SelectProjectPage extends WizardPage {
         return project != null ? project.toString() : "";
     }
 
-    private final Logger _log = LoggerFactory.getLogger(SelectProjectPage.class);
+    private static final Logger _log     = LoggerFactory.getLogger(SelectProjectPage.class);
+    private static final Logger _perfLog = LoggerFactory.getLogger("performance");
 
     private final JList<String> _projects;
     private final Dimension     _dimensions;

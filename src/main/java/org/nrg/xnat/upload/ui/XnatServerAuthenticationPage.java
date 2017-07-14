@@ -79,6 +79,7 @@ public final class XnatServerAuthenticationPage extends WizardPage implements Pr
         } catch (XnatConnectionException e) {
             final String address = server.getAddress();
             final String message, title;
+            _log.info("Failed to connect to XNAT at {}, reason given as {}", address, e.getFailure());
             switch (e.getFailure()) {
                 case AuthenticationFailed:
                     message = Messages.getDialogFormattedMessage("xnatserverauthenticationpage.authenticationfailed.message", address);
@@ -127,7 +128,7 @@ public final class XnatServerAuthenticationPage extends WizardPage implements Pr
             return WizardPanelNavResult.REMAIN_ON_PAGE;
         } finally {
             stopWatch.stop();
-            LOG.info("It took {}ms to verify the server or fail.", stopWatch.getTime());
+            _perfLog.info("It took {} ms to verify the server or fail.", stopWatch.getTime());
         }
     }
 
@@ -201,7 +202,8 @@ public final class XnatServerAuthenticationPage extends WizardPage implements Pr
     private static final String AUTHENTICATION_PANEL_NAME = XnatServerAuthenticationPanel.class.getName();
     private static final String CONFIGURATION_PANEL_NAME  = XnatServerConfigurationPanel.class.getName();
 
-    private static final Logger LOG = LoggerFactory.getLogger(XnatServerAuthenticationPage.class);
+    private static final Logger _log     = LoggerFactory.getLogger(XnatServerAuthenticationPage.class);
+    private static final Logger _perfLog = LoggerFactory.getLogger("performance");
 
     private final UploadAssistantSettings       _settings;
     private final CardLayout                    _layout;

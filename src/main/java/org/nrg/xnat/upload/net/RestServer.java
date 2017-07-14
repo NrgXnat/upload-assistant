@@ -12,6 +12,7 @@ import com.google.common.base.Joiner;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.time.StopWatch;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -244,19 +245,28 @@ public class RestServer {
         }
 
         try {
-            return getConnectionWithUnverifiedFailover(url, authentication, allowUnverifiedHttps);
+            final HttpURLConnection connection = getConnectionWithUnverifiedFailover(url, authentication, allowUnverifiedHttps);
+            final int status = connection.getResponseCode();
+            logger.debug("Attempted to connect to URL {}, response: {}", url, status);
+
+            // In some cases, e.g. with a proxy, https call to non-https server will fail with 503, so check for 503 and
+            // no protocol specified on the address, which may indicate that failure. Throw ConnectException and drop
+            // into catch block for non-https retry.
+            if (status == 503 && !UIUtils.hasProtocol(address)) {
+                throw new ConnectException();
+            }
+            return connection;
         } catch (ConnectException e) {
             return !UIUtils.hasProtocol(address) ? getConnectionWithUnverifiedFailover(UIUtils.getVerifyXnatUrl("http://" + address), authentication, allowUnverifiedHttps) : null;
+        } catch (IOException e) {
+            throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, url, e);
         }
     }
 
     private HttpURLConnection getConnectionWithUnverifiedFailover(final URL url, final PasswordAuthentication authentication, final Boolean allowUnverifiedHttps) throws XnatConnectionException, ConnectException {
         try {
             try {
-                final HttpURLConnection connection = getNewConnection(url, "GET", false, getConnectionHeaders(authentication));
-                final int status = connection.getResponseCode();
-                logger.debug("Attempted to connect to URL {}, response: {}", url, status);
-                return connection;
+                return getNewConnection(url, "GET", false, getConnectionHeaders(authentication));
             } catch (SSLHandshakeException e) {
                 if (allowUnverifiedHttps) {
                     logger.debug("Got SSLHandshakeException authenticating against {} as an unverified HTTPS connection with username {}, trying with unverified", url.toString(), authentication.getUserName());
@@ -397,6 +407,10 @@ public class RestServer {
 
         HttpURLConnection connection = null;
         int               attempts   = 0;
+
+        final StopWatch stopWatch = new StopWatch();
+        stopWatch.start();
+
         TRY_PUT:
         for (; ; ) {
             try {
@@ -454,6 +468,8 @@ public class RestServer {
                 if (connection != null) {
                     connection.disconnect();
                 }
+                stopWatch.stop();
+                _perfLog.info("Completed {} to {} in {} ms", method, path, stopWatch.getTime());
             }
         }
     }
@@ -576,6 +592,7 @@ public class RestServer {
     private static final SSLSocketFactory TRUSTING_SOCKET_FACTORY = getTrustingSocketFactory();
 
     private static final Logger logger = LoggerFactory.getLogger(RestServer.class);
+    private final Logger _perfLog = LoggerFactory.getLogger("performance");
 
     private static final String GET = "GET", PUT = "PUT", POST = "POST";
     private static final String AUTHORIZATION_HEADER = "Authorization";

@@ -146,7 +146,7 @@ public class SelectSubjectPage extends WizardPage {
                         final Throwable cause = e.getCause();
                         if (cause instanceof NotFoundHttpException) {
                             final String operation = ((NotFoundHttpException) cause).getOperation();
-                            final String message = Messages.getDialogFormattedMessage("selectsubjectpage.notfounderror.message");
+                            final String message   = Messages.getDialogFormattedMessage("selectsubjectpage.notfounderror.message");
                             JOptionPane.showMessageDialog(SelectSubjectPage.this,
                                                           message,
                                                           Messages.getMessage("selectsubjectpage.httperror.title"),
@@ -155,7 +155,7 @@ public class SelectSubjectPage extends WizardPage {
                             break;
                         } else if (cause instanceof HttpException) {
                             final HttpException httpException = (HttpException) cause;
-                            final String message;
+                            final String        message;
                             if (httpException.isUsefulEntity()) {
                                 message = Messages.getDialogFormattedMessage("selectsubjectpage.httperrorwithmessage.message", httpException.getResponseCode(), httpException.getOperation(), httpException.getEntity());
                             } else {
@@ -251,7 +251,7 @@ public class SelectSubjectPage extends WizardPage {
      */
     private static boolean contains(final JList<Subject> list, final Subject subject) {
         final ListModel<Subject> model = list.getModel();
-        final int size = model.getSize();
+        final int                size  = model.getSize();
         for (int index = 0; index < size; index++) {
             final Subject next = model.getElementAt(index);
             if (next.equals(subject)) {
