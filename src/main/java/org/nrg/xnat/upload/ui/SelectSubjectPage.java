@@ -146,7 +146,7 @@ public class SelectSubjectPage extends WizardPage {
                         final Throwable cause = e.getCause();
                         if (cause instanceof NotFoundHttpException) {
                             final String operation = ((NotFoundHttpException) cause).getOperation();
-                            final String message   = Messages.getDialogFormattedMessage("selectsubjectpage.notfounderror.message");
+                            final String message   = Messages.getDialogFormattedMessage("selectsubjectpage.notfounderror.message", getSettings().getCurrentXnatServer().getAddress());
                             JOptionPane.showMessageDialog(SelectSubjectPage.this,
                                                           message,
                                                           Messages.getMessage("selectsubjectpage.httperror.title"),

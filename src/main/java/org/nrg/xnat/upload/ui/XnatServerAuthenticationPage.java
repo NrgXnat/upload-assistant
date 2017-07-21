@@ -22,6 +22,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
+import javax.swing.text.MutableAttributeSet;
+import javax.swing.text.StyleConstants;
 import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -124,7 +126,7 @@ public final class XnatServerAuthenticationPage extends WizardPage implements Pr
             }
 
             JOptionPane.showMessageDialog(this, message, title, JOptionPane.WARNING_MESSAGE);
-            setProblem(message);
+            setProblem(" ");
             return WizardPanelNavResult.REMAIN_ON_PAGE;
         } finally {
             stopWatch.stop();

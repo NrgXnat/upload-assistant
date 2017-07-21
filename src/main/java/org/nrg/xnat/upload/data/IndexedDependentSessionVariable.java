@@ -49,6 +49,8 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
             _text.setText("");
         }
 
+        _text.getDocument().addDocumentListener(this);
+
         setDependency(dependency);
     }
 
@@ -56,6 +58,7 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
         super(variable);
         _format = null;
         _text = new JTextField(variable.getValue() != null ? variable.getValue().asString() : null);
+        _text.getDocument().addDocumentListener(this);
     }
 
     /**
@@ -63,6 +66,22 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
      */
     @Override
     public void changedUpdate(final DocumentEvent e) {
+        edit();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void insertUpdate(final DocumentEvent e) {
+        edit();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void removeUpdate(final DocumentEvent e) {
         edit();
     }
 
@@ -128,14 +147,6 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
      * {@inheritDoc}
      */
     @Override
-    public void insertUpdate(final DocumentEvent e) {
-        edit();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
     public boolean isHidden() {
         return false;
     }
@@ -151,21 +162,13 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
             } else {
                 validate(_text.getText());
             }
-            // setValue(_text.getText());
+            setValue(_text.getText());
             fireHasChanged();
         } catch (InvalidValueException e) {
             logger.trace("Invalid value, ignoring change to " + _dependency.getName(), e);
         } catch (ScriptEvaluationException e) {
             logger.trace("Error in script, ignoring change to " + _dependency.getName(), e);
         }
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public void removeUpdate(final DocumentEvent e) {
-        edit();
     }
 
     private void edit() {

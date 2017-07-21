@@ -247,7 +247,6 @@ public class RestServer {
         try {
             final HttpURLConnection connection = getConnectionWithUnverifiedFailover(url, authentication, allowUnverifiedHttps);
             final int status = connection.getResponseCode();
-            logger.debug("Attempted to connect to URL {}, response: {}", url, status);
 
             // In some cases, e.g. with a proxy, https call to non-https server will fail with 503, so check for 503 and
             // no protocol specified on the address, which may indicate that failure. Throw ConnectException and drop
@@ -258,6 +257,8 @@ public class RestServer {
             return connection;
         } catch (ConnectException e) {
             return !UIUtils.hasProtocol(address) ? getConnectionWithUnverifiedFailover(UIUtils.getVerifyXnatUrl("http://" + address), authentication, allowUnverifiedHttps) : null;
+        } catch (SSLHandshakeException e) {
+            throw new XnatConnectionException(XnatConnectionException.Failure.UnverifiedHttps);
         } catch (IOException e) {
             throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, url, e);
         }
@@ -266,7 +267,10 @@ public class RestServer {
     private HttpURLConnection getConnectionWithUnverifiedFailover(final URL url, final PasswordAuthentication authentication, final Boolean allowUnverifiedHttps) throws XnatConnectionException, ConnectException {
         try {
             try {
-                return getNewConnection(url, "GET", false, getConnectionHeaders(authentication));
+                final HttpURLConnection connection = getNewConnection(url, "GET", false, getConnectionHeaders(authentication));
+                final int status = connection.getResponseCode();
+                logger.debug("Attempted to connect to URL {}, response: {}", url, status);
+                return connection;
             } catch (SSLHandshakeException e) {
                 if (allowUnverifiedHttps) {
                     logger.debug("Got SSLHandshakeException authenticating against {} as an unverified HTTPS connection with username {}, trying with unverified", url.toString(), authentication.getUserName());
