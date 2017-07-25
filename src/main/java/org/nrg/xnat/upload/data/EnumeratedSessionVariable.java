@@ -136,6 +136,7 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
      */
     @Override
     public void refresh() {
+        logger.debug("Now refreshing the variable {}", getName());
     }
 
     /**
@@ -152,8 +153,8 @@ public final class EnumeratedSessionVariable extends AbstractSessionVariable imp
         }
         try {
             shadowed.setValue(value);
-        } catch (InvalidValueException ignore) {
-            logger.error("new value failed validation on shadowed variable " + shadowed, ignore);
+        } catch (InvalidValueException e) {
+            logger.error("new value failed validation on shadowed variable " + shadowed, e);
         }
         fireHasChanged();
         return previous;

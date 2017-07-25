@@ -21,6 +21,8 @@ import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.util.Collections;
 import java.util.Map;
 
@@ -40,16 +42,7 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
 
         _format = format;
         _validator = validator;
-        _text = new JTextField();
-
-        try {
-            _text.setText(getValidName());
-        } catch (ScriptEvaluationException e) {
-            logger.error("Got a script exception", e);
-            _text.setText("");
-        }
-
-        _text.getDocument().addDocumentListener(this);
+        _text = initializeTextField(getInitiaTextFieldValue());
 
         setDependency(dependency);
     }
@@ -57,32 +50,31 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
     public IndexedDependentSessionVariable(final Variable variable) {
         super(variable);
         _format = null;
-        _text = new JTextField(variable.getValue() != null ? variable.getValue().asString() : null);
-        _text.getDocument().addDocumentListener(this);
+        _text = initializeTextField(variable.getValue() != null ? variable.getValue().asString() : null);
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public void changedUpdate(final DocumentEvent e) {
-        edit();
+    public void changedUpdate(final DocumentEvent event) {
+        editTo(_text.getText());
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public void insertUpdate(final DocumentEvent e) {
-        edit();
+    public void insertUpdate(final DocumentEvent event) {
+        editTo(_text.getText());
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public void removeUpdate(final DocumentEvent e) {
-        edit();
+    public void removeUpdate(final DocumentEvent event) {
+        editTo(_text.getText());
     }
 
     /**
@@ -116,7 +108,6 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
      * display value in accordance with the change to the value.
      *
      * @param value The value to set.
-     *
      * @return The previously set value of the variable.
      */
     @Override
@@ -157,12 +148,14 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
     @Override
     public void refresh() {
         try {
+            _text.getDocument().removeDocumentListener(this);
             if (!_edited) {
                 _text.setText(getValidName());
             } else {
                 validate(_text.getText());
             }
             setValue(_text.getText());
+            _text.getDocument().addDocumentListener(this);
             fireHasChanged();
         } catch (InvalidValueException e) {
             logger.trace("Invalid value, ignoring change to " + _dependency.getName(), e);
@@ -171,12 +164,36 @@ public class IndexedDependentSessionVariable extends AbstractSessionVariable imp
         }
     }
 
-    private void edit() {
-        _edited = true;
-        editTo(_text.getText());
+    private String getInitiaTextFieldValue() {
+        try {
+            return getValidName();
+        } catch (ScriptEvaluationException e) {
+            logger.error("Got a script exception", e);
+            return "";
+        }
+    }
+
+    private JTextField initializeTextField(final String value) {
+        final JTextField text = new JTextField();
+        text.setText(value);
+        text.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyTyped(final KeyEvent event) {
+                _edited = true;
+            }
+        });
+        text.getDocument().addDocumentListener(this);
+        return text;
     }
 
     private String getValidName() throws ScriptEvaluationException {
+        final Value initialValue = getInitialValue();
+        if (initialValue != null) {
+            final String rendered = initialValue.asString();
+            if (StringUtils.isNotBlank(rendered)) {
+                return rendered;
+            }
+        }
         int    i = 1;
         String name;
         if (_validator != null) {

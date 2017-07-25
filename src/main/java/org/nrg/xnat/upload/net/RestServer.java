@@ -265,6 +265,8 @@ public class RestServer {
     }
 
     private HttpURLConnection getConnectionWithUnverifiedFailover(final URL url, final PasswordAuthentication authentication, final Boolean allowUnverifiedHttps) throws XnatConnectionException, ConnectException {
+        final StopWatch stopWatch = new StopWatch();
+        stopWatch.start();
         try {
             try {
                 final HttpURLConnection connection = getNewConnection(url, "GET", false, getConnectionHeaders(authentication));
@@ -272,7 +274,13 @@ public class RestServer {
                 logger.debug("Attempted to connect to URL {}, response: {}", url, status);
                 return connection;
             } catch (SSLHandshakeException e) {
+                // Have to stop here instead of falling through to finally since this is going to call itself and we want to
+                // have two separate times instead of having the first call include both the first and second call.
+                stopWatch.stop();
+                _perfLog.info("Call to URL {} with getNewConnection() and getResponseCode() took {} ms", url.toString(), stopWatch.getTime());
                 if (allowUnverifiedHttps) {
+                    stopWatch.reset();
+                    stopWatch.start();
                     logger.debug("Got SSLHandshakeException authenticating against {} as an unverified HTTPS connection with username {}, trying with unverified", url.toString(), authentication.getUserName());
                     final HttpURLConnection connection = getNewConnection(url, "GET", true, getConnectionHeaders(authentication));
                     connection.getResponseCode();
@@ -288,6 +296,9 @@ public class RestServer {
                 throw (ConnectException) e;
             }
             throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, url, e);
+        } finally {
+            stopWatch.stop();
+            _perfLog.info("Call to URL {} with getNewConnection() and getResponseCode() took {} ms", url.toString(), stopWatch.getTime());
         }
     }
 
