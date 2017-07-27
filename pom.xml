@@ -13,12 +13,12 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.7.3-SNAPSHOT</version>
+        <version>1.7.3</version>
     </parent>
 
     <groupId>org.nrg.xnat</groupId>
     <artifactId>upload-assistant</artifactId>
-    <version>1.1.0-B10</version>
+    <version>1.1.0</version>
 
     <name>XNAT Upload Assistant</name>
     <description>
@@ -258,7 +258,7 @@
         <dependency>
             <groupId>org.swinglabs</groupId>
             <artifactId>wizard</artifactId>
-            <version>1.2-SNAPSHOT</version>
+            <version>1.2</version>
         </dependency>
         <dependency>
             <groupId>org.json</groupId>
