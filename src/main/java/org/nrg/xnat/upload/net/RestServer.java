@@ -40,8 +40,7 @@ import java.util.concurrent.TimeUnit;
 
 import static java.net.HttpURLConnection.*;
 import static org.nrg.dicom.mizer.service.http.HttpClient.getBase64Encoded;
-import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.InvalidAddress;
-import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.UnverifiedHttps;
+import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.*;
 
 public class RestServer {
 
@@ -191,10 +190,12 @@ public class RestServer {
             if (connection != null) {
                 server.verify(connection);
             }
+        } catch (SSLProtocolException e) {
+            throw new XnatConnectionException(SSLProtocol, server.getAddress(), e);
         } catch (MalformedURLException e) {
             throw new XnatConnectionException(InvalidAddress, server.getAddress());
         } catch (IOException e) {
-            throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, server.getAddress(), e);
+            throw new XnatConnectionException(Unknown, server.getAddress(), e);
         }
     }
 
@@ -222,7 +223,7 @@ public class RestServer {
                 throw new XnatConnectionException(XnatConnectionException.Failure.SystemError, url);
 
             default:
-                throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, url);
+                throw new XnatConnectionException(Unknown, url);
         }
     }
 
@@ -260,7 +261,7 @@ public class RestServer {
         } catch (SSLHandshakeException e) {
             throw new XnatConnectionException(XnatConnectionException.Failure.UnverifiedHttps);
         } catch (IOException e) {
-            throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, url, e);
+            throw new XnatConnectionException(Unknown, url, e);
         }
     }
 
@@ -295,7 +296,7 @@ public class RestServer {
             if (e instanceof ConnectException) {
                 throw (ConnectException) e;
             }
-            throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, url, e);
+            throw new XnatConnectionException(Unknown, url, e);
         } finally {
             stopWatch.stop();
             _perfLog.info("Call to URL {} with getNewConnection() and getResponseCode() took {} ms", url.toString(), stopWatch.getTime());
