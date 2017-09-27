@@ -186,8 +186,8 @@ public class RestServer {
 
         try {
             final HttpURLConnection connection = getConnectionWithProtocolFailover(server);
-            validateConnectionStatus(connection);
             if (connection != null) {
+                validateConnectionStatus(connection);
                 server.verify(connection);
             }
         } catch (SSLProtocolException e) {
@@ -298,8 +298,12 @@ public class RestServer {
             }
             throw new XnatConnectionException(Unknown, url, e);
         } finally {
-            stopWatch.stop();
-            _perfLog.info("Call to URL {} with getNewConnection() and getResponseCode() took {} ms", url.toString(), stopWatch.getTime());
+            if (stopWatch.isStarted()) {
+                stopWatch.stop();
+                _perfLog.info("Call to URL {} with getNewConnection() and getResponseCode() took {} ms", url.toString(), stopWatch.getTime());
+            } else {
+                _perfLog.info("Call to URL {} with getNewConnection() and getResponseCode() didn't return timing info, likely interrupted by user or error", url.toString());
+            }
         }
     }
 
@@ -324,8 +328,7 @@ public class RestServer {
         return connection;
     }
 
-    static JSONObject extractJSONEntity(final InputStream in)
-            throws IOException, JSONException {
+    static JSONObject extractJSONEntity(final InputStream in) throws JSONException {
         return new JSONObject(new JSONTokener(new InputStreamReader(in)));
     }
 
@@ -551,6 +554,7 @@ public class RestServer {
             context.init(null, TRUSTING_MANAGER, new SecureRandom());
             return context.getSocketFactory();
         } catch (NoSuchAlgorithmException | KeyManagementException e) {
+            assert logger != null;
             logger.error("An error occurred creating a trusting socket factory. Support for unverified connections may not function properly.", e);
             return null;
         }

@@ -508,14 +508,14 @@ public class Study extends MapEntity implements Entity, Session {
     public static URL buildSessionViewURL(final URL url, final String relativePath) {
         final String[] components = relativePath.split("/");
         if (!"data".equals(components[0]) && !"REST".equals(components[0])) {
-            LoggerFactory.getLogger(Study.class).warn("Strange session path {}: first component is neither \"data\" nor \"REST\"", relativePath);
+            Study.logger.warn("Strange session path {}: first component is neither \"data\" nor \"REST\"", relativePath);
         }
         if ("prearchive".equals(components[1])) {
             // prearchive sessions need some extra help for nice display
             try {
                 return new URL(url.toString() + "?screen=XDATScreen_uploaded_xnat_imageSessionData.vm");
             } catch (MalformedURLException e) {
-                LoggerFactory.getLogger(Study.class).error("can't build prearchive session view url for " + url, e);
+                Study.logger.error("can't build prearchive session view url for " + url, e);
                 return url;
             }
         } else {

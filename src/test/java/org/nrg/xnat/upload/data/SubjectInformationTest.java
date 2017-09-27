@@ -42,17 +42,8 @@ import static org.easymock.EasyMock.expect;
 @PrepareForTest(UploadAssistant.class)
 @Ignore("This runs tests with windowed components which is currently not working well.")
 public class SubjectInformationTest {
-
-    // private final Logger logger =
-    // LoggerFactory.getLogger(SubjectInformationTest.class);
-    private static final String EXPECTED_XML = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>"
-                                               + "<xnat:Subject label=\"SUBJ01_MR1\" project=\"PROJ01\" xmlns:xnat=\"http://nrg.wustl.edu/xnat\"/>";
-
-    private SubjectInformation info;
-    private RestServer         xnat;
-
     @Before
-    public void setUp() throws Exception {
+    public void setUp() {
         final Project project = new Project("PROJ01");
 
         xnat = mock(RestServer.class);
@@ -102,7 +93,7 @@ public class SubjectInformationTest {
      * Processor.
      */
     @SuppressWarnings("SameParameterValue")
-    private RestServer mockHttpResponse(final String response, final String expectedRequest) throws IOException {
+    private RestServer mockHttpResponse(final String response, final String expectedRequest) {
         return doAnswer(new Answer<Object>() {
             public Object answer(InvocationOnMock invocation) throws IOException {
                 // create a mock connection that provides an InputStream seeded
@@ -126,4 +117,10 @@ public class SubjectInformationTest {
             }
         }).when(xnat);
     }
+
+    private static final String EXPECTED_XML = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>"
+                                               + "<xnat:Subject label=\"SUBJ01_MR1\" project=\"PROJ01\" xmlns:xnat=\"http://nrg.wustl.edu/xnat\"/>";
+
+    private SubjectInformation info;
+    private RestServer         xnat;
 }

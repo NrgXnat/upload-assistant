@@ -101,7 +101,7 @@ public class AnonScriptRetriever implements Callable<MizerContextWithScript> {
     private static final String PROJECT_URL_TEMPLATE = "/data/config/edit/projects/${project}/image/dicom/${resource}";
     private static final String RESOURCE             = "resource";
 
-    private final static Logger _log = LoggerFactory.getLogger(AnonScriptRetriever.class);
+    private static final Logger _log = LoggerFactory.getLogger(AnonScriptRetriever.class);
 
     private final Project _project;
 }
