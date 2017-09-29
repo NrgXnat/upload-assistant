@@ -401,24 +401,9 @@ public class RestServer {
             sb.append('/');
         }
         sb.append(path);
+
         final URL url = new URL(sb.toString());
         logger.trace("{} preparing request {}", this, url);
-        if (logger.isTraceEnabled()) {
-            final Callable<List<String>> callable = new Callable<List<String>>() {
-                public List<String> call() throws IOException, URISyntaxException {
-                    final CookieHandler             ch = CookieHandler.getDefault();
-                    final Map<String, List<String>> h  = ch.get(url.toURI(), new HashMap<String, List<String>>());
-                    return h.get("Cookie");
-                }
-            };
-            final ExecutorService es = Executors.newSingleThreadExecutor();
-            try {
-                final List<String> cookies = es.invokeAny(Collections.singleton(callable), 10, TimeUnit.SECONDS);
-                logger.trace("session cookies: {}", cookies);
-            } catch (Exception e) {
-                logger.error("Unable to query cookie store", e);
-            }
-        }
 
         final Map<String, String> headers = getConnectionHeaders();
 
