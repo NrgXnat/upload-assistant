@@ -13,12 +13,12 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.7.4-SNAPSHOT</version>
+        <version>1.7.4</version>
     </parent>
 
     <groupId>org.nrg.xnat</groupId>
     <artifactId>upload-assistant</artifactId>
-    <version>1.1.1-SNAPSHOT</version>
+    <version>1.1.1</version>
 
     <name>XNAT Upload Assistant</name>
     <description>
