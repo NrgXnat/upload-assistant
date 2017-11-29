@@ -112,10 +112,8 @@ public class UIUtils {
      * @param address The address from which the URL should be created.
      *
      * @return A URL for the submitted address.
-     *
-     * @throws MalformedURLException If the address doesn't form a valid URL.
      */
-    public static URL getUrlWithProtocol(final String address) throws MalformedURLException {
+    public static URL getUrlWithProtocol(final String address) {
         final boolean isProtocolSpecified = hasProtocol(address);
         return isProtocolSpecified ? getCleanUrl(address) : getCleanUrl("https://" + address);
     }
@@ -182,17 +180,15 @@ public class UIUtils {
      * @param messageType The type of error display.
      */
     public static void handleApplicationError(Component component, String message, String title, int messageType) {
-        Logger log;
         if (component != null) {
             if (StringUtils.isBlank(title)) {
                 title = Messages.getMessage("error.generic.title");
             }
             JOptionPane.showMessageDialog(component, message, title, messageType);
-            log = LoggerFactory.getLogger(component.getClass());
+            LoggerFactory.getLogger(component.getClass()).error(message);
         } else {
-            log = _log;
+            _log.error(message);
         }
-        log.error(message);
     }
 
     /**

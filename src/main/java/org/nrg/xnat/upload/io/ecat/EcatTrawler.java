@@ -9,14 +9,12 @@
 package org.nrg.xnat.upload.io.ecat;
 
 import com.google.common.collect.ArrayListMultimap;
-import com.google.common.collect.ListMultimap;
-import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
-import org.nrg.xnat.upload.ecat.EcatSession;
+import com.google.common.collect.Multimap;
 import org.nrg.ecat.MatrixDataFile;
-import org.nrg.xnat.upload.io.Trawler;
-import org.nrg.xnat.upload.data.Session;
 import org.nrg.framework.io.EditProgressMonitor;
+import org.nrg.xnat.upload.data.Session;
+import org.nrg.xnat.upload.ecat.EcatSession;
+import org.nrg.xnat.upload.io.Trawler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,6 +24,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
+import java.util.List;
 
 public final class EcatTrawler implements Trawler {
     public EcatTrawler(final JComponent parent) {
@@ -33,28 +32,28 @@ public final class EcatTrawler implements Trawler {
     }
 
     @Override
-    public Collection<Session> trawl(final Iterator<File> files, final Collection<File> remaining, EditProgressMonitor pm) {
-        final ListMultimap<String,MatrixDataFile> filesets = ArrayListMultimap.create();
+    public Collection<Session> trawl(final Iterator<File> files, final Collection<File> remaining, final EditProgressMonitor progressMonitor) {
+        final Multimap<String, MatrixDataFile> filesets = ArrayListMultimap.create();
         while (files.hasNext()) {
-        	if (null != pm && pm.isCanceled()) {
-				return new ArrayList<>();
-			}
-            final File f = files.next();
-            logger.trace("checking {}", f);
+            if (progressMonitor != null && progressMonitor.isCanceled()) {
+                return new ArrayList<>();
+            }
+            final File file = files.next();
+            logger.trace("checking {}", file);
             try {
-                final MatrixDataFile mdf = new MatrixDataFile(f);
-                filesets.put(mdf.getPatientID(), mdf);
+                final MatrixDataFile matrixDataFile = new MatrixDataFile(file);
+                filesets.put(matrixDataFile.getPatientID(), matrixDataFile);
             } catch (IOException e) {
-                logger.debug(f + " is not an ECAT file", e);
-                if (null != remaining) {
-                    remaining.add(f);
+                logger.debug("Had a problem reading the file {}: {}", file.getAbsolutePath(), e.getMessage());
+                if (remaining != null) {
+                    remaining.add(file);
                 }
             }
         }
 
-        logger.trace("found ECAT sessions: {}", filesets);
-        final ArrayList<Session> sessions = Lists.newArrayList();
-        for (final String label : Sets.newTreeSet(filesets.keySet())) { // add in sorted order
+        logger.trace("Found {} ECAT sessions: {}", filesets.size(), filesets);
+        final List<Session> sessions = new ArrayList<>();
+        for (final String label : filesets.keySet()) { // add in sorted order
             sessions.add(new EcatSession(_parent, filesets.get(label)));
         }
         return sessions;

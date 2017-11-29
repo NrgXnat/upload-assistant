@@ -106,7 +106,7 @@ public class SwingUploadFailureHandler implements UploadFailureHandler {
 
                 // TODO: enumerate small numbers?
                 default:
-                    failure.append(Messages.getMessage("error.uploadfailure.items", objects.size()));
+                    failure.append(Messages.getMessage("error.uploadfailure.items", objects.size())).append(" ");
                     failure.append(objects.iterator().next());
                     break;
             }

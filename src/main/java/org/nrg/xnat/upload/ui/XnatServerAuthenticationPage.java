@@ -103,6 +103,11 @@ public final class XnatServerAuthenticationPage extends WizardPage implements Pr
                     title = Messages.getMessage("xnatserverauthenticationpage.unverified.title");
                     break;
 
+                case SSLProtocol:
+                    message = Messages.getDialogFormattedMessage("xnatserverauthenticationpage.sslprotocol.message", e.getUrl().toString(), e.getMessage());
+                    title = Messages.getMessage("xnatserverauthenticationpage.sslprotocol.title");
+                    break;
+
                 case EmptyAddress:
                 case InvalidAddress:
                     message = Messages.getDialogFormattedMessage("xnatserverconfigurationpanel.invalidserver.message", address);

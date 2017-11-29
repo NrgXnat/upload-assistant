@@ -18,15 +18,15 @@ public class XnatConnectionException extends Exception {
     public enum Failure {
         EmptyAddress,
         UnverifiedHttps,
+        SSLProtocol,
         InvalidAddress,
         NotAnXnatServer,
         SystemError,
         AuthenticationFailed,
         Unauthorized,
         Unknown,
-        Unsupported
+        Unsupported;
     }
-
     public XnatConnectionException(final Failure failure) {
         _failure = failure;
         _url = null;

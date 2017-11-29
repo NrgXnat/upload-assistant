@@ -18,8 +18,8 @@ import org.json.JSONException;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.netbeans.spi.wizard.Summary;
 import org.nrg.dicom.mizer.exceptions.MizerContextException;
-import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.exceptions.MizerException;
+import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.dicom.mizer.values.Value;
@@ -304,6 +304,7 @@ public class Study extends MapEntity implements Entity, Session {
      * (non-Javadoc)
      * @see org.nrg.xnat.upload.data.Session#uploadTo(java.util.Map, org.nrg.upload.data.UploadFailureHandler, org.netbeans.spi.wizard.ResultProgressHandle)
      */
+    @SuppressWarnings("ConstantConditions")
     public boolean uploadTo(final Map<?, ?> parameters, final UploadFailureHandler failureHandler, final ResultProgressHandle progress) {
         final long uploadStart = new Date().getTime();
         try {
@@ -321,10 +322,26 @@ public class Study extends MapEntity implements Entity, Session {
                 return false;
             }
 
-            final UploadAssistantSettings settings = getSettings();
-            final Project                 project  = getCurrentXnatServer().getCurrentProject();
-            final Subject                 subject  = settings.getCurrentSubject();
-            final String                  session  = settings.getSessionLabel().getValue().asString();
+            final UploadAssistantSettings settings             = getSettings();
+            final Project                 project              = getCurrentXnatServer().getCurrentProject();
+            final Subject                 subject              = settings.getCurrentSubject();
+            final SessionVariable         sessionLabelVariable = settings.getSessionLabel();
+
+            final Value sessionLabelValue;
+            if (sessionLabelVariable == null) {
+                sessionLabelValue = null;
+                logger.warn("No value was set for the session label. This is probably not what you intended.");
+            } else {
+                sessionLabelValue = sessionLabelVariable.getValue();
+            }
+
+            final String session;
+            if (sessionLabelValue == null) {
+                session = null;
+                logger.warn("No value was set for the session label. This is probably not what you intended.");
+            } else {
+                session = sessionLabelValue.asString();
+            }
 
             final Map<String, SessionVariable> variables = settings.getSessionVariables();
             final String                       visit     = variables.containsKey(VISIT_LABEL) ? variables.get(VISIT_LABEL).getValue().asString() : null;
@@ -333,7 +350,7 @@ public class Study extends MapEntity implements Entity, Session {
             final Properties properties = new Properties();
             properties.setProperty(PROJECT, project.toString());
             properties.setProperty(SUBJECT, subject.getLabel());
-            properties.setProperty(SESSION, session);
+            properties.setProperty(SESSION, StringUtils.defaultIfBlank(session, ""));
 
             // Build the URL for POSTing zips
             final URL baseURL = _server.getValidatedUrl();
@@ -343,7 +360,11 @@ public class Study extends MapEntity implements Entity, Session {
                 buffer.append("/data/services/import?import-handler=DICOM-zip");
                 buffer.append("&PROJECT_ID=").append(project);
                 buffer.append("&SUBJECT_ID=").append(subject);
-                buffer.append("&EXPT_LABEL=").append(session);
+                if (StringUtils.isNotBlank(session)) {
+                    buffer.append("&EXPT_LABEL=").append(session);
+                } else {
+                    logger.warn("No value was set for the session label. This is probably not what you intended.");
+                }
                 if (StringUtils.isNotBlank(visit)) {
                     buffer.append("&VISIT=").append(visit);
                     properties.setProperty(VISIT_LABEL, visit);
@@ -508,14 +529,14 @@ public class Study extends MapEntity implements Entity, Session {
     public static URL buildSessionViewURL(final URL url, final String relativePath) {
         final String[] components = relativePath.split("/");
         if (!"data".equals(components[0]) && !"REST".equals(components[0])) {
-            LoggerFactory.getLogger(Study.class).warn("Strange session path {}: first component is neither \"data\" nor \"REST\"", relativePath);
+            Study.logger.warn("Strange session path {}: first component is neither \"data\" nor \"REST\"", relativePath);
         }
         if ("prearchive".equals(components[1])) {
             // prearchive sessions need some extra help for nice display
             try {
                 return new URL(url.toString() + "?screen=XDATScreen_uploaded_xnat_imageSessionData.vm");
             } catch (MalformedURLException e) {
-                LoggerFactory.getLogger(Study.class).error("can't build prearchive session view url for " + url, e);
+                Study.logger.error("can't build prearchive session view url for " + url, e);
                 return url;
             }
         } else {

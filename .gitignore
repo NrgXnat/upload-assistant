@@ -1,8 +1,9 @@
-*.log
 *.diff
-/build
-/out
 *.iml
-/target
+*.log
 /.gradle
 /.idea
+/build
+/out
+/target
+dep*.txt

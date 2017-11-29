@@ -77,9 +77,11 @@ public final class DicomTrawler implements Trawler {
                 try {
                     object = DicomUtils.read(file, new StopTagInputHandler(APP_MAX_TAG + 1)); // We don't need anything higher than this tag.
                 } catch (IOException e) {
+                    logger.warn("An error occurred trying to read the file " + file.getAbsolutePath(), e);
                     remaining.add(file);
                     continue;
                 } catch (Exception e) {
+                    logger.warn("An unknown error occurred trying to read the file " + file.getAbsolutePath(), e);
                     remaining.add(file);
                     continue;
                 }

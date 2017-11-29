@@ -11,6 +11,8 @@ package org.nrg.xnat.upload.application;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.tuple.MutableTriple;
+import org.apache.log4j.LogManager;
 import org.apache.log4j.PropertyConfigurator;
 import org.netbeans.api.wizard.WizardDisplayer;
 import org.netbeans.api.wizard.WizardResultReceiver;
@@ -33,17 +35,14 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.io.StringWriter;
+import java.io.*;
 import java.net.HttpURLConnection;
-import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.concurrent.Executors;
-import java.util.prefs.BackingStoreException;
 
 import static org.nrg.xnat.upload.data.SessionVariableNames.PROTOCOL_LABEL;
 import static org.nrg.xnat.upload.data.SessionVariableNames.VISIT_LABEL;
@@ -58,12 +57,8 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             final UploadAssistant application = new UploadAssistant(args);
             application.start();
             application.setVisible(true);
-        } catch (IOException e) {
-            _log.error("An error occurred running the upload assistant application", e);
         } catch (PintoException e) {
             _log.error("An error occurred processing command-line arguments for the upload assistant", e);
-        } catch (BackingStoreException e) {
-            _log.error("An error occurred accessing the Java Preferences store for the upload assistant", e);
         }
     }
 
@@ -72,11 +67,9 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
      *
      * @param args Command-line arguments for the application.
      *
-     * @throws IOException           When something goes wrong reading data.
-     * @throws PintoException        When an error occurs processing command-line arguments.
-     * @throws BackingStoreException When an error occurs accessing the Java Preferences store.
+     * @throws PintoException When an error occurs processing command-line arguments.
      */
-    public UploadAssistant(final String[] args) throws IOException, PintoException, BackingStoreException {
+    public UploadAssistant(final String[] args) throws PintoException {
         super();
 
         _instance = this;
@@ -169,7 +162,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
                     if (Messages.getSupportedLocales().size() > 1) {
                         add(new JMenuItem(new ChooseLocaleAction(UploadAssistant.this, _settings)));
                     }
-                    add(new JMenuItem(new PreferencesAction(UploadAssistant.this, authenticationPage)));
+                    add(new JMenuItem(new PreferencesAction(UploadAssistant.this, authenticationPage, _logSettings)));
                     add(new JMenuItem(new ExitAction()));
                 }});
             }});
@@ -178,14 +171,14 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             addWindowListener(closeHandler);
             setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 
-            final List<WizardPage> pages = Lists.newArrayList();
+            final List<WizardPage>    pages  = Lists.newArrayList();
             final Map<String, Object> params = Maps.newLinkedHashMap();
 
             // First thing is to log into a server.
             pages.add(authenticationPage);
 
             // TODO: Try to get rid of all these stored in the params map and just use the settings object where appropriate.
-            final String projectName = _settings.getProject();
+            final String  projectName    = _settings.getProject();
             final boolean hasProjectName = StringUtils.isNotBlank(projectName);
             if (hasProjectName) {
                 throw new UnsupportedOperationException("XNAT Upload Assistant does not yet support pre-defined project uploads.");
@@ -199,7 +192,7 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             final String subjectName = _settings.getSubject();
             if (StringUtils.isNotBlank(subjectName)) {
                 // if (!hasProjectName) {
-                    // TODO: use a placeholder?
+                // TODO: use a placeholder?
                 //    throw new UnsupportedOperationException("can't assign subject without project");
                 // } else {
                 //    final Project project = _settings.getCurrentProject();
@@ -296,14 +289,47 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
         _finished = true;
     }
 
+    /**
+     * Loads logging resources, including loading logging properties from custom URLs specified by the {@link
+     * UploadAssistantSettings#getLog4jUrl()} parameter.
+     */
+    public void configureLogging() {
+        final String log4jProps = _settings.getLog4jUrl();
+        try (final InputStream configStream = StringUtils.isNotBlank(log4jProps) ? new URL(log4jProps).openStream() : getClass().getResourceAsStream("/log4j.properties")) {
+            final Properties properties = new Properties();
+            properties.load(configStream);
+            final String logLevel = _logSettings.getLeft();
+            if (StringUtils.equals("Off", logLevel)) {
+                properties.setProperty("log4j.logger.org.nrg", "ERROR, console");
+            } else {
+                properties.setProperty("log4j.logger.org.nrg", logLevel.toUpperCase() + ", console, upload-assistant");
+                properties.setProperty("log4j.logger.performance", "INFO, console, performance");
+                properties.setProperty("log4j.appender.upload-assistant", "org.apache.log4j.RollingFileAppender");
+                properties.setProperty("log4j.appender.upload-assistant.file", new File(_logSettings.getRight(), "upload-assistant.log").getAbsolutePath());
+                properties.setProperty("log4j.appender.upload-assistant.layout", "org.apache.log4j.PatternLayout");
+                properties.setProperty("log4j.appender.upload-assistant.layout.conversionPattern", "%d [%t] %-5p %c - %m%n");
+                properties.setProperty("log4j.appender.upload-assistant.append", "true");
+                properties.setProperty("log4j.appender.performance", "org.apache.log4j.RollingFileAppender");
+                properties.setProperty("log4j.appender.performance.file", new File(_logSettings.getRight(), "performance.log").getAbsolutePath());
+                properties.setProperty("log4j.appender.performance.layout", "org.apache.log4j.PatternLayout");
+                properties.setProperty("log4j.appender.performance.layout.conversionPattern", "%d [%t] %-5p %c - %m%n");
+                properties.setProperty("log4j.appender.performance.append", "true");
+            }
+            LogManager.resetConfiguration();
+            PropertyConfigurator.configure(properties);
+        } catch (IOException e) {
+            _log.error("An error occurred trying to load log4j.properties.");
+        }
+    }
+
     private boolean isFinished() {
         return _finished;
     }
 
     private void displayError(final Throwable t) {
         _log.error("Application startup failed", t);
-        final StringWriter sw = new StringWriter();
-        final PrintWriter writer = new PrintWriter(sw);
+        final StringWriter sw     = new StringWriter();
+        final PrintWriter  writer = new PrintWriter(sw);
         writer.println("Application startup failed; please contact your XNAT administrator for help.");
         writer.println("Error details: " + t.getMessage());
         t.printStackTrace(writer);
@@ -323,21 +349,6 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
             throw e;
         } catch (Exception e) {
             throw new RuntimeException(e);
-        }
-    }
-
-    /**
-     * Loads logging resources, including loading logging properties from custom URLs specified by the {@link
-     * UploadAssistantSettings#getLog4jUrl()} parameter.
-     */
-    private void configureLogging() {
-        final String log4jProps = _settings.getLog4jUrl();
-        if (StringUtils.isNotBlank(log4jProps)) {
-            try {
-                PropertyConfigurator.configure(new URL(log4jProps));
-            } catch (MalformedURLException e) {
-                _log.error("Unable to read remote log4j configuration file " + log4jProps, e);
-            }
         }
     }
 
@@ -385,4 +396,6 @@ public class UploadAssistant extends JFrame implements WizardResultReceiver {
     private final ApplicationContext      _context;
 
     private boolean _finished = false;
+
+    private final MutableTriple<String, Boolean, File> _logSettings = new MutableTriple<>("Off", false, null);
 }

@@ -40,8 +40,7 @@ import java.util.concurrent.TimeUnit;
 
 import static java.net.HttpURLConnection.*;
 import static org.nrg.dicom.mizer.service.http.HttpClient.getBase64Encoded;
-import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.InvalidAddress;
-import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.UnverifiedHttps;
+import static org.nrg.xnat.upload.net.XnatConnectionException.Failure.*;
 
 public class RestServer {
 
@@ -187,14 +186,16 @@ public class RestServer {
 
         try {
             final HttpURLConnection connection = getConnectionWithProtocolFailover(server);
-            validateConnectionStatus(connection);
             if (connection != null) {
+                validateConnectionStatus(connection);
                 server.verify(connection);
             }
+        } catch (SSLProtocolException e) {
+            throw new XnatConnectionException(SSLProtocol, server.getAddress(), e);
         } catch (MalformedURLException e) {
             throw new XnatConnectionException(InvalidAddress, server.getAddress());
         } catch (IOException e) {
-            throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, server.getAddress(), e);
+            throw new XnatConnectionException(Unknown, server.getAddress(), e);
         }
     }
 
@@ -222,7 +223,7 @@ public class RestServer {
                 throw new XnatConnectionException(XnatConnectionException.Failure.SystemError, url);
 
             default:
-                throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, url);
+                throw new XnatConnectionException(Unknown, url);
         }
     }
 
@@ -260,7 +261,7 @@ public class RestServer {
         } catch (SSLHandshakeException e) {
             throw new XnatConnectionException(XnatConnectionException.Failure.UnverifiedHttps);
         } catch (IOException e) {
-            throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, url, e);
+            throw new XnatConnectionException(Unknown, url, e);
         }
     }
 
@@ -295,10 +296,14 @@ public class RestServer {
             if (e instanceof ConnectException) {
                 throw (ConnectException) e;
             }
-            throw new XnatConnectionException(XnatConnectionException.Failure.Unknown, url, e);
+            throw new XnatConnectionException(Unknown, url, e);
         } finally {
-            stopWatch.stop();
-            _perfLog.info("Call to URL {} with getNewConnection() and getResponseCode() took {} ms", url.toString(), stopWatch.getTime());
+            if (stopWatch.isStarted()) {
+                stopWatch.stop();
+                _perfLog.info("Call to URL {} with getNewConnection() and getResponseCode() took {} ms", url.toString(), stopWatch.getTime());
+            } else {
+                _perfLog.info("Call to URL {} with getNewConnection() and getResponseCode() didn't return timing info, likely interrupted by user or error", url.toString());
+            }
         }
     }
 
@@ -323,8 +328,7 @@ public class RestServer {
         return connection;
     }
 
-    static JSONObject extractJSONEntity(final InputStream in)
-            throws IOException, JSONException {
+    static JSONObject extractJSONEntity(final InputStream in) throws JSONException {
         return new JSONObject(new JSONTokener(new InputStreamReader(in)));
     }
 
@@ -397,24 +401,9 @@ public class RestServer {
             sb.append('/');
         }
         sb.append(path);
+
         final URL url = new URL(sb.toString());
         logger.trace("{} preparing request {}", this, url);
-        if (logger.isTraceEnabled()) {
-            final Callable<List<String>> callable = new Callable<List<String>>() {
-                public List<String> call() throws IOException, URISyntaxException {
-                    final CookieHandler             ch = CookieHandler.getDefault();
-                    final Map<String, List<String>> h  = ch.get(url.toURI(), new HashMap<String, List<String>>());
-                    return h.get("Cookie");
-                }
-            };
-            final ExecutorService es = Executors.newSingleThreadExecutor();
-            try {
-                final List<String> cookies = es.invokeAny(Collections.singleton(callable), 10, TimeUnit.SECONDS);
-                logger.trace("session cookies: {}", cookies);
-            } catch (Exception e) {
-                logger.error("Unable to query cookie store", e);
-            }
-        }
 
         final Map<String, String> headers = getConnectionHeaders();
 
@@ -550,6 +539,7 @@ public class RestServer {
             context.init(null, TRUSTING_MANAGER, new SecureRandom());
             return context.getSocketFactory();
         } catch (NoSuchAlgorithmException | KeyManagementException e) {
+            assert logger != null;
             logger.error("An error occurred creating a trusting socket factory. Support for unverified connections may not function properly.", e);
             return null;
         }
