@@ -33,7 +33,7 @@ public final class SelectProjectPage extends WizardPage {
         return Messages.getPageTitle(SelectProjectPage.class);
     }
 
-    public SelectProjectPage(final Dimension dimensions) throws IOException, JSONException {
+    public SelectProjectPage(final Dimension dimensions) throws JSONException {
         super();
 
         // We could just load the JList with Project objects.  Instead, we load it with
@@ -63,8 +63,7 @@ public final class SelectProjectPage extends WizardPage {
      */
     public void renderingPage() {
         _log.trace("rendering SelectProjectPage");
-        final StopWatch stopWatch = new StopWatch();
-        stopWatch.start();
+        final StopWatch stopWatch = StopWatch.createStarted();
         try {
             final List<String> projects = getCurrentXnatServer().getProjects();
             if (projects.size() > 0) {
@@ -90,8 +89,12 @@ public final class SelectProjectPage extends WizardPage {
             pane.setPreferredSize(_dimensions);
         }
         add(pane);
-        stopWatch.stop();
-        _perfLog.info("It took {} ms to get the projects for the server and populate the list.", stopWatch.getTime());
+        if (stopWatch.isStarted()) {
+            stopWatch.stop();
+            _perfLog.info("It took {} ms to get the projects for the server and populate the project list.", stopWatch.getTime());
+        } else {
+            _perfLog.info("Completed getting the projects for the server and populating the project list, no time metrics available.");
+        }
         SwingUtilities.invokeLater(new Runnable() {
             public void run() {
                 _projects.requestFocusInWindow();

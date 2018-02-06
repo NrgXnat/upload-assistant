@@ -33,10 +33,6 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 import java.util.*;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 import static java.net.HttpURLConnection.*;
 import static org.nrg.dicom.mizer.service.http.HttpClient.getBase64Encoded;
@@ -84,9 +80,8 @@ public class RestServer {
                 } else {
                     query = "&format=json";
                 }
-            } catch (URISyntaxException ignored) {
-                // Not going to work about this because it's internal use.
-                throw new IOException("There was an error processing the series import filter path: " + path, ignored);
+            } catch (URISyntaxException e) {
+                throw new IOException("There was an error processing the series import filter path: " + path, e);
             }
         } else {
             query = "";
@@ -266,8 +261,7 @@ public class RestServer {
     }
 
     private HttpURLConnection getConnectionWithUnverifiedFailover(final URL url, final PasswordAuthentication authentication, final Boolean allowUnverifiedHttps) throws XnatConnectionException, ConnectException {
-        final StopWatch stopWatch = new StopWatch();
-        stopWatch.start();
+        final StopWatch stopWatch = StopWatch.createStarted();
         try {
             try {
                 final HttpURLConnection connection = getNewConnection(url, "GET", false, getConnectionHeaders(authentication));
@@ -277,11 +271,8 @@ public class RestServer {
             } catch (SSLHandshakeException e) {
                 // Have to stop here instead of falling through to finally since this is going to call itself and we want to
                 // have two separate times instead of having the first call include both the first and second call.
-                stopWatch.stop();
                 _perfLog.info("Call to URL {} with getNewConnection() and getResponseCode() took {} ms", url.toString(), stopWatch.getTime());
                 if (allowUnverifiedHttps) {
-                    stopWatch.reset();
-                    stopWatch.start();
                     logger.debug("Got SSLHandshakeException authenticating against {} as an unverified HTTPS connection with username {}, trying with unverified", url.toString(), authentication.getUserName());
                     final HttpURLConnection connection = getNewConnection(url, "GET", true, getConnectionHeaders(authentication));
                     connection.getResponseCode();
@@ -412,68 +403,73 @@ public class RestServer {
         HttpURLConnection connection = null;
         int               attempts   = 0;
 
-        final StopWatch stopWatch = new StopWatch();
-        stopWatch.start();
+        final StopWatch stopWatch = StopWatch.createStarted();
+        try {
+            TRY_PUT:
+            for (; ; ) {
+                try {
+                    connection = getNewConnection(url, method, server.getUsingUnverifiedHttps(), headers);
+                    processor.prepare(connection);
+                    final int responseCode = connection.getResponseCode();
+                    updateSessionCookies(connection);
 
-        TRY_PUT:
-        for (; ; ) {
-            try {
-                connection = getNewConnection(url, method, server.getUsingUnverifiedHttps(), headers);
-                processor.prepare(connection);
-                final int responseCode = connection.getResponseCode();
-                updateSessionCookies(connection);
+                    switch (responseCode) {
+                        case HTTP_ACCEPTED:
+                        case HTTP_NOT_AUTHORITATIVE:
+                        case HTTP_NO_CONTENT:
+                        case HTTP_RESET:
+                        case HTTP_PARTIAL:
+                        case HTTP_MOVED_PERM:
+                            logger.trace(connection.getRequestMethod() + " to {} returned "
+                                         + responseCode + " ({})",
+                                         url, connection.getResponseMessage());
 
-                switch (responseCode) {
-                    case HTTP_ACCEPTED:
-                    case HTTP_NOT_AUTHORITATIVE:
-                    case HTTP_NO_CONTENT:
-                    case HTTP_RESET:
-                    case HTTP_PARTIAL:
-                    case HTTP_MOVED_PERM:
-                        logger.trace(connection.getRequestMethod() + " to {} returned "
-                                     + responseCode + " ({})",
-                                     url, connection.getResponseMessage());
+                        case HTTP_OK:
+                        case HTTP_CREATED:
+                            processor.process(connection);
+                            return;
 
-                    case HTTP_OK:
-                    case HTTP_CREATED:
-                        processor.process(connection);
-                        return;
-
-                    // Handle 302, at least temporarily: Spring auth redirects to login page,
-                    // so assume that's what's happened when we see a redirect at this point.
-                    case HTTP_MOVED_TEMP:
-                    case HTTP_UNAUTHORIZED:
-                        if (logger.isDebugEnabled()) {
-                            logger.debug("Received status code " + (responseCode == HTTP_MOVED_TEMP ? "302 (Redirect)" : "401 (Unauthorized)"));
-                            for (final Map.Entry<String, List<String>> me : connection.getHeaderFields().entrySet()) {
-                                logger.trace("Header {} : {}", me.getKey(), me.getValue());
+                        // Handle 302, at least temporarily: Spring auth redirects to login page,
+                        // so assume that's what's happened when we see a redirect at this point.
+                        case HTTP_MOVED_TEMP:
+                        case HTTP_UNAUTHORIZED:
+                            if (logger.isDebugEnabled()) {
+                                logger.debug("Received status code " + (responseCode == HTTP_MOVED_TEMP ? "302 (Redirect)" : "401 (Unauthorized)"));
+                                for (final Map.Entry<String, List<String>> me : connection.getHeaderFields().entrySet()) {
+                                    logger.trace("Header {} : {}", me.getKey(), me.getValue());
+                                }
+                                logger.debug("Will request credentials for {}", url);
                             }
-                            logger.debug("Will request credentials for {}", url);
-                        }
-                        addBasicAuthorizationToHeaderMap(headers, server.getPasswordAuthentication());
+                            addBasicAuthorizationToHeaderMap(headers, server.getPasswordAuthentication());
 
-                        if (attempts++ < 3) {
-                            continue TRY_PUT;
-                        }
-                        throw new HttpException(responseCode, connection.getResponseMessage(), connection.getRequestMethod() + " " + url);
+                            if (attempts++ < 3) {
+                                continue TRY_PUT;
+                            }
+                            throw new HttpException(responseCode, connection.getResponseMessage(), connection.getRequestMethod() + " " + url);
 
-                    case HTTP_NOT_FOUND:
-                        throw new NotFoundHttpException(connection.getRequestMethod() + " " + url);
+                        case HTTP_NOT_FOUND:
+                            throw new NotFoundHttpException(connection.getRequestMethod() + " " + url);
 
-                    case HTTP_CONFLICT:
-                        throw new ConflictHttpException(getErrorEntity(connection));
+                        case HTTP_CONFLICT:
+                            throw new ConflictHttpException(getErrorEntity(connection));
 
-                    default:
-                        throw new HttpException(responseCode, connection.getResponseMessage(),
-                                                connection.getRequestMethod() + " " + url,
-                                                getErrorEntity(connection));
+                        default:
+                            throw new HttpException(responseCode, connection.getResponseMessage(),
+                                                    connection.getRequestMethod() + " " + url,
+                                                    getErrorEntity(connection));
+                    }
+                } finally {
+                    if (connection != null) {
+                        connection.disconnect();
+                    }
                 }
-            } finally {
-                if (connection != null) {
-                    connection.disconnect();
-                }
+            }
+        } finally {
+            if (stopWatch.isStarted()) {
                 stopWatch.stop();
                 _perfLog.info("Completed {} to {} in {} ms", method, path, stopWatch.getTime());
+            } else {
+                _perfLog.info("Completed {} to {}, no time metrics available", method, path);
             }
         }
     }
@@ -511,8 +507,7 @@ public class RestServer {
     }
 
     private static String getErrorEntity(final HttpURLConnection connection) throws IOException {
-        final InputStream errorStream = connection.getErrorStream();
-        try {
+        try (final InputStream errorStream = connection.getErrorStream()) {
             if (null != errorStream) {
                 final ByteArrayOutputStream stream = new ByteArrayOutputStream();
                 IOUtils.copy(stream, errorStream);
@@ -520,17 +515,8 @@ public class RestServer {
                     return stream.toString();
                 }
             }
-            return null;
-        } finally {
-            if (errorStream != null) {
-                try {
-                    errorStream.close();
-                } catch (IOException ignored) {
-                    // Just ignore this if it happens. This will allow exceptions from the top through and just not say
-                    // anything if the close fails. Java gets unhappy about throwing exceptions from finally blocks.
-                }
-            }
         }
+        return null;
     }
 
     private static SSLSocketFactory getTrustingSocketFactory() {

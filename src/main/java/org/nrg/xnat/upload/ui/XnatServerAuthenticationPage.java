@@ -72,8 +72,7 @@ public final class XnatServerAuthenticationPage extends WizardPage implements Pr
             server.setPassword(password);
         }
 
-        final StopWatch stopWatch = new StopWatch();
-        stopWatch.start();
+        final StopWatch stopWatch = StopWatch.createStarted();
         try {
             getRestServer().verifyServer(server);
             _settings.setCurrentXnatServer(server);
@@ -134,8 +133,12 @@ public final class XnatServerAuthenticationPage extends WizardPage implements Pr
             setProblem(" ");
             return WizardPanelNavResult.REMAIN_ON_PAGE;
         } finally {
-            stopWatch.stop();
-            _perfLog.info("It took {} ms to verify the server or fail.", stopWatch.getTime());
+            if (stopWatch.isStarted()) {
+                stopWatch.stop();
+                _perfLog.info("It took {} ms to verify the server or fail.", stopWatch.getTime());
+            } else {
+                _perfLog.info("Verified the server or failed, no time metrics available.");
+            }
         }
     }
 
