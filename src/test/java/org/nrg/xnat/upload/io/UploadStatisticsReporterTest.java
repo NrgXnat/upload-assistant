@@ -40,9 +40,9 @@ public class UploadStatisticsReporterTest {
         verify(progress).setBusy("Preparing...2.00 kB");
         reporter.addSent(1);
         reporter.addSent(100);
-        verify(progress, times(2)).setProgress(anyString(), eq(0), eq(2));
+        verify(progress, times(2)).setProgress(anyString(), eq(0L), eq(2L));
         reporter.addSent(923);
-        verify(progress).setProgress(anyString(), eq(1), eq(2));
+        verify(progress).setProgress(anyString(), eq(1L), eq(2L));
         reporter.addSent(1025);
         verify(progress).setBusy("Preparing...2.00 kB");
     }

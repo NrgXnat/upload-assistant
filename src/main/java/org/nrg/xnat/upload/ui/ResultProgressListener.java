@@ -13,9 +13,9 @@ import org.nrg.ProgressListener;
 
 public class ResultProgressListener implements ProgressListener {
 	private final ResultProgressHandle handle;
-	private int progress, end;
+	private long progress, end;
 	
-	public ResultProgressListener(final ResultProgressHandle handle, final int progress, final int end) {
+	public ResultProgressListener(final ResultProgressHandle handle, final long progress, final long end) {
 		this.handle = handle;
 		handle.setProgress(this.progress = progress, this.end = end);
 	}

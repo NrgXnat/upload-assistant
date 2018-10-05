@@ -28,15 +28,14 @@ public class UploadStatisticsReporter {
             final long kToSend;
             if (bytesSent > bytesToSend) {
                 logger.error("more bytes sent ({}) than available ({})?", bytesSent, bytesToSend);
-                progress.setBusy(this.toString());
+                progress.setBusy(toString());
             } else if ((kToSend = bytesToSend/SCALE) > Integer.MAX_VALUE) {
                 logger.debug("progress overflow: {} / {}", bytesSent/SCALE, kToSend);
-                progress.setBusy(this.toString());
+                progress.setBusy(toString());
             } else {
-                assert bytesSent > 0;
                 assert bytesSent/SCALE <= kToSend;
                 try {
-                    progress.setProgress(this.toString(), (int)(bytesSent/SCALE), (int)kToSend);
+                    progress.setProgress(toString(), (bytesSent/SCALE), kToSend);
                 } catch (Throwable t) {
                     logger.error("failed to set progress indicator", t);
                 }

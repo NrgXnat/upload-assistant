@@ -15,14 +15,36 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
+import java.util.List;
 
 import org.junit.Test;
+import org.netbeans.api.wizard.displayer.NavProgress;
 
 public class UtilsTest {
 
 	/**
 	 * Test method for {@link Utils#slurp(java.lang.StringBuilder, java.io.InputStream)}.
 	 */
+	@Test
+	public void testConvertLongsToScaledInts() {
+		final long currentStep1 = 1;
+		final long totalSteps1 = 10;
+		final List<Integer> safeSteps1 = NavProgress.convertLongsToScaledInts(currentStep1, totalSteps1);
+		assertNotNull(safeSteps1);
+		assertEquals(2, safeSteps1.size());
+		assertEquals(1, (int) safeSteps1.get(0));
+		assertEquals(10, (int) safeSteps1.get(1));
+
+		final long currentStep2 = (long) Integer.MAX_VALUE / 2;
+		final long totalSteps2 = (long) Integer.MAX_VALUE * 2;
+		final List<Integer> safeSteps2 = NavProgress.convertLongsToScaledInts(currentStep2, totalSteps2);
+		assertNotNull(safeSteps2);
+		assertEquals(2, safeSteps2.size());
+		assertEquals(Integer.MAX_VALUE / 4, (int) safeSteps2.get(0));
+		assertEquals(Integer.MAX_VALUE, (int) safeSteps2.get(1));
+	}
+
 	@Test
 	public void testSlurpStringBuilderInputStream() throws IOException {
 		final String input = "foo bar baz";

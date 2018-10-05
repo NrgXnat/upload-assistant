@@ -8,20 +8,9 @@
  */
 package org.nrg.xnat.upload.ecat;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Date;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
-
+import com.google.common.io.ByteStreams;
+import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.netbeans.spi.wizard.ResultProgressHandle;
 import org.nrg.ecat.HeaderModification;
 import org.nrg.ecat.MatrixData;
@@ -31,7 +20,14 @@ import org.nrg.xnat.upload.ui.ResultProgressListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.google.common.io.ByteStreams;
+import java.io.*;
+import java.net.HttpURLConnection;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import static org.nrg.ecat.MainHeader.*;
 
@@ -65,7 +61,7 @@ public class ModifyingUploadProcessor implements HttpURLConnectionProcessor {
 			final String project, final String subject, final String session)
 	throws IOException {
 		in = new FileInputStream(file);
-        final int size = (int) file.length();
+        final long size = file.length();
 		if (size < 0) {
 			throw new UnsupportedOperationException("cannot upload files with size beyond integer range");
 		}
@@ -137,8 +133,7 @@ public class ModifyingUploadProcessor implements HttpURLConnectionProcessor {
 	        }
 	        
 	        logger.debug("zip file complete");
-	        final int zipsize = (int) tempzip.length();  //TODO: Uh Oh... this is a naive and stupid cast. 
-            //progress.addToSend(zipsize - series.getSize());
+	        final long zipsize = tempzip.length();
 	        connection.setDoOutput(true);
 		    connection.setRequestProperty(CONTENT_TYPE_HEADER, CONTENT_TYPE);
 		    connection.setFixedLengthStreamingMode(zipsize);
@@ -147,30 +142,10 @@ public class ModifyingUploadProcessor implements HttpURLConnectionProcessor {
 		   
             logger.trace("connection open; starting data send");
             assert ioexception == null;
-            final FileInputStream fis = new FileInputStream(tempzip);
-            try {
-                final OutputStream os = connection.getOutputStream();
-                try {
-                    ByteStreams.copy(fis, os);
-                } catch (IOException e) {
-                    throw ioexception = e;
-                } finally {
-                    try {
-                        os.close();
-                    } catch (IOException e) {
-                        throw ioexception = null == ioexception ? e : ioexception;
-                    }
-                }
-            } finally {
-                try {
-                    fis.close();
-                } catch (IOException e) {
-                    throw ioexception = null == ioexception ? e : ioexception;
-                }
-            }
-		    
-		    
-            
+			try (final FileInputStream fis = new FileInputStream(tempzip);
+				 final OutputStream os = connection.getOutputStream()) {
+				ByteStreams.copy(fis, os);
+			}
 	    } finally {
 	        in.close();
             //noinspection ResultOfMethodCallIgnored
@@ -179,15 +154,7 @@ public class ModifyingUploadProcessor implements HttpURLConnectionProcessor {
 	}
 
 	private String getEntryName() {
-		return Long.toString(name.hashCode() & 0xffffffffL, 36) + "_" + TIMESTAMP.format(new Date()) + getExtension();
-	}
-
-	private String getExtension() {
-		final int index = name.lastIndexOf(".");
-		if (index < 0) {
-			return ".v";
-		}
-		return name.substring(index);
+		return Long.toString(name.hashCode() & 0xffffffffL, 36) + "_" + TIMESTAMP.format(new Date()) + StringUtils.defaultIfBlank(FilenameUtils.getExtension(name), "v");
 	}
 
     /**

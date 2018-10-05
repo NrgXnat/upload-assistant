@@ -149,7 +149,7 @@ public class RestServer {
 
     @SuppressWarnings("unused")
     public void doPut(final String path, final File f, final String mimeMediaType, final ResultProgressHandle progress) throws IOException {
-        request(path, PUT, f, mimeMediaType, progress);
+        request(path, f, mimeMediaType, progress);
     }
 
     public Collection<Object> getValues(final String path, final String key) throws IOException, JSONException {
@@ -314,6 +314,7 @@ public class RestServer {
         setConnectionHeaders(connection, headers);
         if (unverifiedHttps != null && unverifiedHttps && connection instanceof HttpsURLConnection) {
             ((HttpsURLConnection) connection).setHostnameVerifier(TRUSTING_VERIFIER);
+            assert TRUSTING_SOCKET_FACTORY != null;
             ((HttpsURLConnection) connection).setSSLSocketFactory(TRUSTING_SOCKET_FACTORY);
         }
         return connection;
@@ -541,12 +542,9 @@ public class RestServer {
         }
     }
 
-    private void request(final String path, final String method,
-                         final InputStream in, final String mimeMediaType, final Integer contentLength,
-                         final ResultProgressHandle progress)
-            throws IOException {
+    private void request(final String path, final InputStream in, final String mimeMediaType, final Long contentLength, final ResultProgressHandle progress) throws IOException {
         try {
-            request(path, method, new StreamUploadProcessor(in, mimeMediaType, contentLength, progress));
+            request(path, RestServer.PUT, new StreamUploadProcessor(in, mimeMediaType, contentLength, progress));
         } catch (IOException | RuntimeException e) {
             throw e;
         } catch (Exception e) {
@@ -554,11 +552,8 @@ public class RestServer {
         }
     }
 
-    private void request(final String path, final String method,
-                         final File f, final String mimeMediaType, final ResultProgressHandle progress)
-            throws IOException {
-        request(path, method, new FileInputStream(f),
-                mimeMediaType, Long.valueOf(f.length()).intValue(), progress);
+    private void request(final String path, final File f, final String mimeMediaType, final ResultProgressHandle progress) throws IOException {
+        request(path, new FileInputStream(f), mimeMediaType, f.length(), progress);
     }
 
     private static final TrustManager[] TRUSTING_MANAGER = new TrustManager[]{new X509TrustManager() {

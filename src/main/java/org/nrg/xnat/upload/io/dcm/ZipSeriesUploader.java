@@ -69,7 +69,7 @@ public class ZipSeriesUploader implements Callable<Set<String>> {
 
             final HttpURLConnection connection = getRestServer().getNewConnection(_url, "POST", _currentXnatServer);
             connection.setRequestProperty(CONTENT_TYPE_HEADER, CONTENT_TYPE_ZIP);
-            connection.setFixedLengthStreamingMode((int) zipSize);
+            connection.setFixedLengthStreamingMode(zipSize);
             connection.connect();
 
             try (final FileInputStream input = new FileInputStream(zipFile);
