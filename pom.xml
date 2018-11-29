@@ -13,7 +13,7 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.7.4</version>
+        <version>1.7.5</version>
     </parent>
 
     <groupId>org.nrg.xnat</groupId>
@@ -179,7 +179,7 @@
         <dependency>
             <groupId>org.swinglabs</groupId>
             <artifactId>wizard</artifactId>
-            <version>1.2.1-SNAPSHOT</version>
+            <version>1.2.1</version>
         </dependency>
         <dependency>
             <groupId>org.nrg.dicom</groupId>
