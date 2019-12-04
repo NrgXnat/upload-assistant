@@ -346,7 +346,7 @@ public final class AssignSessionVariablesPage extends WizardPage implements Sess
                 tracers.clear();
                 tracers.addAll(PETTracerRetriever.getDefaultTracers());
             }
-            if (tracer == null) {
+            if (tracer == null || tracer.getValue() == null) {
                 tracer = new EnumeratedSessionVariable(TRACER, TRACER_PATH, tracers, true, true);
             } else {
                 ((EnumeratedSessionVariable) tracer).setItems(tracers);
